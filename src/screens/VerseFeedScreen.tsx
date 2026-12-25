@@ -3,7 +3,7 @@ import { Pressable } from '../components/Touch';
 import { AppText as Text } from '../components/AppText';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, StyleSheet, View, } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, ScrollView, StyleSheet, View, } from 'react-native';
 import type { FlatListProps, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,15 +13,21 @@ import { FontSizeControl } from '../components/FontSizeControl';
 import { LineIcon } from '../components/LineIcon';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { VerseStory } from '../components/VerseStory';
-import { attribution } from '../data/bible';
+import { features } from '../config/features';
+import { attribution, bible } from '../data/bible';
 import { feedPositionOf, feedVerses } from '../data/reading-scope';
+import { topics } from '../data/topics';
+import { versesLeft } from '../domain/app-lock';
 import { reference } from '../domain/bible-model';
 import type { Verse } from '../domain/bible-model';
 import { shuffled } from '../domain/feed-order';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
 import { planStatus } from '../domain/year-plan';
+import { useAppLock } from '../state/AppLock';
+import { usePremium } from '../state/Premium';
 import { useReader } from '../state/ReaderState';
+import { useListening } from '../state/useListening';
 import { useToday } from '../state/useToday';
 import { colors } from '../theme';
 
@@ -31,18 +37,28 @@ type FeedMode = 'home' | 'read';
 // 이만큼 머문 절만 읽은 것으로 셉니다. 빠르게 넘긴 절은 세지 않습니다.
 const readDelay = 600;
 // 홈의 랜덤 순서는 앱을 켤 때마다 새로 섞고, 켜 둔 동안에는 유지해 방금 본 말씀으로 되돌아갈 수 있습니다.
-let homeVerses: Verse[] | null = null;
-const versesOf = (mode: FeedMode) => mode === 'read' ? feedVerses : homeVerses ??= shuffled(feedVerses, Date.now());
+// 처음에는 주제별 말씀을 모은 '추천'을 보여 주고, '전체'를 고르면 성경 66권에서 섞습니다.
+const homeFilters = [{ id: 'best', name: '추천' }, ...topics.map(({ id, name }) => ({ id: id as string, name })), { id: 'all', name: '전체' }];
+const homeOrders = new Map<string, Verse[]>();
+function homeVersesOf(filter: string) {
+  const saved = homeOrders.get(filter);
+  if (saved) return saved;
+  const ids = new Set(topics.filter(topic => filter === 'best' || topic.id === filter).flatMap(topic => topic.verses));
+  const order = shuffled(filter === 'all' ? feedVerses : [...ids].flatMap(id => bible.find(id) ?? []), Date.now());
+  homeOrders.set(filter, order);
+  return order;
+}
 
 type PageProps = {
   item: Verse; width: number; height: number; fontLevel: FontLevel; liked: boolean; saved: boolean; commentCount: number; note: string;
   onLike: (id: string) => void; onSave: (id: string) => void;
   onChapters: (verse: Verse) => void; onShare: (verse: Verse) => void;
   onComments: (verse: Verse) => void;
+  listening: boolean; onListen: ((verse: Verse) => void) | null; topInset: number;
 };
 
 const VersePage = memo(function VersePage({ item, width, height, fontLevel, liked, saved, commentCount, note,
-  onLike, onSave, onChapters, onShare, onComments }: PageProps) {
+  onLike, onSave, onChapters, onShare, onComments, listening, onListen, topInset }: PageProps) {
   const { background } = useAppearance();
   const { reduceMotion } = useAppearance();
   const [pop] = useState(() => new Animated.Value(0));
@@ -63,9 +79,15 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
 
   return <View style={[styles.page, { width, height, backgroundColor: background }]}>
     <VerseStory text={item.text} label={reference(item)} width={width} height={height}
-      fontSize={fontSize} onDoubleTap={like} />
+      fontSize={fontSize} onDoubleTap={like} topInset={topInset} />
 
     <View style={[styles.actionRail, { bottom: railBottom, gap: actionGap }]}>
+      {onListen && <Pressable style={styles.action} accessibilityRole="button"
+        accessibilityLabel={listening ? '듣기 멈추기' : `${reference(item)}부터 듣기`}
+        accessibilityState={{ selected: listening }} onPress={() => onListen(item)}>
+        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name={listening ? 'pause' : 'sound'} size={28} filled={listening} /></View>
+        <Text style={styles.actionLabel}>{listening ? '멈추기' : '듣기'}</Text>
+      </Pressable>}
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} ${liked ? '좋아요 취소' : '좋아요'}`}
         accessibilityState={{ selected: liked }} onPress={() => like()}>
@@ -117,6 +139,10 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const { background } = useAppearance();
   const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead, recordHome, plan } = reader;
   const today = useToday();
+  const premium = usePremium();
+  const lock = useAppLock();
+  const { count: countForLock } = lock;
+  const [filter, setFilter] = useState('best');
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [sheet, setSheet] = useState<Sheet>(null);
   const [sheetVerse, setSheetVerse] = useState<Verse | null>(null);
@@ -128,7 +154,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const focused = useRef(false);
   const readTimer = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
 
-  const verses = versesOf(mode);
+  const verses = mode === 'read' ? feedVerses : homeVersesOf(filter);
   const position = mode === 'read' ? feedPositionOf(reader.position) : homeIndex;
   const current = verses[position] ?? feedVerses[0];
   const currentId = current.id;
@@ -147,8 +173,9 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
     readTimer.current = { id, timer: setTimeout(() => {
       readTimer.current = null;
       if (mode === 'read') recordRead(id); else recordHome(id);
+      countForLock(id);
     }, readDelay) };
-  }, [cancelRead, mode, recordRead, recordHome]);
+  }, [cancelRead, mode, recordRead, recordHome, countForLock]);
 
   // 읽던 위치는 '읽기'에서만 바뀝니다. 홈에서 랜덤 말씀을 봐도 그대로입니다.
   const applyVisible = useCallback((verse: Verse) => {
@@ -156,6 +183,29 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
     if (mode === 'read') setPosition(verse.id);
     scheduleRead(verse.id);
   }, [mode, setPosition, scheduleRead]);
+
+  const listening = useListening(useCallback(id => {
+    const index = feedPositionOf(id) + 1;
+    const verse = feedVerses[index];
+    if (!verse || !focused.current) return null;
+    applyVisible(verse);
+    list.current?.scrollToIndex({ index, animated: true });
+    return verse;
+  }, [applyVisible]));
+  const { play, stop, follow, playing } = listening;
+  useFocusEffect(useCallback(() => stop, [stop]));
+  const onListen = useCallback((verse: Verse) => {
+    if (playing) stop();
+    else if (premium.active) play(verse);
+    else router.push('/plus');
+  }, [playing, premium.active, play, stop]);
+
+  const chooseFilter = (next: string) => {
+    if (next === filter) return;
+    cancelRead();
+    visibleId.current = null;
+    setHomeIndex(0); setFilter(next);
+  };
 
   // MY나 홈에서 고른 구절도 읽기 탭이 열리는 순간 정확히 맞춥니다.
   useFocusEffect(useCallback(() => {
@@ -180,16 +230,18 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
     visibleId.current = id;
     setPosition(id);
     scheduleRead(id);
+    const verse = bible.find(id);
+    if (verse) follow(verse);
     list.current?.scrollToIndex({ index: feedPositionOf(id), animated: false });
-  }, [mode, setPosition, scheduleRead]);
+  }, [mode, setPosition, scheduleRead, follow]);
 
   const onPageSettled = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!focused.current || !size.height) return;
     const index = Math.max(0, Math.min(verses.length - 1,
       Math.round(event.nativeEvent.contentOffset.y / size.height)));
     const verse = verses[index];
-    if (verse) { applyVisible(verse); if (mode === 'home') setHomeIndex(index); }
-  }, [mode, applyVisible, size.height, verses]);
+    if (verse) { applyVisible(verse); if (mode === 'home') setHomeIndex(index); else follow(verse); }
+  }, [mode, applyVisible, follow, size.height, verses]);
 
   // 목록이 유지되는 동안 같은 콜백을 사용하여 개발 중 새로고침에도 넘김을 유지합니다.
   const [onVisibleChanged] = useState<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>(() =>
@@ -204,11 +256,11 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const renderItem = useCallback<NonNullable<FlatListProps<Verse>['renderItem']>>(({ item }) =>
     <VersePage key={`${item.id}:${fontLevel}`} item={item} width={size.width} height={size.height}
       fontLevel={fontLevel} liked={likes.includes(item.id)} saved={bookmarks.includes(item.id)}
-      note={note}
+      note={note} listening={playing} topInset={mode === 'home' ? 50 : 0} onListen={mode === 'read' && features.premium ? onListen : null}
       commentCount={reader.comments.filter(comment => comment.verseId === item.id).length} onComments={setCommentVerse}
       onLike={toggleLike} onSave={toggleBookmark}
       onChapters={openChapters} onShare={setShareVerse} />,
-  [note, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, toggleLike, toggleBookmark, openChapters]);
+  [mode, playing, onListen, note, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, toggleLike, toggleBookmark, openChapters]);
 
   return <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: background }]}>
     {reader.storageError && <Text role="alert" style={styles.storageError}>읽기 기록을 저장하지 못했습니다. 앱을 다시 열어 주세요.</Text>}
@@ -217,7 +269,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
     }}>
       {!ready || size.height === 0 ? <ActivityIndicator color={colors.navy} style={styles.loading} />
-        : <FlatList key={`${size.width}:${size.height}`} ref={list} data={verses}
+        : <FlatList key={`${size.width}:${size.height}:${mode === 'home' ? filter : ''}`} ref={list} data={verses}
           keyExtractor={item => item.id} renderItem={renderItem} initialScrollIndex={position}
           getItemLayout={(_, index) => ({ index, length: size.height, offset: size.height * index })}
           pagingEnabled snapToInterval={size.height} disableIntervalMomentum decelerationRate="fast"
@@ -238,7 +290,17 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
           <Text style={styles.searchLabel}>성경 검색</Text>
         </Pressable>
       </View>
-      {mode === 'home' && <Text pointerEvents="none" style={styles.homeLabel}>랜덤 말씀</Text>}
+      {mode === 'home' && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={styles.filterRow}>
+        {homeFilters.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.name} 말씀 보기`}
+          accessibilityState={{ selected: item.id === filter }} hitSlop={{ top: 6, bottom: 6 }} onPress={() => chooseFilter(item.id)}
+          style={[styles.filter, item.id === filter && styles.activeFilter]}>
+          <Text style={[styles.filterText, item.id === filter && styles.activeFilterText]}>{item.name}</Text>
+        </Pressable>)}
+      </ScrollView>}
+      {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={styles.lockNote}>
+        <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
+      </Pressable>}
+      {listening.error && <Text role="alert" style={styles.listenError}>소리를 내지 못했습니다. 잠시 뒤 다시 눌러 주세요.</Text>}
     </View>
 
     {sheet === 'location' && <BibleLocationSheet current={activeVerse} verses={feedVerses}
@@ -266,7 +328,15 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', borderRadius: 14,
     backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 },
   searchLabel: { color: colors.navy, fontSize: 14, fontWeight: '600' },
-  homeLabel: { position: 'absolute', top: 88, left: 24, zIndex: 5, color: colors.muted, fontSize: 13, fontWeight: '600' },
+  filters: { position: 'absolute', top: 88, left: 0, right: 0, zIndex: 5, flexGrow: 0 },
+  filterRow: { paddingHorizontal: 18, gap: 6 },
+  filter: { minHeight: 32, paddingHorizontal: 13, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  activeFilter: { backgroundColor: colors.navy, borderColor: colors.navy },
+  filterText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  activeFilterText: { color: colors.paper },
+  lockNote: { position: 'absolute', left: 24, bottom: 112, zIndex: 5, minHeight: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.navy },
+  lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },
+  listenError: { position: 'absolute', left: 24, right: 90, bottom: 154, zIndex: 5, color: colors.navy, fontSize: 12 },
   actionRail: { position: 'absolute', right: 12, alignItems: 'center' },
   action: { alignItems: 'center', width: 60, minHeight: 68, gap: 0 },
   actionCircle: { alignItems: 'center', justifyContent: 'center' },

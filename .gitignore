@@ -41,6 +41,7 @@ credentials.json
 # generated native folders
 /ios
 /android
+/targets
 output/
 
 # Xcode / local tools

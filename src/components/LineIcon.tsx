@@ -2,7 +2,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { colors } from '../theme';
 
-type IconName = 'home' | 'search' | 'light' | 'heart' | 'comment' | 'chevron' | 'close' | 'up' | 'down' | 'book' | 'bookmark' | 'share' | 'shorts' | 'person' | 'settings';
+type IconName = 'home' | 'search' | 'light' | 'heart' | 'comment' | 'chevron' | 'close' | 'up' | 'down' | 'book' | 'bookmark' | 'share' | 'shorts' | 'person' | 'settings' | 'sound' | 'pause';
 
 // 다른 앱이나 아이콘 모음에서 가져오지 않고 직접 작성한 선 도형입니다.
 export function LineIcon({ name, size = 22, color = colors.navy, filled = false }: {
@@ -39,6 +39,8 @@ export function LineIcon({ name, size = 22, color = colors.navy, filled = false 
       <Path d="m10 2-.6 2.2-1.6.9-2.2-.6-2 3.4 1.6 1.6v1.9l-1.6 1.6 2 3.4 2.2-.6 1.6.9L10 19h4l.6-2.3 1.6-.9 2.2.6 2-3.4-1.6-1.6V9.5l1.6-1.6-2-3.4-2.2.6-1.6-.9L14 2Z" />
       <Circle cx="12" cy="10.5" r="3" />
     </>}
+    {name === 'sound' && <Path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}
+    {name === 'pause' && <Path d="M8.5 5v14M15.5 5v14" strokeWidth={3} />}
     {name === 'person' && <>
       <Circle cx="12" cy="7.5" r="3.5" fill={filled ? color : 'none'} />
       <Path d="M4 21v-1a8 8 0 0 1 16 0v1" />

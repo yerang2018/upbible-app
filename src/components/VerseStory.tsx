@@ -10,6 +10,7 @@ import { colors, serif } from '../theme';
 
 type Props = {
   text: string; label: string; width: number; height: number; fontSize: number; onDoubleTap: () => void;
+  topInset?: number; // 위쪽 주제 버튼처럼 본문이 피해야 할 높이
 };
 
 // 긴 구절 안내는 한 번 가로로 넘긴 뒤에는 다시 띄우지 않습니다(앱을 다시 켜면 한 번 더).
@@ -17,10 +18,10 @@ let swipeHintSeen = false;
 
 export function VerseStory(props: Props) {
   // 본문·글자 크기·화면 크기가 바뀌면 가로 페이지 위치를 초기화합니다.
-  return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize])} {...props} />;
+  return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize, props.topInset])} {...props} />;
 }
 
-function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap }: Props) {
+function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, topInset = 0 }: Props) {
   const { reduceMotion } = useAppearance();
   const [page, setPage] = useState(0);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -36,7 +37,8 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
     }
   };
   const bodyWidth = Math.max(80, Math.min(width - 156, 460));
-  const bodyHeight = Math.max(fontSize * 1.4 + 8, height - 224);
+  const bodyHeight = Math.max(fontSize * 1.4 + 8, height - 224 - topInset);
+  const bodyTop = (height - bodyHeight + topInset) / 2;
   const { pages, rowHeight } = useMemo(
     () => layoutVerseLines(text, bodyWidth, bodyHeight, fontSize, fontMetrics),
     [text, bodyWidth, bodyHeight, fontSize],
@@ -69,10 +71,10 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
       </Pressable>)}
     </View>}
     {/* 두 페이지 이상인 구절에서만 가로로 넘겨 읽는 방법을 부드럽게 알려 줍니다. */}
-    {showHint && <Animated.View pointerEvents="none" style={[styles.hint, { top: (height - bodyHeight) / 2 - 30, opacity: hintOpacity }]}>
+    {showHint && <Animated.View pointerEvents="none" style={[styles.hint, { top: bodyTop - 30, opacity: hintOpacity }]}>
       <Text style={styles.hintText} allowFontScaling={false} maxFontSizeMultiplier={1}>← 옆으로 넘겨 이어 읽기</Text>
     </Animated.View>}
-    <View style={[styles.body, { height: bodyHeight, top: (height - bodyHeight) / 2 }]}>
+    <View style={[styles.body, { height: bodyHeight, top: bodyTop }]}>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled nestedScrollEnabled
           scrollEnabled={pages.length > 1} showsHorizontalScrollIndicator={false}
           onScrollBeginDrag={cancelTap}

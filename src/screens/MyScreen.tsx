@@ -8,12 +8,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LineIcon } from '../components/LineIcon';
 import { YearPlanCard } from '../components/YearPlanCard';
+import { features } from '../config/features';
 import { bible } from '../data/bible';
 import { isInReadingScope } from '../data/reading-scope';
 import { reference } from '../domain/bible-model';
 import type { Verse } from '../domain/bible-model';
 import type { VerseComment } from '../domain/reader-preferences';
 import { dateKeyOf, todayHomeCount } from '../domain/reading-log';
+import { useAppLock } from '../state/AppLock';
 import { useReader } from '../state/ReaderState';
 import { useToday } from '../state/useToday';
 import { colors } from '../theme';
@@ -45,6 +47,12 @@ export default function MyScreen() {
   const reader = useReader();
   const { background } = useAppearance();
   const today = useToday();
+  const lock = useAppLock();
+  const extras = [
+    ...(lock.available ? [{ href: '/lock' as const, label: '쇼츠 잠금', note: lock.state.enabled ? '켜짐' : '말씀 먼저, 쇼츠는 나중에' }] : []),
+    ...(features.groups ? [{ href: '/groups' as const, label: '함께 통독', note: '친구, 소그룹과 진도 나누기' }] : []),
+    ...(features.premium ? [{ href: '/plus' as const, label: '업바이블 플러스', note: '듣기와 꾸민 위젯' }] : []),
+  ];
   const [category, setCategory] = useState<Category>('saved');
   const savedIds = reader.bookmarks.filter(isInReadingScope);
   const likedIds = reader.likes.filter(isInReadingScope);
@@ -75,6 +83,11 @@ export default function MyScreen() {
 
   const listHeader = <View>
     <YearPlanCard today={today} onRead={openId} />
+    {extras.map(item => <Link key={item.href} href={item.href} asChild>
+      <Pressable accessibilityRole="button" style={styles.extra}>
+        <Text style={styles.extraLabel}>{item.label}</Text><Text style={styles.extraNote}>{item.note}  ›</Text>
+      </Pressable>
+    </Link>)}
     <Text style={styles.summaryText}>홈에서 오늘 본 말씀 <Text style={styles.summaryStrong}>{homeCount}절</Text>
       <Text style={styles.summaryDot}>  ·  </Text>
       연속 <Text style={styles.summaryStrong}>{reader.streak}일</Text></Text>
@@ -172,6 +185,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 25, fontWeight: '700', color: colors.navy },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  extra: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: 8 },
+  extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '700' },
+  extraNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },
   summaryText: { color: colors.muted, fontSize: 13, lineHeight: 20, paddingBottom: 8 },
   summaryStrong: { color: colors.navy, fontWeight: '700' },
   summaryDot: { color: colors.line },

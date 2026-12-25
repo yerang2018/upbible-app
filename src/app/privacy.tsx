@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineIcon } from '../components/LineIcon';
+import { features } from '../config/features';
 import { colors } from '../theme';
 
 export default function Privacy() {
@@ -19,6 +20,18 @@ export default function Privacy() {
       <Text style={styles.heading}>로그인과 계정 기록</Text>
       <Text style={styles.paragraph}>네이버·카카오 로그인에서 동의한 이용자 식별자를 Supabase 인증 서비스로 전달하여 업바이블 계정을 구분합니다. iPhone의 Apple 로그인을 사용하는 경우 Apple 이용자 식별자와 동의한 이메일(이메일 가리기 주소 포함)을 인증 서비스에 전달합니다. 서비스 자체 비밀번호는 받지 않습니다. 웹의 로그인 상태는 현재 브라우저 탭에 보관하며 탭을 닫으면 다시 로그인해야 할 수 있습니다.</Text>
       <Text style={styles.paragraph}>내 계정에서 기록 동기화를 누르면 읽던 위치, 좋아요, 저장한 구절, 개인 메모, 글자 크기, 1년 통독 진도(읽은 절과 날짜별 절 수)를 Supabase의 계정별 저장소에 전송합니다. 로그인만으로 기존 비로그인 기록을 올리지는 않습니다. 메모는 다른 사용자에게 공개되지 않습니다. 계정별로 기록을 분리하며 서버에 보관된 기록은 다른 기기에서 같은 계정으로 불러올 수 있습니다.</Text>
+      {features.groups && <>
+        <Text style={styles.heading}>함께 통독</Text>
+        <Text style={styles.paragraph}>함께 통독 방을 만들거나 들어가면 방 이름, 직접 적은 별명, 통독 진도(전체 %, 며칠째인지, 오늘 읽은 절 수와 날짜)를 Supabase에 저장하고 같은 방 사람에게 보여 줍니다. 방에 있는 동안 진도가 자동으로 갱신됩니다. 읽은 구절, 메모, 이메일은 보여 주지 않습니다. 방에서 나가거나 회원 탈퇴를 하면 그 방의 별명과 진도를 삭제합니다.</Text>
+      </>}
+      {features.premium && <>
+        <Text style={styles.heading}>구독 결제</Text>
+        <Text style={styles.paragraph}>결제는 Apple이 처리하며 업바이블은 카드 정보를 받지 않습니다. 앱은 구독이 유효한지만 아이폰에서 확인하고 끝나는 날짜를 이 기기에 저장합니다.</Text>
+      </>}
+      {features.appLock && <>
+        <Text style={styles.heading}>쇼츠 잠금</Text>
+        <Text style={styles.paragraph}>Apple의 화면 사용 시간 기능으로 고른 앱을 잠급니다. 어떤 앱을 골랐는지와 사용 시간은 업바이블이 볼 수 없으며 서버로 보내지 않습니다.</Text>
+      </>}
       <Text style={styles.heading}>회원 탈퇴와 연결 해제</Text>
       <Text style={styles.paragraph}>내 계정의 회원 탈퇴에서 확인하면 업바이블 계정과 서버에 동기화된 기록을 삭제합니다. 현재 기기의 해당 계정 기록과 내부 백업도 삭제합니다. 다른 기기나 브라우저에 남은 사본, 비로그인 기록, 직접 공유한 사본은 별도로 삭제해야 합니다. 서비스 제공자의 백업·보안 로그 보관은 해당 서비스 정책을 따릅니다.</Text>
       <Text style={styles.paragraph}>업바이블 계정 삭제와 별도로 네이버·카카오 설정에 남은 서비스 연결을 해제할 수 있습니다. 다시 로그인하면 새 업바이블 계정이 생성될 수 있습니다.</Text>
