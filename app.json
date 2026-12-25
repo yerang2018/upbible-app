@@ -27,6 +27,7 @@
       "expo-apple-authentication",
       ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": false }],
       ["expo-notifications", { "enableRemoteNotifications": false }],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false, "enableBackgroundRecording": false }],
       ["expo-widgets", {
         "groupIdentifier": "group.com.kangducheol.malsseumfeed",
         "widgets": [{

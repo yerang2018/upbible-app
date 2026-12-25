@@ -41,6 +41,11 @@
 - **수익화 기능 5가지 코드가 있음(2026-12-26). 구독·잠금·함께 통독은 바깥 준비가 끝날 때까지 꺼져 있어 화면에 나오지 않음.** 준비 순서는 `docs/release/플러스_준비.md`.
   - 항상 켜짐: 홈 주제별 말씀(`src/data/topics.ts`), 첫 화면 위젯(`src/widgets/VerseWidget.tsx`, 기본 흰색).
   - `UPBIBLE_PREMIUM=1`: 구독 화면(`/plus`), 듣기, 꾸민 위젯. App Store 구독 상품이 있어야 함.
+  - 듣기 목소리는 5가지(휴대폰 기본 목소리 + AI 목소리 여성 1·2, 남성 1·2), 속도는 1·1.25·1.5·1.75·2배. 듣는 중에는 읽기 화면 위쪽에서, 평소에는 설정에서 바꿈(`src/components/ListeningOptions.tsx`, `src/state/useListening.ts`, `src/domain/listening.ts`).
+    - AI 목소리는 성경 전체를 미리 녹음한 소리 파일. 공개 저장소 `yerang2018/upbible-audio`의 릴리스에 장마다 한 파일(약 2MB)로 있고, 녹음 프로그램과 방법도 그 저장소에 있음. 주소는 `UPBIBLE_AUDIO_URL`로 바꿀 수 있음.
+    - 깃허브는 이 파일을 바로 재생할 수 있는 형식으로 내려 주지 않음. 그래서 앱이 장 파일을 기기 임시 저장소에 먼저 받고 나서 재생함(`src/services/chapter-audio.ts`). 웹에서는 주소를 바로 재생함.
+    - 녹음이 없거나 받지 못하면 기본 목소리로 대신 읽고 화면에 알림.
+    - 녹음에 쓴 모델(Supertonic 3)의 조건 때문에 AI가 만든 목소리임을 앱(목소리 고르는 곳, 라이선스 화면)에 밝혀야 함. 이 표시를 지우지 말 것.
   - `UPBIBLE_APP_LOCK=1`(위와 함께): 쇼츠 잠금(`/lock`). 애플의 Family Controls 배포 허락이 있어야 함. 없으면 배포용 빌드가 실패함.
   - `UPBIBLE_GROUPS=1`: 함께 통독(`/groups`). `supabase/migrations/202612260001_reading_groups.sql`을 서버에 적용해야 함(아직 적용 안 함).
   - 개발 중 유료 화면 보기: `EXPO_PUBLIC_PREMIUM_PREVIEW=1`(개발 실행에서만 동작).

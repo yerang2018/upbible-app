@@ -14,7 +14,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const premium = on('UPBIBLE_PREMIUM');
   const appLock = premium && on('UPBIBLE_APP_LOCK');
   config = { ...config,
-    extra: { ...config.extra, features: { premium, appLock, groups: on('UPBIBLE_GROUPS') } },
+    extra: { ...config.extra, features: { premium, appLock, groups: on('UPBIBLE_GROUPS') },
+      // 녹음해 둔 듣기 목소리(AI)의 소리 파일이 있는 곳. 공개 저장소 yerang2018/upbible-audio의 릴리스입니다.
+      audioUrl: process.env.UPBIBLE_AUDIO_URL ?? 'https://github.com/yerang2018/upbible-audio/releases/download' },
     plugins: [...(config.plugins ?? []), ...(premium ? ['expo-iap'] : []),
       ...(appLock ? [['react-native-device-activity', { appGroup: 'group.com.kangducheol.malsseumfeed' }] as [string, object]] : [])],
   };
