@@ -15,7 +15,7 @@ export default function DeleteAccount() {
       <Text style={styles.body}>3. 계정과 서버 기록 삭제 확인을 누릅니다.</Text>
       <Link href="/account" asChild><Pressable accessibilityRole="link" style={styles.button}><Text style={styles.buttonText}>내 계정에서 삭제 진행하기</Text></Pressable></Link>
       <Text accessibilityRole="header" style={styles.heading}>삭제되는 정보</Text>
-      <Text style={styles.body}>업바이블 계정과 서버에 동기화한 읽던 위치·좋아요·저장·개인 댓글·글자 크기를 삭제합니다. 현재 기기의 해당 계정 기록과 내부 백업도 삭제합니다. 삭제는 되돌릴 수 없습니다.</Text>
+      <Text style={styles.body}>업바이블 계정과 서버에 동기화한 읽던 위치·좋아요·저장·개인 메모·글자 크기·1년 통독 진도를 삭제합니다. 현재 기기의 해당 계정 기록과 내부 백업도 삭제합니다. 삭제는 되돌릴 수 없습니다.</Text>
       <Text style={styles.body}>다른 기기에 남은 사본, 비로그인 기록과 직접 공유한 사본은 별도로 삭제해야 합니다. 인증·저장소 제공자의 백업 및 보안 로그 보관은 해당 서비스 정책을 따릅니다.</Text>
       <Text style={styles.body}>업바이블 계정 삭제는 네이버·카카오 계정 자체를 삭제하는 기능이 아닙니다. 로그인 제공자에 남은 서비스 연결은 해당 제공자의 연결 관리에서 해제할 수 있습니다.</Text>
       <Text accessibilityRole="header" style={styles.heading}>로그인할 수 없거나 도움이 필요한 경우</Text>

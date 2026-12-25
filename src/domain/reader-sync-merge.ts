@@ -1,6 +1,7 @@
 import type { ReaderRecord, VerseComment } from './reader-preferences';
+import { mergePlans } from './year-plan.ts';
 
-export type MergeConflict = 'position' | 'fontLevel' | `comment:${string}`;
+export type MergeConflict = 'position' | 'fontLevel' | 'plan' | `comment:${string}`;
 export type MergeResult = { record: ReaderRecord; conflicts: MergeConflict[] };
 
 // 공통 기준 이후 양쪽이 바꾼 경우에만 충돌로 표시합니다.
@@ -34,8 +35,11 @@ export function mergeReaderRecords(base: ReaderRecord, local: ReaderRecord, remo
     const item = value(`comment:${id}`, b.get(id), l.get(id), r.get(id), equalComment);
     if (item) mergedComments.push(item);
   }
+  const { plan, conflict } = mergePlans(base.plan, local.plan, remote.plan);
+  if (conflict) conflicts.push('plan');
   return {
     record: {
+      ...(plan ? { plan } : {}),
       position: value('position', base.position, local.position, remote.position),
       fontLevel: value('fontLevel', base.fontLevel, local.fontLevel, remote.fontLevel),
       bookmarks: membership(base.bookmarks, local.bookmarks, remote.bookmarks),

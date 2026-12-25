@@ -27,12 +27,15 @@ export default function TabLayout() {
     tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 4 },
     tabBarStyle: {
       backgroundColor: background, borderTopColor: colors.line, elevation: 0,
-      height: 62 + Math.max(insets.bottom, 12),
+      height: 70 + Math.max(insets.bottom, 12),
       paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12),
     },
   }}>
-    <Tabs.Screen name="index" options={{ title: '쇼츠', tabBarAccessibilityLabel: '쇼츠 탭',
-      tabBarIcon: ({ focused }) => <LineIcon name="shorts" size={25} color={focused ? colors.navy : colors.faint} filled={focused} />,
+    <Tabs.Screen name="index" options={{ title: '홈', tabBarAccessibilityLabel: '홈 탭',
+      tabBarIcon: ({ focused }) => <LineIcon name="home" size={25} color={focused ? colors.navy : colors.faint} filled={focused} />,
+    }} />
+    <Tabs.Screen name="read" options={{ title: '읽기', tabBarAccessibilityLabel: '읽기 탭',
+      tabBarIcon: ({ focused }) => <LineIcon name="book" size={25} color={focused ? colors.navy : colors.faint} filled={focused} />,
     }} />
     <Tabs.Screen name="my" options={{ title: 'MY', tabBarAccessibilityLabel: 'MY 탭',
       tabBarIcon: ({ focused }) => <LineIcon name="person" size={25} color={focused ? colors.navy : colors.faint} filled={focused} />,
