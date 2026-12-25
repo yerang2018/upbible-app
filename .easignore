@@ -39,6 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+/targets
 
 # Build uploads exclude local secrets and prior installers
 .git/

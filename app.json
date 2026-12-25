@@ -26,7 +26,19 @@
       "expo-sharing",
       "expo-apple-authentication",
       ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": false }],
-      ["expo-notifications", { "enableRemoteNotifications": false }]
+      ["expo-notifications", { "enableRemoteNotifications": false }],
+      ["expo-widgets", {
+        "groupIdentifier": "group.com.kangducheol.malsseumfeed",
+        "widgets": [{
+          "name": "VerseWidget",
+          "displayName": "오늘의 말씀",
+          "description": "하루 한 절과 1년 통독 진도를 보여 줍니다.",
+          "ios": {
+            "supportedFamilies": ["systemSmall", "systemMedium", "accessoryRectangular"],
+            "initialLayout": "./src/widgets/VerseWidget.tsx"
+          }
+        }]
+      }]
     ],
     "extra": {
       "router": {

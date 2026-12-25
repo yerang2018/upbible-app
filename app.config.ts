@@ -7,6 +7,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     const missing = required.filter(name => !process.env[name]);
     if (missing.length) throw new Error(`로그인 연결 설정이 없는 빌드입니다. Expo 환경에 등록해 주세요: ${missing.join(', ')}`);
   }
+  // 바깥 준비가 끝난 기능만 켭니다. 하나도 지정하지 않으면 결제·잠금·함께 통독은 화면에 나오지 않습니다.
+  // UPBIBLE_PREMIUM: App Store 구독 상품 등록 뒤, UPBIBLE_APP_LOCK: 애플의 Family Controls 허락 뒤,
+  // UPBIBLE_GROUPS: supabase/migrations의 reading_groups를 서버에 적용한 뒤.
+  const on = (name: string) => process.env[name] === '1';
+  const premium = on('UPBIBLE_PREMIUM');
+  const appLock = premium && on('UPBIBLE_APP_LOCK');
+  config = { ...config,
+    extra: { ...config.extra, features: { premium, appLock, groups: on('UPBIBLE_GROUPS') } },
+    plugins: [...(config.plugins ?? []), ...(premium ? ['expo-iap'] : []),
+      ...(appLock ? [['react-native-device-activity', { appGroup: 'group.com.kangducheol.malsseumfeed' }] as [string, object]] : [])],
+  };
   if (process.env.UPBIBLE_IOS_PERSONAL_TEAM === '1') {
     // 무료 Personal Team은 Apple 로그인 capability를 서명할 수 없습니다.
     // 직접 설치하는 테스트 앱에만 적용하고 기본 출시 설정은 유지합니다.

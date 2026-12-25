@@ -38,6 +38,12 @@
   - 통독 진도는 계정 기록(`ReaderRecord.plan`)에 들어가 '기록 동기화'로 함께 옮겨짐. 서버 설정은 바꾸지 않음. 예전 앱이 저장한 기록에는 `plan`이 없으며 이를 삭제로 보지 않음.
   - 하루 한 절 알림, 메모 모아보기, 긴 구절 넘김 안내도 포함. 알림은 새로 빌드한 앱에서만 동작.
   - 제출 전 할 일: 아이폰에서 확인, 공개 개인정보 안내(`yerang2018/upbible-site`)와 App Store 개인정보 항목에 통독 진도 저장을 반영.
+- **수익화 기능 5가지 코드가 있음(2026-12-26). 구독·잠금·함께 통독은 바깥 준비가 끝날 때까지 꺼져 있어 화면에 나오지 않음.** 준비 순서는 `docs/release/플러스_준비.md`.
+  - 항상 켜짐: 홈 주제별 말씀(`src/data/topics.ts`), 첫 화면 위젯(`src/widgets/VerseWidget.tsx`, 기본 흰색).
+  - `UPBIBLE_PREMIUM=1`: 구독 화면(`/plus`), 듣기, 꾸민 위젯. App Store 구독 상품이 있어야 함.
+  - `UPBIBLE_APP_LOCK=1`(위와 함께): 쇼츠 잠금(`/lock`). 애플의 Family Controls 배포 허락이 있어야 함. 없으면 배포용 빌드가 실패함.
+  - `UPBIBLE_GROUPS=1`: 함께 통독(`/groups`). `supabase/migrations/202612260001_reading_groups.sql`을 서버에 적용해야 함(아직 적용 안 함).
+  - 개발 중 유료 화면 보기: `EXPO_PUBLIC_PREMIUM_PREVIEW=1`(개발 실행에서만 동작).
 - Android는 테스트 APK만 만들었고 갤럭시 로그인은 미확인.
 - 앱은 로그인하지 않으면 읽기 화면으로 가지 않음(`src/app/(tabs)/_layout.tsx`). 심사에서 이 점(5.1.1)으로 거절되면 "로그인 없이 둘러보기"를 추가하기로 함.
 

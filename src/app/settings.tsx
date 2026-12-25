@@ -5,10 +5,19 @@ import { AppText as Text } from '../components/AppText';
 import { Pressable } from '../components/Touch';
 import { backgrounds, useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
+import { features } from '../config/features';
+import { widgetThemes } from '../domain/widget-themes';
+import { widgetSupported } from '../services/widget';
+import { usePremium } from '../state/Premium';
+import { useWidgetTheme } from '../state/WidgetTheme';
 import { colors } from '../theme';
 export default function Settings() {
   const { background, setBackground, ready, error } = useAppearance();
   const reminder = useDailyReminder();
+  const premium = usePremium();
+  const widget = useWidgetTheme();
+  // 구독을 아직 열지 않았으면 살 수 없는 색은 보여 주지 않습니다.
+  const widgetChoices = widgetThemes.filter(item => item.free || features.premium);
   const shift = (minutes: number) => {
     const total = (reminder.setting.hour * 60 + reminder.setting.minute + minutes + 24 * 60) % (24 * 60);
     reminder.setTime(Math.floor(total / 60), total % 60);
@@ -59,6 +68,18 @@ export default function Settings() {
         </View>
       </View>}
       {reminder.message ? <Text role="alert" style={styles.notice}>{reminder.message}</Text> : null}
+      {widgetSupported && <>
+        <Text style={styles.heading}>첫 화면 위젯</Text>
+        <Text style={styles.body}>아이폰 첫 화면의 빈 곳을 길게 누르고 편집 → 위젯 추가에서 업바이블을 고르세요. 오늘의 말씀과 통독 진도가 보입니다.</Text>
+        {widgetChoices.length > 1 && <View style={styles.grid}>{widgetChoices.map(item => <Pressable key={item.id} accessibilityRole="button"
+          accessibilityLabel={`${item.name} 위젯${item.free || premium.active ? '' : ', 플러스 기능'}`} accessibilityState={{ selected: widget.theme === item.id }}
+          onPress={() => item.free || premium.active ? widget.setTheme(item.id) : router.push('/plus')} style={styles.swatchOption}>
+          <View style={[styles.swatch, { backgroundColor: item.background }, widget.theme === item.id && styles.selectedSwatch]}>
+            {widget.theme === item.id && <Text style={[styles.check, { color: item.text }]}>✓</Text>}
+          </View>
+          <Text style={styles.swatchName}>{item.name}{item.free || premium.active ? '' : ' · 플러스'}</Text>
+        </Pressable>)}</View>}
+      </>}
     </ScrollView>
   </SafeAreaView>;
 }
