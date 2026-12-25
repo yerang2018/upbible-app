@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { Verse } from '../domain/bible-model';
-import { speechText } from '../domain/speech-text';
+import { betterVoice, speechText } from '../domain/speech-text';
 
 const awakeTag = 'upbible-listening';
 // 한 절을 다 들려주면 다음 절로 넘깁니다. 듣는 동안에는 화면이 꺼지지 않게 합니다.
@@ -14,6 +14,7 @@ export function useListening(onDone: (id: string) => Verse | null) {
   const turn = useRef(0); // 멈추거나 다른 절로 옮긴 뒤 늦게 오는 신호를 무시합니다.
   const id = useRef<string | null>(null);
   const next = useRef(onDone);
+  const better = useRef<Promise<string | undefined> | null>(null); // 받아 둔 고급 목소리는 한 번만 찾습니다.
   useEffect(() => { next.current = onDone; }, [onDone]);
 
   const stop = useCallback(() => {
@@ -24,10 +25,11 @@ export function useListening(onDone: (id: string) => Verse | null) {
     deactivateKeepAwake(awakeTag).catch(() => {});
   }, []);
   const play = useCallback((start: Verse) => {
+    let voice: string | undefined;
     const say = (verse: Verse, first: boolean) => {
       const mine = ++turn.current;
       id.current = verse.id;
-      Speech.speak(speechText(verse, first), { language: 'ko-KR', rate: 0.95,
+      Speech.speak(speechText(verse, first), { language: 'ko-KR', rate: 0.95, voice,
         onDone: () => {
           if (turn.current !== mine) return;
           const following = next.current(verse.id);
@@ -37,8 +39,15 @@ export function useListening(onDone: (id: string) => Verse | null) {
     };
     setError(false); setPlaying(true);
     activateKeepAwakeAsync(awakeTag).catch(() => {});
-    void Speech.stop().then(() => say(start, true));
+    const mine = ++turn.current;
     id.current = start.id;
+    // 준비하는 사이에 멈추거나 다른 절로 옮겼으면 읽지 않습니다.
+    const lookup = (better.current ??= Speech.getAvailableVoicesAsync().then(betterVoice, () => undefined));
+    void Speech.stop().then(() => lookup).then(found => {
+      if (turn.current !== mine) return;
+      voice = found;
+      say(start, true);
+    });
   }, [stop]);
   // 듣는 중에 손으로 넘기면 넘긴 절부터 이어서 들려줍니다.
   const follow = useCallback((verse: Verse) => { if (id.current !== null && id.current !== verse.id) play(verse); }, [play]);

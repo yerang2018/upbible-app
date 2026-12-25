@@ -78,7 +78,10 @@ export default function Settings() {
             {widget.theme === item.id && <Text style={[styles.check, { color: item.text }]}>✓</Text>}
           </View>
           <Text style={styles.swatchName}>{item.name}{item.free || premium.active ? '' : ' · 플러스'}</Text>
-        </Pressable>)}</View>}
+        </Pressable>)}
+          {/* 마지막 줄이 두 칸일 때 가운데가 비지 않게 채웁니다. */}
+          {widgetChoices.length % 3 === 2 && <View style={styles.swatchOption} />}
+        </View>}
       </>}
     </ScrollView>
   </SafeAreaView>;

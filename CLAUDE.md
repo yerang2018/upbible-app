@@ -69,6 +69,8 @@ npm run bible:check  # 성경 데이터 검사
 3. **앱 설치(케이블 필요)**: 아이폰을 연결하고 잠금 해제 → `npm run ios:standalone`. Xcode에서 Signing & Capabilities → Team을 고르고, 처음이면 아이폰 설정 → 일반 → VPN 및 기기 관리에서 개발자 앱을 신뢰함.
    - 한글이 들어간 폴더 경로에서는 CocoaPods가 실패함. 영문 경로(`~/upbible-preview`)에서 빌드할 것.
    - 무료 개인 팀(`UPBIBLE_IOS_PERSONAL_TEAM=1`)으로 설치하면 Apple 로그인이 빠지고 7일 뒤 만료됨.
+   - 위젯이 생긴 뒤로 Xcode의 대상이 둘임(`app`, `ExpoWidgetsTarget`). **둘 다 같은 Team을 골라야 설치됨.** 둘은 App Group `group.com.kangducheol.malsseumfeed`로 말씀을 주고받음.
+   - 2026-12-26에 시뮬레이터(iPhone 18 Pro, iOS 27.2)용 빌드는 성공함. 이 맥의 CocoaPods는 `~/.gem/ruby/2.6.0/bin`에 있고 `RUBYOPT=-rlogger`를 붙여야 실행됨.
 
 ## 클라우드 AI로 작업할 때
 
