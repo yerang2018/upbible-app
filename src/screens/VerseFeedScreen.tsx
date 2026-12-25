@@ -1,8 +1,8 @@
 import { useAppearance } from '../state/Appearance';
 import { Pressable } from '../components/Touch';
 import { AppText as Text } from '../components/AppText';
-import { Link, useFocusEffect } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, router, useFocusEffect } from 'expo-router';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, StyleSheet, View, } from 'react-native';
 import type { FlatListProps, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,26 +17,31 @@ import { attribution } from '../data/bible';
 import { feedPositionOf, feedVerses } from '../data/reading-scope';
 import { reference } from '../domain/bible-model';
 import type { Verse } from '../domain/bible-model';
-import { recommendedIds } from '../domain/feed-order';
-import { dateKeyOf } from '../domain/reading-log';
+import { shuffled } from '../domain/feed-order';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
+import { planStatus } from '../domain/year-plan';
 import { useReader } from '../state/ReaderState';
-import { consumeVerseJump } from '../state/verse-jump';
+import { useToday } from '../state/useToday';
 import { colors } from '../theme';
 
 const viewabilityConfig = { itemVisiblePercentThreshold: 70, minimumViewTime: 120 };
 type ViewabilityEvent = Parameters<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>[0];
-type FeedMode = 'order' | 'recommend';
+type FeedMode = 'home' | 'read';
+// 이만큼 머문 절만 읽은 것으로 셉니다. 빠르게 넘긴 절은 세지 않습니다.
+const readDelay = 600;
+// 홈의 랜덤 순서는 앱을 켤 때마다 새로 섞고, 켜 둔 동안에는 유지해 방금 본 말씀으로 되돌아갈 수 있습니다.
+let homeVerses: Verse[] | null = null;
+const versesOf = (mode: FeedMode) => mode === 'read' ? feedVerses : homeVerses ??= shuffled(feedVerses, Date.now());
 
 type PageProps = {
-  item: Verse; width: number; height: number; fontLevel: FontLevel; liked: boolean; saved: boolean; commentCount: number;
+  item: Verse; width: number; height: number; fontLevel: FontLevel; liked: boolean; saved: boolean; commentCount: number; note: string;
   onLike: (id: string) => void; onSave: (id: string) => void;
   onChapters: (verse: Verse) => void; onShare: (verse: Verse) => void;
   onComments: (verse: Verse) => void;
 };
 
-const VersePage = memo(function VersePage({ item, width, height, fontLevel, liked, saved, commentCount,
+const VersePage = memo(function VersePage({ item, width, height, fontLevel, liked, saved, commentCount, note,
   onLike, onSave, onChapters, onShare, onComments }: PageProps) {
   const { background } = useAppearance();
   const { reduceMotion } = useAppearance();
@@ -93,7 +98,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
           <View style={styles.bookNameRow}>
             <Text style={styles.bookName}>{item.bookName}</Text><LineIcon name="chevron" size={16} />
           </View>
-          <Text style={styles.verseAddress}>{item.chapter}장 {item.verse}절</Text>
+          <Text style={styles.verseAddress}>{item.chapter}장 {item.verse}절{note ? ` · ${note}` : ''}</Text>
         </View>
       </Pressable>
       <Link href="/licenses" asChild>
@@ -107,96 +112,84 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
 
 type Sheet = 'location' | 'search' | null;
 
-const feedOptions = [
-  { mode: 'order', label: '순서대로', accessibilityLabel: '순서대로 읽기' },
-  { mode: 'recommend', label: '추천', accessibilityLabel: '추천 순서로 읽기' },
-] as const satisfies readonly { mode: FeedMode; label: string; accessibilityLabel: string }[];
-
-export default function ShortsScreen() {
+export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const reader = useReader();
   const { background } = useAppearance();
-  const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead } = reader;
+  const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead, recordHome, plan } = reader;
+  const today = useToday();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [sheet, setSheet] = useState<Sheet>(null);
   const [sheetVerse, setSheetVerse] = useState<Verse | null>(null);
   const [shareVerse, setShareVerse] = useState<Verse | null>(null);
   const [commentVerse, setCommentVerse] = useState<Verse | null>(null);
-  const [mode, setMode] = useState<FeedMode>('order');
-  const [today, setToday] = useState(() => dateKeyOf(new Date()));
-  const [recommendAnchor, setRecommendAnchor] = useState<string | null>(null);
+  const [homeIndex, setHomeIndex] = useState(0);
   const list = useRef<FlatList<Verse>>(null);
   const visibleId = useRef<string | null>(null);
   const focused = useRef(false);
+  const readTimer = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
 
-  const verseOf = useMemo(() => new Map(feedVerses.map(verse => [verse.id, verse])), []);
-  // 추천 순서는 날짜를 씨앗으로 만들어 같은 날에는 그대로 이어집니다.
-  const recommended = useMemo(() => recommendedIds(feedVerses.map(verse => verse.id), today), [today]);
-  const recommendPosition = useMemo(() => new Map(recommended.map((id, index) => [id, index])), [recommended]);
-  const recommendVerses = useMemo(() => recommended.flatMap(id => {
-    const verse = verseOf.get(id);
-    return verse ? [verse] : [];
-  }), [recommended, verseOf]);
-  const verses = mode === 'order' ? feedVerses : recommendVerses;
-  const anchorId = mode === 'order' ? reader.position
-    : recommendAnchor && recommendPosition.has(recommendAnchor) ? recommendAnchor : recommended[0];
-  const position = mode === 'order' ? feedPositionOf(anchorId) : recommendPosition.get(anchorId) ?? 0;
+  const verses = versesOf(mode);
+  const position = mode === 'read' ? feedPositionOf(reader.position) : homeIndex;
   const current = verses[position] ?? feedVerses[0];
+  const currentId = current.id;
   const activeVerse = sheetVerse ?? current;
+  // 통독 중이면 읽기 화면에 오늘 분량을 함께 보여 줍니다.
+  const status = mode === 'read' && plan ? planStatus(plan, today, feedVerses.length) : null;
+  const note = status?.phase === 'active' ? `오늘 ${status.todayRead}/${status.todayGoal}절` : '';
 
-  const modeRef = useRef(mode);
-  useEffect(() => { modeRef.current = mode; }, [mode]);
+  const cancelRead = useCallback(() => {
+    if (readTimer.current) clearTimeout(readTimer.current.timer);
+    readTimer.current = null;
+  }, []);
+  const scheduleRead = useCallback((id: string) => {
+    if (readTimer.current?.id === id) return;
+    cancelRead();
+    readTimer.current = { id, timer: setTimeout(() => {
+      readTimer.current = null;
+      if (mode === 'read') recordRead(id); else recordHome(id);
+    }, readDelay) };
+  }, [cancelRead, mode, recordRead, recordHome]);
 
-  // 순서대로 모드에서만 읽던 위치를 저장합니다. 추천 모드는 화면 안에서만 기억합니다.
+  // 읽던 위치는 '읽기'에서만 바뀝니다. 홈에서 랜덤 말씀을 봐도 그대로입니다.
   const applyVisible = useCallback((verse: Verse) => {
     visibleId.current = verse.id;
-    if (modeRef.current === 'order') setPosition(verse.id);
-    else { setRecommendAnchor(verse.id); recordRead(verse.id); }
-  }, [setPosition, recordRead]);
+    if (mode === 'read') setPosition(verse.id);
+    scheduleRead(verse.id);
+  }, [mode, setPosition, scheduleRead]);
 
-  // MY 목록에서 선택한 구절도 쇼츠 탭으로 돌아오는 순간 정확히 맞춥니다.
+  // MY나 홈에서 고른 구절도 읽기 탭이 열리는 순간 정확히 맞춥니다.
   useFocusEffect(useCallback(() => {
     focused.current = true;
-    const todayNow = dateKeyOf(new Date());
-    if (todayNow !== today) setToday(todayNow);
-    const requested = consumeVerseJump();
-    // MY·검색에서 고른 구절은 순서대로 모드의 그 자리로 열립니다.
-    if (requested && verseOf.has(requested)) {
-      if (modeRef.current !== 'order') setMode('order');
-      else if (ready && size.height) {
-        visibleId.current = requested;
-        list.current?.scrollToIndex({ index: feedPositionOf(requested), animated: false });
-      }
-      return () => { focused.current = false; };
-    }
-    if (modeRef.current === 'order' && ready && size.height && visibleId.current !== reader.position) {
+    if (mode === 'read' && ready && size.height && visibleId.current !== reader.position) {
       visibleId.current = reader.position;
       list.current?.scrollToIndex({ index: feedPositionOf(reader.position), animated: false });
     }
+    // 화면을 처음 열었거나 다른 탭에 다녀와 그대로 보고 있는 절도 셉니다.
+    if (ready && size.height) {
+      visibleId.current ??= currentId;
+      scheduleRead(visibleId.current);
+    }
     return () => { focused.current = false; };
-  }, [ready, reader.position, today, size.height, verseOf]));
+  }, [mode, ready, reader.position, currentId, size.height, scheduleRead]));
+  useFocusEffect(useCallback(() => cancelRead, [cancelRead]));
 
+  // 홈에서 장·절을 고르면 읽기 탭의 그 자리로 이동합니다.
   const jump = useCallback((id: string) => {
-    const index = modeRef.current === 'order' ? feedPositionOf(id) : recommendPosition.get(id) ?? 0;
-    if (modeRef.current === 'order') setPosition(id);
-    else setRecommendAnchor(id);
+    setSheet(null);
+    if (mode === 'home') { setPosition(id); router.navigate('/read'); return; }
     visibleId.current = id;
-    list.current?.scrollToIndex({ index, animated: false });
-    setSheet(null);
-  }, [recommendPosition, setPosition]);
-
-  const selectMode = useCallback((next: FeedMode) => {
-    if (next === modeRef.current) return;
-    setSheet(null);
-    setMode(next);
-  }, []);
+    setPosition(id);
+    scheduleRead(id);
+    list.current?.scrollToIndex({ index: feedPositionOf(id), animated: false });
+  }, [mode, setPosition, scheduleRead]);
 
   const onPageSettled = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!focused.current || !size.height) return;
     const index = Math.max(0, Math.min(verses.length - 1,
       Math.round(event.nativeEvent.contentOffset.y / size.height)));
     const verse = verses[index];
-    if (verse) applyVisible(verse);
-  }, [applyVisible, size.height, verses]);
+    if (verse) { applyVisible(verse); if (mode === 'home') setHomeIndex(index); }
+  }, [mode, applyVisible, size.height, verses]);
 
   // 목록이 유지되는 동안 같은 콜백을 사용하여 개발 중 새로고침에도 넘김을 유지합니다.
   const [onVisibleChanged] = useState<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>(() =>
@@ -211,10 +204,11 @@ export default function ShortsScreen() {
   const renderItem = useCallback<NonNullable<FlatListProps<Verse>['renderItem']>>(({ item }) =>
     <VersePage key={`${item.id}:${fontLevel}`} item={item} width={size.width} height={size.height}
       fontLevel={fontLevel} liked={likes.includes(item.id)} saved={bookmarks.includes(item.id)}
+      note={note}
       commentCount={reader.comments.filter(comment => comment.verseId === item.id).length} onComments={setCommentVerse}
       onLike={toggleLike} onSave={toggleBookmark}
       onChapters={openChapters} onShare={setShareVerse} />,
-  [fontLevel, likes, bookmarks, reader.comments, size.width, size.height, toggleLike, toggleBookmark, openChapters]);
+  [note, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, toggleLike, toggleBookmark, openChapters]);
 
   return <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: background }]}>
     {reader.storageError && <Text role="alert" style={styles.storageError}>읽기 기록을 저장하지 못했습니다. 앱을 다시 열어 주세요.</Text>}
@@ -223,7 +217,7 @@ export default function ShortsScreen() {
       setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
     }}>
       {!ready || size.height === 0 ? <ActivityIndicator color={colors.navy} style={styles.loading} />
-        : <FlatList key={`${size.width}:${size.height}:${mode}`} ref={list} data={verses}
+        : <FlatList key={`${size.width}:${size.height}`} ref={list} data={verses}
           keyExtractor={item => item.id} renderItem={renderItem} initialScrollIndex={position}
           getItemLayout={(_, index) => ({ index, length: size.height, offset: size.height * index })}
           pagingEnabled snapToInterval={size.height} disableIntervalMomentum decelerationRate="fast"
@@ -244,20 +238,13 @@ export default function ShortsScreen() {
           <Text style={styles.searchLabel}>성경 검색</Text>
         </Pressable>
       </View>
-      <View style={styles.modeSwitch} accessibilityRole="radiogroup" accessibilityLabel="읽기 방식">
-        {feedOptions.map(option => <Pressable key={option.mode} accessibilityRole="radio"
-          accessibilityLabel={option.accessibilityLabel} accessibilityState={{ checked: mode === option.mode }}
-          hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }} onPress={() => selectMode(option.mode)}
-          style={[styles.modeOption, mode === option.mode && styles.modeOptionActive]}>
-          <Text style={[styles.modeLabel, mode === option.mode && styles.modeLabelActive]}>{option.label}</Text>
-        </Pressable>)}
-      </View>
+      {mode === 'home' && <Text pointerEvents="none" style={styles.homeLabel}>랜덤 말씀</Text>}
     </View>
 
     {sheet === 'location' && <BibleLocationSheet current={activeVerse} verses={feedVerses}
       scopeNote="구약·신약 66권의 모든 장과 절을 선택할 수 있습니다."
       onClose={() => setSheet(null)} onSelect={id => {
-        if (verseOf.has(id)) jump(id);
+        jump(id);
       }} />}
 
     {sheet === 'search' && <BibleLocationSheet current={current} verses={feedVerses} searchable
@@ -279,13 +266,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', borderRadius: 14,
     backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 },
   searchLabel: { color: colors.navy, fontSize: 14, fontWeight: '600' },
-  modeSwitch: { position: 'absolute', top: 82, right: 18, height: 28, padding: 2, gap: 2, zIndex: 5,
-    flexDirection: 'row', alignItems: 'center', borderRadius: 14,
-    backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 },
-  modeOption: { height: 24, paddingHorizontal: 9, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  modeOptionActive: { backgroundColor: colors.navy },
-  modeLabel: { color: colors.muted, fontSize: 11, fontWeight: '500' },
-  modeLabelActive: { color: colors.paper, fontWeight: '700' },
+  homeLabel: { position: 'absolute', top: 88, left: 24, zIndex: 5, color: colors.muted, fontSize: 13, fontWeight: '600' },
   actionRail: { position: 'absolute', right: 12, alignItems: 'center' },
   action: { alignItems: 'center', width: 60, minHeight: 68, gap: 0 },
   actionCircle: { alignItems: 'center', justifyContent: 'center' },

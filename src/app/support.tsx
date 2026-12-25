@@ -16,8 +16,8 @@ export default function Support() {
       <Text style={styles.body}>기존 기기의 내 계정에서 기록 동기화를 누른 뒤, 새 기기에서도 같은 로그인 방법과 계정으로 로그인하고 기록 동기화를 누르세요. 계정 기록과 기기 기록이 다르면 사용할 기록을 선택합니다.</Text>
       <Text accessibilityRole="header" style={styles.heading}>로그인 전 기록을 가져오려면</Text>
       <Text style={styles.body}>내 계정의 로그인 전 이 기기 기록 가져오기를 선택하세요. 기존 계정의 기기 기록을 백업한 뒤 비로그인 기록을 복사하며, 서버에 저장하려면 동기화를 눌러야 합니다.</Text>
-      <Text accessibilityRole="header" style={styles.heading}>댓글은 다른 사람에게 보이나요?</Text>
-      <Text style={styles.body}>개인 댓글은 다른 사용자에게 공개되지 않습니다. 로그인 없이 기기에 보관하거나 수동 동기화로 본인 계정에 저장할 수 있습니다.</Text>
+      <Text accessibilityRole="header" style={styles.heading}>메모는 다른 사람에게 보이나요?</Text>
+      <Text style={styles.body}>개인 메모는 다른 사용자에게 공개되지 않습니다. 로그인 없이 기기에 보관하거나 수동 동기화로 본인 계정에 저장할 수 있습니다.</Text>
       <Link href="/account"><Text style={styles.link}>로그인 및 내 계정</Text></Link>
       <Link href="/delete-account"><Text style={styles.link}>계정 삭제 안내 및 진행</Text></Link>
       <Link href="/privacy"><Text style={styles.link}>개인정보 처리 안내</Text></Link>

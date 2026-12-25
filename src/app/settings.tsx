@@ -17,7 +17,7 @@ export default function Settings() {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.header}><Text style={styles.title}>설정</Text><Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace('/my')} style={styles.close}><Text>닫기</Text></Pressable></View>
       <Text style={styles.heading}>읽기 배경</Text>
-      <Text style={styles.body}>쇼츠와 MY 화면의 배경을 선택하세요.</Text>
+      <Text style={styles.body}>홈·읽기·MY 화면의 배경을 선택하세요.</Text>
       <View style={styles.grid}>{backgrounds.map(item => <Pressable key={item.color} disabled={!ready}
         accessibilityRole="button" accessibilityLabel={`${item.name} 배경`}
         accessibilityState={{ selected: background === item.color }}
@@ -30,7 +30,7 @@ export default function Settings() {
       {error && <Text role="alert">배경 설정을 저장하지 못했습니다. 저장 공간을 확인해 주세요.</Text>}
       <Text style={styles.heading}>성경 본문 크기</Text>
       <Text style={styles.body}>성경 읽기 화면 왼쪽 위의 ‘가가가’에서 본문을 보며 바로 조절하세요. 버튼과 메뉴 크기는 유지됩니다.</Text>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={styles.readButton}><Text style={{ color: colors.navy }}>성경 읽으며 크기 조절하기 →</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.navigate('/read')} style={styles.readButton}><Text style={{ color: colors.navy }}>성경 읽으며 크기 조절하기 →</Text></Pressable>
 
       <Text style={styles.heading}>하루 한 절 알림</Text>
       <Text style={styles.body}>정한 시각에 이 기기에서 한 절 읽기를 알려 드립니다. 앱을 열어 두지 않아도 울립니다.</Text>

@@ -62,9 +62,9 @@ export default function Account() {
         {unavailable && <Text style={styles.description}>{unavailable}</Text>}
         <Text style={styles.small}>로그인하면 이용자 식별자가 업바이블 인증 서비스(Supabase)에 전달됩니다. 기존 비로그인 기록은 자동으로 계정에 옮겨지지 않습니다.</Text>
       </> : <>
-        <Text style={styles.description}>이 계정의 기기 기록: 좋아요 {reader.likes.length}개 · 저장 {reader.bookmarks.length}개 · 개인 댓글 {reader.comments.length}개</Text>
+        <Text style={styles.description}>이 계정의 기기 기록: 좋아요 {reader.likes.length}개 · 저장 {reader.bookmarks.length}개 · 개인 메모 {reader.comments.length}개</Text>
         {button(reader.syncBusy ? '동기화 중…' : '기록 동기화', () => { void reader.syncRecords(); })}
-        <Text style={styles.small}>읽던 위치·좋아요·저장·개인 댓글·글자 크기를 계정에 저장합니다. 다른 기기에서도 같은 계정으로 로그인한 후 동기화를 눌러 이어 읽으세요. 댓글은 다른 사람에게 공개되지 않습니다.</Text>
+        <Text style={styles.small}>읽던 위치·좋아요·저장·개인 메모·글자 크기·1년 통독 진도를 계정에 저장합니다. 다른 기기에서도 같은 계정으로 로그인한 후 동기화를 눌러 이어 읽으세요. 메모는 다른 사람에게 공개되지 않습니다.</Text>
         {reader.syncChoice && <View style={styles.panel}>
           <Text style={styles.description}>계정에 다른 기록이 있습니다. 어떤 기록을 사용할까요? 현재 계정의 기기 기록은 선택 전에 백업합니다.</Text>
           {button('계정 기록을 이 기기로 불러오기', () => { void reader.syncRecords('remote'); })}

@@ -49,6 +49,12 @@ export function logVerseRead(log: ReadingLog, verseId: string, date: string): Re
   return { days, date, seen: [...seen, verseId].slice(-seenLimit) };
 }
 
+// 홈에서 본 말씀은 통독과 나눠 세려고 앞에 표시를 붙여 기록합니다.
+export const homeEntry = (verseId: string) => `home:${verseId}`;
+export function todayHomeCount(log: ReadingLog, date: string) {
+  return log.date === date ? log.seen.filter(id => id.startsWith('home:')).length : 0;
+}
+
 export function todayVerseCount(log: ReadingLog, date: string) {
   return log.days[date] ?? 0;
 }

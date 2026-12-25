@@ -1,3 +1,6 @@
+import { restorePlan } from './year-plan.ts';
+import type { YearPlan } from './year-plan.ts';
+
 export const fontLevels = [1, 2, 3] as const;
 export type FontLevel = typeof fontLevels[number];
 export const fontSizes: Record<FontLevel, number> = { 1: 22, 2: 26, 3: 30 };
@@ -10,15 +13,18 @@ export type ReaderRecord = {
   likes: string[];
   fontLevel: FontLevel;
   comments: VerseComment[];
+  plan?: YearPlan; // 1년 통독. 시작하기 전이거나 예전 기록이면 없습니다.
 };
 
 // 예전 저장 기록에는 좋아요와 글자 크기가 없어도 기존 보관함을 유지합니다.
-export function restoreReaderRecord(value: unknown, firstId: string, isKnown: (id: string) => boolean): ReaderRecord {
+export function restoreReaderRecord(value: unknown, firstId: string, isKnown: (id: string) => boolean, totalVerses: number): ReaderRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('저장 형식 오류');
   const saved = value as Partial<ReaderRecord>;
   const ids = (list: unknown) => Array.isArray(list)
     ? [...new Set(list.filter((id): id is string => typeof id === 'string' && isKnown(id)))] : [];
+  const plan = restorePlan(saved.plan, totalVerses);
   return {
+    ...(plan ? { plan } : {}),
     position: typeof saved.position === 'string' && isKnown(saved.position) ? saved.position : firstId,
     bookmarks: ids(saved.bookmarks),
     likes: ids(saved.likes),

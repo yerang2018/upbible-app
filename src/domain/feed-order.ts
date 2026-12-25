@@ -1,18 +1,7 @@
-// 추천(랜덤) 피드의 순서를 만드는 순수 계산입니다.
-// 날짜를 씨앗으로 쓰므로 같은 날에는 순서가 그대로 유지되고 날이 바뀌면 새로 섞입니다.
-// (앱을 다시 열거나 화면을 오가도 읽던 자리가 튀지 않게 하기 위해서입니다.)
+// 홈 랜덤 말씀의 순서를 만드는 순수 계산입니다.
+// 씨앗이 같으면 순서가 같아 위로 되돌아가도 방금 본 말씀이 그대로 나옵니다.
 
-// 날짜 문자열을 32비트 정수 씨앗으로 바꿉니다(FNV-1a).
-export function seedOfDate(date: string) {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < date.length; index += 1) {
-    hash ^= date.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
-
-// 씨앗이 같으면 같은 순서가 나오는 작은 난수 생성기입니다(mulberry32).
+// 작은 난수 생성기입니다(mulberry32).
 function randomOf(seed: number) {
   let value = seed >>> 0;
   return () => {
@@ -23,16 +12,12 @@ function randomOf(seed: number) {
   };
 }
 
-export function shuffleIds(ids: readonly string[], seed: number): string[] {
+export function shuffled<T>(items: readonly T[], seed: number): T[] {
   const random = randomOf(seed);
-  const result = [...ids];
+  const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(random() * (index + 1));
     [result[index], result[swap]] = [result[swap], result[index]];
   }
   return result;
-}
-
-export function recommendedIds(ids: readonly string[], date: string): string[] {
-  return shuffleIds(ids, seedOfDate(date));
 }

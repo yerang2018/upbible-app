@@ -10,9 +10,10 @@ import { bible } from '../data/bible';
 import { restoreReaderRecord, preferredFontLevel } from '../domain/reader-preferences';
 import type { FontLevel, ReaderRecord } from '../domain/reader-preferences';
 import {
-  dateKeyOf, emptyReadingLog, logVerseRead, readingStreak, restoreReadingLog, todayVerseCount,
+  dateKeyOf, emptyReadingLog, homeEntry, logVerseRead, readingStreak, restoreReadingLog,
 } from '../domain/reading-log';
 import type { ReadingLog } from '../domain/reading-log';
+import { catchUp, createPlan, markRead } from '../domain/year-plan';
 
 const fontPreferenceKey = '@malsseum-feed/font-level/v1';
 const storageKey = '@malsseum-feed/reader/v1';
@@ -35,9 +36,11 @@ type ReaderState = ReaderRecord & {
   addComment: (verseId: string, text: string) => void;
   deleteComment: (id: string) => void;
   readingLog: ReadingLog;
-  todayCount: number;
   streak: number;
   recordRead: (id: string) => void;
+  recordHome: (id: string) => void;
+  startPlan: (id: string) => void;
+  catchUpPlan: () => void;
 };
 const initial: ReaderRecord = { position: bible.verses[0].id, bookmarks: [], likes: [], fontLevel: 3, comments: [] };
 const Context = createContext<ReaderState | null>(null);
@@ -62,7 +65,7 @@ export function ReaderProvider({ children }: PropsWithChildren) {
   useEffect(() => { stateRef.current = state; }, [state]);
   const keyFor = (id: string | null) => id ? `${storageKey}/account/${id}` : storageKey;
   const logKeyFor = (id: string | null) => id ? `${readingLogKey}/account/${id}` : readingLogKey;
-  const normalize = (record: unknown) => restoreReaderRecord(record, initial.position, id => Boolean(bible.find(id))); 
+  const normalize = (record: unknown) => restoreReaderRecord(record, initial.position, id => Boolean(bible.find(id)), bible.verses.length);
   const writeQueue = useRef(Promise.resolve());
 
   useEffect(() => {
@@ -165,7 +168,8 @@ export function ReaderProvider({ children }: PropsWithChildren) {
       if (choice) await AsyncStorage.setItem(`${keyFor(id)}/backup/${Date.now()}`, JSON.stringify(stateRef.current));
       if (!valid()) return;
       if (choice === 'remote' && remote) {
-        setState(remote.record); setBase(remote); setSyncChoice(null); setSyncMessage('계정 기록을 불러왔습니다.'); return;
+        // 계정 기록이 예전 앱에서 저장된 것이면 통독 기록이 없으므로 이 기기의 것을 남깁니다.
+        setState(current => ({ ...remote.record, plan: remote.record.plan ?? current.plan })); setBase(remote); setSyncChoice(null); setSyncMessage('계정 기록을 불러왔습니다.'); return;
       }
       const record = choice === 'local' ? stateRef.current : plan.kind === 'write' ? plan.record : null;
       if (!record) return;
@@ -187,7 +191,7 @@ export function ReaderProvider({ children }: PropsWithChildren) {
         const record = normalize(JSON.parse(value));
         await AsyncStorage.setItem(`${keyFor(id)}/backup/${Date.now()}`, JSON.stringify(stateRef.current));
         if (generation !== epoch.current) return;
-        setState(record); setSyncChoice(null);
+        setState(current => ({ ...record, plan: record.plan ?? current.plan })); setSyncChoice(null);
         setSyncMessage('비로그인 기록을 이 계정의 기기 기록으로 복사했습니다. 서버 저장은 동기화를 눌러 주세요.');
       } else setSyncMessage('가져올 비로그인 기록이 없습니다.');
     } finally { if (generation === epoch.current) { busyRef.current = false; setSyncBusy(false); } }
@@ -215,12 +219,34 @@ export function ReaderProvider({ children }: PropsWithChildren) {
     if (!bible.find(id)) return;
     const date = dateKeyOf(new Date());
     setReadingLog(current => logVerseRead(current, id, date));
+    // 통독을 시작한 뒤 '읽기'에서 읽은 절만 1년 진도에 셉니다.
+    const index = bible.positionOf(id);
+    setState(current => {
+      const plan = current.plan && markRead(current.plan, index, date);
+      return plan === current.plan ? current : { ...current, plan };
+    });
+  }, []);
+  const recordHome = useCallback((id: string) => {
+    if (!writable.current || busyRef.current) return;
+    if (!bible.find(id)) return;
+    const date = dateKeyOf(new Date());
+    setReadingLog(current => logVerseRead(current, homeEntry(id), date));
+  }, []);
+  const startPlan = useCallback((id: string) => {
+    if (!writable.current || busyRef.current) return;
+    if (!bible.find(id)) return;
+    const now = new Date();
+    const plan = createPlan(dateKeyOf(now), bible.positionOf(id), now.getTime());
+    setState(current => ({ ...current, plan, position: id }));
+  }, []);
+  const catchUpPlan = useCallback(() => {
+    if (!writable.current || busyRef.current) return;
+    const date = dateKeyOf(new Date());
+    setState(current => current.plan ? { ...current, plan: catchUp(current.plan, date) } : current);
   }, []);
   const setPosition = useCallback((id: string) => {
     if (!writable.current || busyRef.current) return;
     if (!bible.find(id)) return;
-    const date = dateKeyOf(new Date());
-    setReadingLog(current => logVerseRead(current, id, date));
     setState(current => current.position === id ? current : { ...current, position: id });
   }, []);
   const toggleBookmark = useCallback((id: string) => {
@@ -255,10 +281,9 @@ export function ReaderProvider({ children }: PropsWithChildren) {
   }, []);
 
   const today = dateKeyOf(new Date());
-  const todayCount = useMemo(() => todayVerseCount(readingLog, today), [readingLog, today]);
   const streak = useMemo(() => readingStreak(readingLog, today), [readingLog, today]);
 
-  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, readingLog, todayCount, streak, recordRead }}>
+  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, readingLog, streak, recordRead, recordHome, startPlan, catchUpPlan }}>
     {children}
   </Context.Provider>;
 }

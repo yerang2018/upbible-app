@@ -19,20 +19,25 @@
 ## 구조
 
 - Expo SDK 58 + React Native 0.88 + TypeScript, Expo Router.
-- `src/app/` 화면(라우트), `src/screens/` 쇼츠·MY 화면 본체, `src/components/` UI 조각,
+- `src/app/` 화면(라우트), `src/screens/` 홈·읽기(`VerseFeedScreen`)와 MY 화면 본체, `src/components/` UI 조각,
   `src/domain/` 순수 로직과 테스트(`*.test.mjs`), `src/services/` 로그인·동기화, `src/data/` 성경 원문(`krv.json`)과 노출 범위.
 - `supabase/` 서버(DB) 설정, `scripts/` 성경 데이터 가져오기·검사, `plugins/` 무료 Apple 개인 팀용 설정 플러그인.
 - `ios/`, `android/`는 자동 생성 폴더라서 GitHub에 올리지 않습니다. 직접 수정하지 말고 `app.json`·`app.config.ts`에서 설정합니다.
 - `.env.local`(Supabase 공개 주소·공개 키 2개)은 GitHub에 올리지 않습니다. 새 컴퓨터에서는 예랑님 맥북의 파일을 복사해야 합니다.
 - `output/`(빌드 결과·스크린샷)도 GitHub에 올리지 않습니다. 11월까지의 결과물은 맥북 `~/Documents/_정리대기_2026-12-22/malsseum-feed/output`에 있습니다.
 
-## 현재 상태 (2026-12-22 정리)
+## 현재 상태 (2026-12-25 정리)
 
-- iOS 1.0.0 (빌드 2)을 2026-11-22에 다시 제출했고, 이후 심사를 통과함(예랑님 확인). 스토어 공개 여부는 App Store Connect에서 확인할 것.
+- iOS 1.0.0 (빌드 2)을 2026-11-22에 다시 제출했고, 이후 심사를 통과함(예랑님 확인). 2026-11-24부터 한국 App Store에 1.0이 공개되어 있음(12-25 확인).
 - 네이버·카카오·Apple 로그인과 회원 탈퇴가 동작함. Apple 탈퇴는 TestFlight에서 확인함(서버 함수 `delete-apple-account`).
 - 지원·개인정보·계정 삭제 안내는 https://yerang2018.github.io/upbible-site/ (저장소 `yerang2018/upbible-site`).
 - 11/25에 바꾼 것(첫 로그인 문구 삭제, Apple 버튼 글자 크기, 댓글 → 메모, 진행 막대)은 main에 있음. 빌드 2보다 뒤라서 새로 빌드해야 앱에 반영됨.
-- **아직 합치지 않은 작업**: `feat/v1.1-improvements` 브랜치(추천 읽기, 하루 한 절 알림, 읽기 기록, 메모 모아보기). 지우지 말 것.
+- **1.1.0 (iOS 빌드 3) 코드가 main에 있음(2026-12-25). 아직 빌드·제출 전이고 아이폰 실기기 확인도 전.**
+  - 아래 탭 3개: 홈(랜덤 말씀, 앱을 켤 때마다 새로 섞음) · 읽기(순서대로 한 절씩, 읽던 위치 저장) · MY.
+  - 1년 통독(`src/domain/year-plan.ts`, `src/components/YearPlanCard.tsx`): 시작 버튼을 누른 날부터 365일. '읽기'에서 0.6초 이상 머문 절만 진도에 셈. 홈에서 본 절은 따로 셈. 밀리면 끝나는 날은 그대로 두고 하루 분량을 다시 나눔.
+  - 통독 진도는 계정 기록(`ReaderRecord.plan`)에 들어가 '기록 동기화'로 함께 옮겨짐. 서버 설정은 바꾸지 않음. 예전 앱이 저장한 기록에는 `plan`이 없으며 이를 삭제로 보지 않음.
+  - 하루 한 절 알림, 메모 모아보기, 긴 구절 넘김 안내도 포함. 알림은 새로 빌드한 앱에서만 동작.
+  - 제출 전 할 일: 아이폰에서 확인, 공개 개인정보 안내(`yerang2018/upbible-site`)와 App Store 개인정보 항목에 통독 진도 저장을 반영.
 - Android는 테스트 APK만 만들었고 갤럭시 로그인은 미확인.
 - 앱은 로그인하지 않으면 읽기 화면으로 가지 않음(`src/app/(tabs)/_layout.tsx`). 심사에서 이 점(5.1.1)으로 거절되면 "로그인 없이 둘러보기"를 추가하기로 함.
 
