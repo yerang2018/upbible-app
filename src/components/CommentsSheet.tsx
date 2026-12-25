@@ -40,7 +40,7 @@ export function CommentsSheet({ verse, onClose }: { verse: Verse | null; onClose
       <TextInput accessibilityLabel="메모 입력" placeholder="메모를 남겨 주세요" placeholderTextColor={colors.faint}
         value={draft} onChangeText={setDraft} multiline maxLength={1000} style={styles.input} />
       <Pressable accessibilityRole="button" accessibilityLabel="메모 등록" accessibilityState={{ disabled: !draft.trim() || !reader.ready }}
-        disabled={!draft.trim() || !reader.ready} onPress={submit}
+        disabled={!draft.trim() || !reader.ready} haptic="light" onPress={submit}
         style={[styles.submit, (!draft.trim() || !reader.ready) && styles.disabled]}>
         <Text style={styles.submitText}>등록</Text>
       </Pressable>
@@ -50,17 +50,17 @@ export function CommentsSheet({ verse, onClose }: { verse: Verse | null; onClose
 
 const styles = StyleSheet.create({
   reference: { color: colors.navy, fontSize: 14, marginBottom: 8 },
-  notice: { color: colors.muted, fontSize: 11, marginBottom: 16 },
+  notice: { color: colors.muted, fontSize: 12, marginBottom: 16 },
   empty: { color: colors.muted, fontSize: 14, textAlign: 'center', paddingVertical: 34 },
-  comment: { paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.line },
+  comment: { paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   author: { fontSize: 12, fontWeight: '600', color: colors.navy },
-  delete: { fontSize: 11, color: colors.muted },
+  delete: { fontSize: 12, color: colors.muted },
   text: { fontSize: 15, lineHeight: 23, color: colors.navy },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingVertical: 18 },
   input: { flex: 1, fontSize: 15, lineHeight: 22, minHeight: 48, maxHeight: 112, color: colors.navy,
-    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 13 },
-  submit: { minHeight: 48, paddingVertical: 10, paddingHorizontal: 17, borderRadius: 12, backgroundColor: colors.navy, justifyContent: 'center' },
+    backgroundColor: colors.fill, borderRadius: 14, padding: 13 },
+  submit: { minHeight: 48, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: colors.navy, justifyContent: 'center' },
   disabled: { opacity: 0.35 },
   submitText: { color: colors.paper, fontSize: 13, fontWeight: '600' },
 });

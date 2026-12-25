@@ -3,16 +3,19 @@ import { Pressable } from '../components/Touch';
 import { AppText as Text } from '../components/AppText';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, ScrollView, StyleSheet, View, } from 'react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Animated, Easing, FlatList, Platform, ScrollView, StyleSheet, View, } from 'react-native';
 import type { FlatListProps, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BibleLocationSheet } from '../components/BibleLocationSheet';
 import { CommentsSheet } from '../components/CommentsSheet';
 import { FontSizeControl } from '../components/FontSizeControl';
+import { Glass } from '../components/Glass';
 import { LineIcon } from '../components/LineIcon';
 import { ListeningSheet } from '../components/ListeningOptions';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
+import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { VerseStory } from '../components/VerseStory';
 import { features } from '../config/features';
 import { attribution, bible } from '../data/bible';
@@ -29,9 +32,10 @@ import { planStatus } from '../domain/year-plan';
 import { useAppLock } from '../state/AppLock';
 import { usePremium } from '../state/Premium';
 import { useReader } from '../state/ReaderState';
+import { haptic } from '../services/haptics';
 import { useListening } from '../state/useListening';
 import { useToday } from '../state/useToday';
-import { colors } from '../theme';
+import { colors, motion } from '../theme';
 
 const viewabilityConfig = { itemVisiblePercentThreshold: 70, minimumViewTime: 120 };
 type ViewabilityEvent = Parameters<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>[0];
@@ -57,80 +61,111 @@ type PageProps = {
   onChapters: (verse: Verse) => void; onShare: (verse: Verse) => void;
   onComments: (verse: Verse) => void;
   listening: boolean; onListen: ((verse: Verse) => void) | null; topInset: number;
+  bottomInset: number; index: number; scrollY: Animated.Value | null;
 };
 
+const native = Platform.OS !== 'web';
+// 목록이 새로 만들어질 때마다 그 위치에서 시작하는 넘김 값을 만듭니다.
+function ScrollValue({ start, children }: { start: number; children: (value: Animated.Value) => ReactNode }) {
+  const [value] = useState(() => new Animated.Value(start));
+  return children(value);
+}
+
 const VersePage = memo(function VersePage({ item, width, height, fontLevel, liked, saved, commentCount, note,
-  onLike, onSave, onChapters, onShare, onComments, listening, onListen, topInset }: PageProps) {
-  const { background } = useAppearance();
-  const { reduceMotion } = useAppearance();
+  onLike, onSave, onChapters, onShare, onComments, listening, onListen, topInset, bottomInset, index, scrollY }: PageProps) {
+  const { background, reduceMotion } = useAppearance();
   const [pop] = useState(() => new Animated.Value(0));
-  useEffect(() => () => pop.stopAnimation(), [pop]);
-  const like = () => {
-    onLike(item.id);
-    pop.stopAnimation(); pop.setValue(0);
+  const [keep] = useState(() => new Animated.Value(0));
+  const [burst] = useState(() => new Animated.Value(0));
+  useEffect(() => () => { pop.stopAnimation(); keep.stopAnimation(); burst.stopAnimation(); }, [pop, keep, burst]);
+  // 누른 아이콘이 한 번 톡 튀었다가 제자리로 돌아옵니다.
+  const bounce = (value: Animated.Value) => {
+    value.stopAnimation(); value.setValue(0);
     if (!reduceMotion) Animated.sequence([
-      Animated.spring(pop, { toValue: 1, stiffness: 280, damping: 12, useNativeDriver: true }),
-      Animated.delay(180), Animated.timing(pop, { toValue: 0, duration: 220, useNativeDriver: true }),
+      Animated.spring(value, { toValue: 1, stiffness: 420, damping: 14, mass: 0.6, useNativeDriver: native }),
+      Animated.spring(value, { toValue: 0, ...motion.settle, useNativeDriver: native }),
     ]).start();
   };
-  const circleSize = 48;
-  const actionGap = 6;
-  const railBottom = 12;
+  const like = (fromBody = false) => {
+    onLike(item.id);
+    haptic('light');
+    bounce(pop);
+    // 본문을 두 번 눌러 좋아요를 켰을 때만 본문 위에 하트를 크게 한 번 보여 줍니다.
+    if (fromBody && !liked && !reduceMotion) {
+      burst.stopAnimation(); burst.setValue(0);
+      Animated.sequence([
+        Animated.spring(burst, { toValue: 1, stiffness: 300, damping: 18, mass: 0.8, useNativeDriver: native }),
+        Animated.delay(260),
+        Animated.timing(burst, { toValue: 2, duration: motion.base, easing: Easing.in(Easing.quad), useNativeDriver: native }),
+      ]).start(() => burst.setValue(0));
+    }
+  };
+  const save = () => { onSave(item.id); haptic('light'); bounce(keep); };
+  const popScale = (value: Animated.Value) => ({ transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }] });
+  // 넘기는 동안 떠나는 말씀은 옅어지고 들어오는 말씀은 또렷해집니다. 손가락을 따라 움직이므로 중간에 멈춰도 자연스럽습니다.
+  const travel = scrollY && height > 0 && !reduceMotion ? scrollY.interpolate({
+    inputRange: [(index - 1) * height, index * height, (index + 1) * height], outputRange: [-1, 0, 1], extrapolate: 'clamp' }) : null;
+  const pageFade = travel?.interpolate({ inputRange: [-1, -0.8, 0, 0.8, 1], outputRange: [0, 0, 1, 0, 0] });
+  const verseScale = travel?.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.95, 1, 0.95] });
+  const circleSize = 44;
   // 구절 길이나 화면 크기에 따라 선택한 글자 크기를 변경하지 않습니다.
   const fontSize = fontSizes[fontLevel];
 
   return <View style={[styles.page, { width, height, backgroundColor: background }]}>
-    <VerseStory text={item.text} label={reference(item)} width={width} height={height}
-      fontSize={fontSize} onDoubleTap={like} topInset={topInset} />
+    <Animated.View style={[StyleSheet.absoluteFill, travel && { opacity: pageFade, transform: [{ scale: verseScale! }] }]}>
+      <VerseStory text={item.text} label={reference(item)} width={width} height={height}
+        fontSize={fontSize} onDoubleTap={() => like(true)} topInset={topInset} bottomInset={bottomInset} />
+    </Animated.View>
+    <Animated.View pointerEvents="none" style={[styles.burst, { top: topInset, bottom: bottomInset,
+      opacity: burst.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] }),
+      transform: [{ scale: burst.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 1.12] }) }] }]}>
+      <LineIcon name="heart" size={92} filled />
+    </Animated.View>
 
-    <View style={[styles.actionRail, { bottom: railBottom, gap: actionGap }]}>
+    <Animated.View style={[styles.actionRail, { bottom: bottomInset + 18 }, travel && { opacity: pageFade }]}>
       {onListen && <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={listening ? '듣기 멈추기' : `${reference(item)}부터 듣기`}
-        accessibilityState={{ selected: listening }} onPress={() => onListen(item)}>
-        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name={listening ? 'pause' : 'sound'} size={28} filled={listening} /></View>
+        accessibilityState={{ selected: listening }} haptic="light" onPress={() => onListen(item)}>
+        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name={listening ? 'pause' : 'sound'} size={26} filled={listening} /></View>
         <Text style={styles.actionLabel}>{listening ? '멈추기' : '듣기'}</Text>
       </Pressable>}
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} ${liked ? '좋아요 취소' : '좋아요'}`}
         accessibilityState={{ selected: liked }} onPress={() => like()}>
-        <Animated.View style={[styles.actionCircle, { width: circleSize, height: circleSize, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }) }] }]}><LineIcon name="heart" size={28} filled={liked} /></Animated.View>
+        <Animated.View style={[styles.actionCircle, { width: circleSize, height: circleSize }, popScale(pop)]}><LineIcon name="heart" size={26} filled={liked} /></Animated.View>
         <Text style={styles.actionLabel}>좋아요</Text>
       </Pressable>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} 메모 ${commentCount}개`} onPress={() => onComments(item)}>
-        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name="comment" size={28} /></View>
+        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name="comment" size={26} /></View>
         <Text style={styles.actionLabel}>{commentCount ? `메모 ${commentCount}` : '메모'}</Text>
       </Pressable>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} ${saved ? '저장 취소' : '저장'}`}
-        accessibilityState={{ selected: saved }} onPress={() => onSave(item.id)}>
-        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name="bookmark" size={28} filled={saved} /></View>
+        accessibilityState={{ selected: saved }} onPress={save}>
+        <Animated.View style={[styles.actionCircle, { width: circleSize, height: circleSize }, popScale(keep)]}><LineIcon name="bookmark" size={26} filled={saved} /></Animated.View>
         <Text style={styles.actionLabel}>{saved ? '저장됨' : '저장'}</Text>
       </Pressable>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} 공유`} onPress={() => onShare(item)}>
-        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name="share" size={28} /></View>
+        <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name="share" size={26} /></View>
         <Text style={styles.actionLabel}>공유</Text>
       </Pressable>
-    </View>
+    </Animated.View>
 
-    <View style={styles.metadata}>
-      <Pressable style={styles.bookRow} accessibilityRole="button"
+    <Animated.View style={[styles.metadata, { bottom: bottomInset + 20 }, travel && { opacity: pageFade }]}>
+      <Pressable feel="firm" style={styles.bookRow} accessibilityRole="button"
         accessibilityLabel={`${item.bookName} ${item.chapter}장. 책·장·절 선택`} onPress={() => onChapters(item)}>
-        <View style={styles.bookAvatar}><LineIcon name="book" size={21} /></View>
-        <View style={styles.bookDetails}>
-          <View style={styles.bookNameRow}>
-            <Text style={styles.bookName}>{item.bookName}</Text><LineIcon name="chevron" size={16} />
-          </View>
-          <Text style={styles.verseAddress}>{item.chapter}장 {item.verse}절{note ? ` · ${note}` : ''}</Text>
-        </View>
+        <Text style={styles.bookName}>{item.bookName} <Text style={styles.verseAddress}>{item.chapter}장 {item.verse}절</Text></Text>
+        <LineIcon name="chevron" size={13} color={colors.muted} />
       </Pressable>
+      {note !== '' && <Text style={styles.planNote}>{note}</Text>}
       <Link href="/licenses" asChild>
-        <Pressable accessibilityRole="link" hitSlop={8} style={styles.sourceLink}>
+        <Pressable feel="firm" accessibilityRole="link" hitSlop={8} style={styles.sourceLink}>
           <Text style={styles.source}>{attribution}</Text>
         </Pressable>
       </Link>
-    </View>
+    </Animated.View>
   </View>;
 });
 
@@ -151,6 +186,9 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const [shareVerse, setShareVerse] = useState<Verse | null>(null);
   const [commentVerse, setCommentVerse] = useState<Verse | null>(null);
   const [homeIndex, setHomeIndex] = useState(0);
+  // 아이폰에서는 아래 탭이 화면 위에 떠 있으므로, 탭이 가리는 높이만큼 아래쪽 버튼과 본문을 올립니다.
+  const tabSpace = useTabSpace();
+  const [progress] = useState(() => new Animated.Value(0));
   const list = useRef<FlatList<Verse>>(null);
   const visibleId = useRef<string | null>(null);
   const focused = useRef(false);
@@ -259,61 +297,78 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
 
   const openChapters = useCallback((verse: Verse) => { setSheetVerse(verse); setSheet('location'); }, []);
 
-  const renderItem = useCallback<NonNullable<FlatListProps<Verse>['renderItem']>>(({ item }) =>
-    <VersePage key={`${item.id}:${fontLevel}`} item={item} width={size.width} height={size.height}
+  const bottomInset = tabSpace ?? 0;
+  // 아직 열리지 않은 탭은 위쪽 여백을 0으로 받습니다. 앱이 켜질 때 잰 값을 함께 써서, 탭을 처음 열 때 본문이 튀지 않게 합니다.
+  const insets = useSafeAreaInsets();
+  const statusBar = Math.max(insets.top, initialWindowMetrics?.insets.top ?? 0);
+  const renderPage = useCallback((scrollY: Animated.Value) => {
+    const renderItem: NonNullable<FlatListProps<Verse>['renderItem']> = ({ item, index }) => <VersePage
+      key={`${item.id}:${fontLevel}`} item={item} width={size.width} height={size.height}
       fontLevel={fontLevel} liked={likes.includes(item.id)} saved={bookmarks.includes(item.id)}
-      note={note} listening={playing} topInset={mode === 'home' ? 50 : 0} onListen={mode === 'read' && features.premium ? onListen : null}
+      note={note} listening={playing} topInset={mode === 'home' ? 44 : 0} bottomInset={bottomInset} index={index} scrollY={scrollY}
+      onListen={mode === 'read' && features.premium ? onListen : null}
       commentCount={reader.comments.filter(comment => comment.verseId === item.id).length} onComments={setCommentVerse}
       onLike={toggleLike} onSave={toggleBookmark}
-      onChapters={openChapters} onShare={setShareVerse} />,
-  [mode, playing, onListen, note, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, toggleLike, toggleBookmark, openChapters]);
+      onChapters={openChapters} onShare={setShareVerse} />;
+    return renderItem;
+  }, [mode, playing, onListen, note, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, bottomInset, toggleLike, toggleBookmark, openChapters]);
 
-  return <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: background }]}>
+  // 장 안에서 얼마나 읽었는지 보여 주는 막대는 절이 바뀔 때 부드럽게 늘어납니다.
+  const chapterPart = current.verse / current.chapterLength;
+  useEffect(() => {
+    Animated.timing(progress, { toValue: chapterPart, duration: motion.base, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [chapterPart, progress]);
+
+  return <View style={[styles.screen, { backgroundColor: background, paddingTop: statusBar, paddingLeft: insets.left, paddingRight: insets.right }]}>
     {reader.storageError && <Text role="alert" style={styles.storageError}>읽기 기록을 저장하지 못했습니다. 앱을 다시 열어 주세요.</Text>}
     <View style={styles.feed} onLayout={event => {
       const { width, height } = event.nativeEvent.layout;
       setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
     }}>
-      {!ready || size.height === 0 ? <ActivityIndicator color={colors.navy} style={styles.loading} />
-        : <FlatList key={`${size.width}:${size.height}:${mode === 'home' ? filter : ''}`} ref={list} data={verses}
-          keyExtractor={item => item.id} renderItem={renderItem} initialScrollIndex={position}
-          getItemLayout={(_, index) => ({ index, length: size.height, offset: size.height * index })}
-          pagingEnabled snapToInterval={size.height} disableIntervalMomentum decelerationRate="fast"
-          showsVerticalScrollIndicator={false} initialNumToRender={2} windowSize={3} maxToRenderPerBatch={3}
-          onMomentumScrollEnd={onPageSettled} viewabilityConfig={viewabilityConfig} onViewableItemsChanged={onVisibleChanged}
-          onScrollToIndexFailed={({ index }) => list.current?.scrollToOffset({ offset: index * size.height, animated: false })}
-        />}
-      {ready && size.height > 0 && <View pointerEvents="none" style={styles.progressTrack}
+      <TabBarSpace />
+      {!ready || size.height === 0 || tabSpace === null ? <ActivityIndicator color={colors.navy} style={styles.loading} />
+        : <ScrollValue key={`${size.width}:${size.height}:${mode === 'home' ? filter : ''}`} start={position * size.height}>
+          {scrollY => <Animated.FlatList ref={list} data={verses}
+            keyExtractor={item => item.id} renderItem={renderPage(scrollY)} initialScrollIndex={position}
+            getItemLayout={(_, index) => ({ index, length: size.height, offset: size.height * index })}
+            pagingEnabled snapToInterval={size.height} disableIntervalMomentum decelerationRate="fast"
+            showsVerticalScrollIndicator={false} initialNumToRender={2} windowSize={3} maxToRenderPerBatch={3}
+            scrollEventThrottle={16} contentInsetAdjustmentBehavior="never"
+            onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: native })}
+            onMomentumScrollEnd={onPageSettled} viewabilityConfig={viewabilityConfig} onViewableItemsChanged={onVisibleChanged}
+            onScrollToIndexFailed={({ index }) => list.current?.scrollToOffset({ offset: index * size.height, animated: false })}
+          />}
+        </ScrollValue>}
+      {ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
         accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
         accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>
-        <View style={[styles.progressFill, { width: `${current.verse / current.chapterLength * 100}%` }]} />
+        <Animated.View style={[styles.progressFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
       </View>}
       <View style={styles.feedHeader}>
         <FontSizeControl />
-        <Pressable accessibilityRole="button" accessibilityLabel="성경 검색"
-          onPress={() => setSheet('search')} style={styles.searchControl}>
-          <LineIcon name="search" size={18} />
-          <Text style={styles.searchLabel}>성경 검색</Text>
+        <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel="성경 검색"
+          onPress={() => setSheet('search')}>
+          <Glass interactive style={styles.searchControl}><LineIcon name="search" size={20} /></Glass>
         </Pressable>
       </View>
       {mode === 'home' && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={styles.filterRow}>
         {homeFilters.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.name} 말씀 보기`}
-          accessibilityState={{ selected: item.id === filter }} hitSlop={{ top: 6, bottom: 6 }} onPress={() => chooseFilter(item.id)}
+          accessibilityState={{ selected: item.id === filter }} hitSlop={{ top: 5, bottom: 5 }} haptic="select" onPress={() => chooseFilter(item.id)}
           style={[styles.filter, item.id === filter && styles.activeFilter]}>
           <Text style={[styles.filterText, item.id === filter && styles.activeFilterText]}>{item.name}</Text>
         </Pressable>)}
       </ScrollView>}
-      {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={styles.lockNote}>
+      {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={[styles.lockNote, { bottom: bottomInset + 112 }]}>
         <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
       </Pressable>}
       {/* 듣는 동안에만, 본문을 가리지 않는 위쪽 빈 줄에 목소리와 속도를 보여 줍니다. */}
       {(playing || listenNotice !== '') && <View style={styles.listenBar}>
         {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 목소리 ${listenVoice.name}. 목소리와 속도 바꾸기`}
           hitSlop={{ top: 8, bottom: 8 }} onPress={() => setSheet('listening')} style={styles.listenChip}>
-          <Text style={styles.listenChipText}>{listenVoice.name}{listenVoice.recorded ? ' · AI' : ''}</Text>
+          <Text style={styles.listenChipText}>{listenVoice.name}{listenVoice.recorded ? ' (AI)' : ''}</Text>
         </Pressable>}
         {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 속도 ${speedLabel(listening.speed)}. 누르면 빨라집니다`}
-          hitSlop={{ top: 8, bottom: 8 }} onPress={() => listening.setSpeed(nextSpeed(listening.speed))} style={styles.listenChip}>
+          hitSlop={{ top: 8, bottom: 8 }} haptic="select" onPress={() => listening.setSpeed(nextSpeed(listening.speed))} style={styles.listenChip}>
           <Text style={styles.listenChipText}>{speedLabel(listening.speed)}</Text>
         </Pressable>}
         {listenNotice !== '' && <Text role={listening.loading ? undefined : 'alert'} style={styles.listenNotice}>{listenNotice}</Text>}
@@ -334,7 +389,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
 
     <ShareVerseSheet verse={shareVerse} onClose={() => setShareVerse(null)} />
     <CommentsSheet verse={commentVerse} onClose={() => setCommentVerse(null)} />
-  </SafeAreaView>;
+  </View>;
 }
 
 const styles = StyleSheet.create({
@@ -342,38 +397,35 @@ const styles = StyleSheet.create({
   feed: { flex: 1 },
   loading: { flex: 1 },
   page: { backgroundColor: colors.paper },
-  feedHeader: { position: 'absolute', top: 28, left: 18, right: 18, zIndex: 5,
+  // 위쪽 조작부: 글자 크기와 검색. 말씀 위에 떠 있으므로 유리로 만듭니다.
+  feedHeader: { position: 'absolute', top: 8, left: 16, right: 16, zIndex: 5,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  searchControl: { flexDirection: 'row', gap: 6, minHeight: 48, paddingHorizontal: 16, paddingVertical: 7,
-    alignItems: 'center', justifyContent: 'center', borderRadius: 14,
-    backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 },
-  searchLabel: { color: colors.navy, fontSize: 14, fontWeight: '600' },
-  filters: { position: 'absolute', top: 88, left: 0, right: 0, zIndex: 5, flexGrow: 0 },
-  filterRow: { paddingHorizontal: 18, gap: 6 },
-  filter: { minHeight: 32, paddingHorizontal: 13, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  activeFilter: { backgroundColor: colors.navy, borderColor: colors.navy },
-  filterText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  activeFilterText: { color: colors.paper },
-  lockNote: { position: 'absolute', left: 24, bottom: 112, zIndex: 5, minHeight: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.navy },
+  searchControl: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  filters: { position: 'absolute', top: 62, left: 0, right: 0, zIndex: 5, flexGrow: 0 },
+  filterRow: { paddingHorizontal: 16, gap: 6 },
+  filter: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
+  activeFilter: { backgroundColor: colors.navy },
+  filterText: { color: colors.muted, fontSize: 14, fontWeight: '500' },
+  activeFilterText: { color: colors.paper, fontWeight: '600' },
+  lockNote: { position: 'absolute', left: 24, zIndex: 5, minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.navy },
   lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },
-  listenBar: { position: 'absolute', top: 80, left: 18, right: 18, zIndex: 5, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  listenChip: { minHeight: 32, paddingHorizontal: 13, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  listenBar: { position: 'absolute', top: 62, left: 16, right: 16, zIndex: 5, minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  listenChip: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
   listenChipText: { color: colors.navy, fontSize: 13, fontWeight: '600' },
   listenNotice: { flex: 1, marginLeft: 4, color: colors.navy, fontSize: 12, lineHeight: 16 },
-  actionRail: { position: 'absolute', right: 12, alignItems: 'center' },
-  action: { alignItems: 'center', width: 60, minHeight: 68, gap: 0 },
+  burst: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 3 },
+  actionRail: { position: 'absolute', right: 10, alignItems: 'center', gap: 4 },
+  action: { alignItems: 'center', width: 56, minHeight: 62 },
   actionCircle: { alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { color: colors.navy, fontSize: 12, fontWeight: '500' },
-  metadata: { position: 'absolute', left: 24, right: 84, bottom: 21 },
-  bookRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 },
-  bookAvatar: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
-  bookDetails: { gap: 6 },
-  bookNameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  bookName: { color: colors.navy, fontSize: 17, fontWeight: '600' },
-  verseAddress: { color: colors.muted, fontSize: 11 },
-  sourceLink: { alignSelf: 'flex-start', marginTop: 12, paddingVertical: 5 },
-  source: { color: colors.faint, fontSize: 9 },
-  progressTrack: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: colors.line, zIndex: 4 },
+  actionLabel: { color: colors.navy, fontSize: 11, fontWeight: '500' },
+  metadata: { position: 'absolute', left: 24, right: 84, alignItems: 'flex-start' },
+  bookRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  bookName: { color: colors.navy, fontSize: 17, fontWeight: '700' },
+  verseAddress: { fontWeight: '400' },
+  planNote: { color: colors.muted, fontSize: 12, marginBottom: 2 },
+  sourceLink: { minHeight: 24, justifyContent: 'center' },
+  source: { color: colors.faint, fontSize: 11 },
+  progressTrack: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.line, zIndex: 4 },
   progressFill: { height: 2, backgroundColor: colors.navy },
   storageError: { color: colors.navy, fontSize: 11, paddingHorizontal: 24, paddingVertical: 8 },
 });

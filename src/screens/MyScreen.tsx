@@ -7,6 +7,7 @@ import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LineIcon } from '../components/LineIcon';
+import { Segmented } from '../components/Segmented';
 import { YearPlanCard } from '../components/YearPlanCard';
 import { features } from '../config/features';
 import { bible } from '../data/bible';
@@ -54,10 +55,8 @@ export default function MyScreen() {
     ...(features.premium ? [{ href: '/plus' as const, label: '업바이블 플러스', note: '듣기와 꾸민 위젯' }] : []),
   ];
   const [category, setCategory] = useState<Category>('saved');
-  const savedIds = reader.bookmarks.filter(isInReadingScope);
-  const likedIds = reader.likes.filter(isInReadingScope);
   const counts: Record<Category, number> = {
-    saved: savedIds.length, liked: likedIds.length, comments: reader.comments.length,
+    saved: reader.bookmarks.filter(isInReadingScope).length, liked: reader.likes.filter(isInReadingScope).length, comments: reader.comments.length,
   };
   // 메모는 최신순으로 모으고, 누르면 그 구절이 읽기 탭에 열립니다.
   const rows = useMemo<Row[]>(() => {
@@ -70,12 +69,12 @@ export default function MyScreen() {
           return verse ? [{ kind: 'comment' as const, verse, comment }] : [];
         });
     }
-    const ids = category === 'saved' ? savedIds : likedIds;
-    return [...ids].reverse().flatMap(id => {
+    const ids = (category === 'saved' ? reader.bookmarks : reader.likes).filter(isInReadingScope);
+    return ids.reverse().flatMap(id => {
       const verse = bible.find(id);
       return verse ? [{ kind: 'verse' as const, verse }] : [];
     });
-  }, [category, reader.comments, savedIds, likedIds]);
+  }, [category, reader.comments, reader.bookmarks, reader.likes]);
 
   const openId = (id: string) => { reader.setPosition(id); router.navigate('/read'); };
   const open = (verse: Verse) => openId(verse.id);
@@ -83,26 +82,30 @@ export default function MyScreen() {
 
   const listHeader = <View>
     <YearPlanCard today={today} onRead={openId} />
-    {extras.map(item => <Link key={item.href} href={item.href} asChild>
-      <Pressable accessibilityRole="button" style={styles.extra}>
-        <Text style={styles.extraLabel}>{item.label}</Text><Text style={styles.extraNote}>{item.note}  ›</Text>
-      </Pressable>
-    </Link>)}
-    <Text style={styles.summaryText}>홈에서 오늘 본 말씀 <Text style={styles.summaryStrong}>{homeCount}절</Text>
-      <Text style={styles.summaryDot}>  ·  </Text>
-      연속 <Text style={styles.summaryStrong}>{reader.streak}일</Text></Text>
-    <View style={styles.filters}>
-      {filters.map(filter => <Pressable key={filter.category}
-        accessibilityRole="button"
-        accessibilityLabel={`${filter.label}한 말씀 ${counts[filter.category]}개 보기`}
-        accessibilityState={{ selected: category === filter.category }}
-        onPress={() => setCategory(filter.category)}
-        style={[styles.filter, category === filter.category && styles.activeFilter]}
-      >
-        <Text style={[styles.filterText, category === filter.category && styles.activeFilterText]}>{filter.label}</Text>
-        <Text style={[styles.filterCount, category === filter.category && styles.activeFilterText]}>{counts[filter.category]}</Text>
-      </Pressable>)}
+    {extras.length > 0 && <View style={styles.group}>
+      {extras.map((item, index) => <Link key={item.href} href={item.href} asChild>
+        <Pressable feel="firm" accessibilityRole="button" style={index > 0 ? styles.nextExtra : styles.extra}>
+          <Text style={styles.extraLabel}>{item.label}</Text>
+          <Text style={styles.extraNote} numberOfLines={1}>{item.note}</Text>
+          <LineIcon name="forward" size={12} color={colors.faint} />
+        </Pressable>
+      </Link>)}
+    </View>}
+    <View style={styles.summary}>
+      <Text style={styles.summaryText}>홈에서 오늘 본 말씀 <Text style={styles.summaryStrong}>{homeCount}절</Text></Text>
+      <Text style={styles.summaryText}>연속 <Text style={styles.summaryStrong}>{reader.streak}일</Text></Text>
     </View>
+    <Segmented value={category} onChange={setCategory} options={filters.map(filter => ({
+      id: filter.category, label: filter.label, count: counts[filter.category],
+      hint: `${filter.label}한 말씀 ${counts[filter.category]}개 보기` }))} />
+  </View>;
+  const listFooter = <View style={styles.footer}>
+    {([{ href: '/privacy', label: '개인정보' }, { href: '/support', label: '문의' }, { href: '/licenses', label: '라이선스' }] as const).map(item =>
+      <Link key={item.href} href={item.href} asChild>
+        <Pressable feel="firm" accessibilityRole="link" style={styles.footerLink}>
+          <Text style={styles.footerText}>{item.label}</Text>
+        </Pressable>
+      </Link>)}
   </View>;
 
   return <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: background }]}>
@@ -111,12 +114,12 @@ export default function MyScreen() {
       <View style={styles.headerActions}>
         <Link href="/account" asChild>
           <Pressable accessibilityRole="button" accessibilityLabel="내 계정 열기" style={styles.headerAction}>
-            <LineIcon name="person" size={22} />
+            <LineIcon name="account" size={24} />
           </Pressable>
         </Link>
         <Link href="/settings" asChild>
           <Pressable accessibilityRole="button" accessibilityLabel="설정 열기" style={styles.headerAction}>
-            <LineIcon name="settings" size={22} />
+            <LineIcon name="settings" size={24} />
           </Pressable>
         </Link>
       </View>
@@ -130,15 +133,17 @@ export default function MyScreen() {
         keyExtractor={item => item.kind === 'comment' ? item.comment.id : item.verse.id}
         contentContainerStyle={styles.list}
         ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={<View style={styles.empty}>
           <Text style={styles.emptyTitle}>{emptyMessages[category]}</Text>
           <Pressable accessibilityRole="button" onPress={() => router.navigate('/read')} style={styles.emptyAction}>
-            <Text style={styles.emptyActionText}>말씀 읽기 →</Text>
+            <Text style={styles.emptyActionText}>말씀 읽으러 가기</Text>
           </Pressable>
         </View>}
         renderItem={({ item }) => item.kind === 'comment'
           ? <View style={styles.row}>
-            <Pressable style={styles.rowBody} accessibilityRole="button"
+            <Pressable feel="firm" style={styles.rowBody} accessibilityRole="button"
               accessibilityLabel={`${reference(item.verse)} 메모 ${item.comment.text} 읽기`}
               onPress={() => open(item.verse)}>
               <View style={styles.commentHead}>
@@ -155,65 +160,54 @@ export default function MyScreen() {
             </Pressable>
           </View>
           : <View style={styles.row}>
-            <Pressable style={styles.rowBody} accessibilityRole="button" accessibilityLabel={`${reference(item.verse)} 읽기`}
+            <Pressable feel="firm" style={styles.rowBody} accessibilityRole="button" accessibilityLabel={`${reference(item.verse)} 읽기`}
               onPress={() => open(item.verse)}>
               <Text style={styles.reference}>{reference(item.verse)}</Text>
               <Text style={styles.verse}>{item.verse.text}</Text>
             </Pressable>
             <Pressable style={styles.remove} accessibilityRole="button"
               accessibilityLabel={`${reference(item.verse)} ${category === 'saved' ? '저장' : '좋아요'} 취소`}
-              onPress={() => category === 'saved' ? reader.toggleBookmark(item.verse.id) : reader.toggleLike(item.verse.id)}>
+              haptic="light" onPress={() => category === 'saved' ? reader.toggleBookmark(item.verse.id) : reader.toggleLike(item.verse.id)}>
               <LineIcon name={category === 'saved' ? 'bookmark' : 'heart'} size={19} filled />
             </Pressable>
           </View>}
       />}
-
-    <View style={styles.footer}>
-      {([{ href: '/privacy', label: '개인정보' }, { href: '/support', label: '문의' }, { href: '/licenses', label: '라이선스' }] as const).map(item =>
-        <Link key={item.href} href={item.href} asChild>
-          <Pressable accessibilityRole="link" style={styles.footerLink}>
-            <Text style={styles.footerText}>{item.label}</Text>
-          </Pressable>
-        </Link>)}
-    </View>
   </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 18, paddingBottom: 10 },
-  title: { fontSize: 25, fontWeight: '700', color: colors.navy },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 24, paddingRight: 14, paddingTop: 10, paddingBottom: 8 },
+  title: { fontSize: 28, fontWeight: '700', color: colors.navy },
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  extra: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: 8 },
-  extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '700' },
-  extraNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },
-  summaryText: { color: colors.muted, fontSize: 13, lineHeight: 20, paddingBottom: 8 },
+  // 테두리 대신 옅은 바탕 한 덩어리 안에 줄을 나눠 담습니다.
+  group: { borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 18, marginBottom: 18 },
+  extra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // Link로 감싼 버튼은 스타일 하나만 받으므로, 구분선이 있는 줄은 따로 둡니다.
+  nextExtra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },
+  extraNote: { flex: 1, color: colors.muted, fontSize: 13, textAlign: 'right' },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2, paddingHorizontal: 2, paddingBottom: 12 },
+  summaryText: { color: colors.muted, fontSize: 13, lineHeight: 20 },
   summaryStrong: { color: colors.navy, fontWeight: '700' },
-  summaryDot: { color: colors.line },
-  filters: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  filter: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  activeFilter: { borderBottomColor: colors.navy },
-  filterText: { color: colors.muted, fontSize: 14, fontWeight: '500' },
-  filterCount: { color: colors.faint, fontSize: 13 },
-  activeFilterText: { color: colors.navy, fontWeight: '700' },
   listViewport: { flex: 1 },
-  list: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 12 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 18 },
+  list: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 18, paddingHorizontal: 4 },
   rowBody: { flex: 1, gap: 7 },
   commentHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   reference: { color: colors.navy, fontSize: 13, fontWeight: '700', lineHeight: 19 },
-  commentTime: { color: colors.faint, fontSize: 11 },
+  commentTime: { color: colors.faint, fontSize: 12 },
   commentText: { color: colors.navy, fontSize: 15, lineHeight: 23 },
   verse: { color: colors.muted, fontSize: 15, lineHeight: 25 },
   remove: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
-  removeText: { color: colors.faint, fontSize: 11 },
+  removeText: { color: colors.muted, fontSize: 12 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  empty: { flexGrow: 1, minHeight: 200, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+  empty: { flexGrow: 1, minHeight: 180, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
   emptyTitle: { color: colors.muted, fontSize: 15, textAlign: 'center' },
-  emptyAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  emptyAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.fill },
   emptyActionText: { color: colors.navy, fontSize: 14, fontWeight: '600' },
-  footer: { flexDirection: 'row', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 12 },
-  footerLink: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 10 },
-  footerText: { color: colors.muted, fontSize: 10 },
+  footer: { flexDirection: 'row', justifyContent: 'center', gap: 4, paddingTop: 18, paddingBottom: 12 },
+  footerLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  footerText: { color: colors.faint, fontSize: 12 },
 });
