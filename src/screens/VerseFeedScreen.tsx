@@ -11,6 +11,7 @@ import { BibleLocationSheet } from '../components/BibleLocationSheet';
 import { CommentsSheet } from '../components/CommentsSheet';
 import { FontSizeControl } from '../components/FontSizeControl';
 import { LineIcon } from '../components/LineIcon';
+import { ListeningSheet } from '../components/ListeningOptions';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { VerseStory } from '../components/VerseStory';
 import { features } from '../config/features';
@@ -21,6 +22,7 @@ import { versesLeft } from '../domain/app-lock';
 import { reference } from '../domain/bible-model';
 import type { Verse } from '../domain/bible-model';
 import { shuffled } from '../domain/feed-order';
+import { nextSpeed, speedLabel, voiceOf } from '../domain/listening';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
 import { planStatus } from '../domain/year-plan';
@@ -132,7 +134,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   </View>;
 });
 
-type Sheet = 'location' | 'search' | null;
+type Sheet = 'location' | 'search' | 'listening' | null;
 
 export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const reader = useReader();
@@ -193,6 +195,10 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
     return verse;
   }, [applyVisible]));
   const { play, stop, follow, playing } = listening;
+  const listenVoice = voiceOf(listening.voice);
+  const listenNotice = listening.error ? '소리를 내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
+    : listening.loading ? '소리를 준비하고 있어요…'
+    : listening.fallback ? '녹음된 목소리를 불러오지 못해 기본 목소리로 읽고 있어요.' : '';
   useFocusEffect(useCallback(() => stop, [stop]));
   const onListen = useCallback((verse: Verse) => {
     if (playing) stop();
@@ -300,7 +306,18 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={styles.lockNote}>
         <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
       </Pressable>}
-      {listening.error && <Text role="alert" style={styles.listenError}>소리를 내지 못했습니다. 잠시 뒤 다시 눌러 주세요.</Text>}
+      {/* 듣는 동안에만, 본문을 가리지 않는 위쪽 빈 줄에 목소리와 속도를 보여 줍니다. */}
+      {(playing || listenNotice !== '') && <View style={styles.listenBar}>
+        {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 목소리 ${listenVoice.name}. 목소리와 속도 바꾸기`}
+          hitSlop={{ top: 8, bottom: 8 }} onPress={() => setSheet('listening')} style={styles.listenChip}>
+          <Text style={styles.listenChipText}>{listenVoice.name}{listenVoice.recorded ? ' · AI' : ''}</Text>
+        </Pressable>}
+        {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 속도 ${speedLabel(listening.speed)}. 누르면 빨라집니다`}
+          hitSlop={{ top: 8, bottom: 8 }} onPress={() => listening.setSpeed(nextSpeed(listening.speed))} style={styles.listenChip}>
+          <Text style={styles.listenChipText}>{speedLabel(listening.speed)}</Text>
+        </Pressable>}
+        {listenNotice !== '' && <Text role={listening.loading ? undefined : 'alert'} style={styles.listenNotice}>{listenNotice}</Text>}
+      </View>}
     </View>
 
     {sheet === 'location' && <BibleLocationSheet current={activeVerse} verses={feedVerses}
@@ -311,6 +328,9 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
 
     {sheet === 'search' && <BibleLocationSheet current={current} verses={feedVerses} searchable
       onClose={() => setSheet(null)} onSelect={id => jump(id)} />}
+
+    {sheet === 'listening' && <ListeningSheet voice={listening.voice} speed={listening.speed}
+      onVoice={listening.setVoice} onSpeed={listening.setSpeed} onClose={() => setSheet(null)} />}
 
     <ShareVerseSheet verse={shareVerse} onClose={() => setShareVerse(null)} />
     <CommentsSheet verse={commentVerse} onClose={() => setCommentVerse(null)} />
@@ -336,7 +356,10 @@ const styles = StyleSheet.create({
   activeFilterText: { color: colors.paper },
   lockNote: { position: 'absolute', left: 24, bottom: 112, zIndex: 5, minHeight: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.navy },
   lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },
-  listenError: { position: 'absolute', left: 24, right: 90, bottom: 154, zIndex: 5, color: colors.navy, fontSize: 12 },
+  listenBar: { position: 'absolute', top: 80, left: 18, right: 18, zIndex: 5, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  listenChip: { minHeight: 32, paddingHorizontal: 13, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  listenChipText: { color: colors.navy, fontSize: 13, fontWeight: '600' },
+  listenNotice: { flex: 1, marginLeft: 4, color: colors.navy, fontSize: 12, lineHeight: 16 },
   actionRail: { position: 'absolute', right: 12, alignItems: 'center' },
   action: { alignItems: 'center', width: 60, minHeight: 68, gap: 0 },
   actionCircle: { alignItems: 'center', justifyContent: 'center' },

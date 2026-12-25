@@ -3,11 +3,13 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText as Text } from '../components/AppText';
 import { Pressable } from '../components/Touch';
+import { ListeningOptions } from '../components/ListeningOptions';
 import { backgrounds, useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
 import { features } from '../config/features';
 import { widgetThemes } from '../domain/widget-themes';
 import { widgetSupported } from '../services/widget';
+import { useListeningChoice } from '../state/ListeningChoice';
 import { usePremium } from '../state/Premium';
 import { useWidgetTheme } from '../state/WidgetTheme';
 import { colors } from '../theme';
@@ -16,6 +18,7 @@ export default function Settings() {
   const reminder = useDailyReminder();
   const premium = usePremium();
   const widget = useWidgetTheme();
+  const listening = useListeningChoice();
   // 구독을 아직 열지 않았으면 살 수 없는 색은 보여 주지 않습니다.
   const widgetChoices = widgetThemes.filter(item => item.free || features.premium);
   const shift = (minutes: number) => {
@@ -68,6 +71,11 @@ export default function Settings() {
         </View>
       </View>}
       {reminder.message ? <Text role="alert" style={styles.notice}>{reminder.message}</Text> : null}
+      {features.premium && <>
+        <Text style={styles.heading}>듣기 목소리와 속도</Text>
+        <Text style={styles.body}>읽기 화면의 ‘듣기’에서 쓸 목소리와 빠르기를 고르세요. 듣는 중에도 화면 위쪽에서 바로 바꿀 수 있습니다.</Text>
+        <ListeningOptions voice={listening.voice} speed={listening.speed} onVoice={listening.setVoice} onSpeed={listening.setSpeed} />
+      </>}
       {widgetSupported && <>
         <Text style={styles.heading}>첫 화면 위젯</Text>
         <Text style={styles.body}>아이폰 첫 화면의 빈 곳을 길게 누르고 편집 → 위젯 추가에서 업바이블을 고르세요. 오늘의 말씀과 통독 진도가 보입니다.</Text>

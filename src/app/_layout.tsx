@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppearanceProvider } from '../state/Appearance';
 import { AppLockProvider } from '../state/AppLock';
+import { ListeningChoiceProvider } from '../state/ListeningChoice';
 import { PremiumProvider } from '../state/Premium';
 import { ReaderProvider } from '../state/ReaderState';
 import { ProgressSharing } from '../state/useShareProgress';
@@ -23,7 +24,7 @@ export default function RootLayout() {
 
   return <SafeAreaProvider>
     <StatusBar style="dark" />
-    <AppearanceProvider><ReaderProvider><PremiumProvider><AppLockProvider><WidgetProvider>
+    <AppearanceProvider><ReaderProvider><PremiumProvider><AppLockProvider><WidgetProvider><ListeningChoiceProvider>
       <ProgressSharing />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
@@ -38,6 +39,6 @@ export default function RootLayout() {
         <Stack.Screen name="support" />
         <Stack.Screen name="delete-account" />
       </Stack>
-    </WidgetProvider></AppLockProvider></PremiumProvider></ReaderProvider></AppearanceProvider>
+    </ListeningChoiceProvider></WidgetProvider></AppLockProvider></PremiumProvider></ReaderProvider></AppearanceProvider>
   </SafeAreaProvider>;
 }
