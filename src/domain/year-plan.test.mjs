@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addDays, catchUp, createPlan, dayState, goalOn, markRead, mergePlans, nextUnread, planEndDate, planStatus, readCount, restorePlan } from './year-plan.ts';
+import { addDays, catchUp, createPlan, dayState, goalOn, markRead, mergePlans, nextUnread, planEndDate, planMonths, planStatus, readCount, restorePlan, weekOf } from './year-plan.ts';
 
 const total = 31103;
 const start = '2026-12-25';
@@ -97,4 +97,17 @@ test('다시 시작한 계획을 우선하고, 양쪽이 따로 시작했으면 
   assert.equal(mergePlans(old, old, fresh).plan, fresh);
   assert.equal(mergePlans(old, fresh, old).plan, fresh);
   assert.equal(mergePlans(old, fresh, other).conflict, true);
+});
+
+test('한 주는 일요일에 시작하고 달과 해가 바뀌어도 이어집니다', () => {
+  assert.equal(weekOf('2026-12-27'), '2026-12-27');
+  assert.equal(weekOf('2026-12-26'), '2026-12-20');
+  assert.equal(weekOf('2027-01-01'), '2026-12-27');
+});
+
+test('1년 기록은 시작한 달부터 끝나는 달까지 빠짐없이 보여 줍니다', () => {
+  const months = planMonths(createPlan(start, 0, 1));
+  assert.equal(months.length, 13);
+  assert.deepEqual([months[0], months[1], months[2], months.at(-1)], ['2026-12', '2027-01', '2027-02', '2027-12']);
+  assert.equal(planMonths(createPlan('2027-01-01', 0, 1)).length, 12);
 });

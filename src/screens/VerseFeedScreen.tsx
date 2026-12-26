@@ -4,7 +4,7 @@ import { AppText as Text } from '../components/AppText';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, FlatList, Platform, ScrollView, StyleSheet, View, } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, FlatList, Platform, ScrollView, StyleSheet, View, } from 'react-native';
 import type { FlatListProps, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { FontSizeControl } from '../components/FontSizeControl';
 import { Glass } from '../components/Glass';
 import { LineIcon } from '../components/LineIcon';
 import { ListeningSheet } from '../components/ListeningOptions';
+import { SoundBars } from '../components/Motion';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { VerseStory } from '../components/VerseStory';
@@ -41,6 +42,7 @@ type ViewabilityEvent = Parameters<NonNullable<FlatListProps<Verse>['onViewableI
 type FeedMode = 'home' | 'read';
 // 이만큼 머문 절만 읽은 것으로 셉니다. 빠르게 넘긴 절은 세지 않습니다.
 const readDelay = 600;
+const cheerText = '오늘 분량을 다 읽었습니다';
 // 홈의 랜덤 순서는 앱을 켤 때마다 새로 섞고, 켜 둔 동안에는 유지해 방금 본 말씀으로 되돌아갈 수 있습니다.
 // 처음에는 주제별 말씀을 모은 '추천'을 보여 주고, '전체'를 고르면 성경 66권에서 섞습니다.
 const homeFilters = [{ id: 'best', name: '추천' }, ...topics.map(({ id, name }) => ({ id: id as string, name })), { id: 'all', name: '전체' }];
@@ -101,17 +103,20 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   };
   const save = () => { onSave(item.id); haptic('light'); bounce(keep); };
   const popScale = (value: Animated.Value) => ({ transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }] });
-  // 넘기는 동안 떠나는 말씀은 옅어지고 들어오는 말씀은 또렷해집니다. 손가락을 따라 움직이므로 중간에 멈춰도 자연스럽습니다.
+  // 넘기는 동안 말씀이 둥근 카드로 작아지고, 다음 카드가 화면을 가득 채우며 펼쳐집니다(애플 도서 앱의 책 카드 참고).
+  // 손가락을 따라 움직이므로 중간에 멈춰도 자연스럽습니다.
   const travel = scrollY && height > 0 && !reduceMotion ? scrollY.interpolate({
     inputRange: [(index - 1) * height, index * height, (index + 1) * height], outputRange: [-1, 0, 1], extrapolate: 'clamp' }) : null;
-  const pageFade = travel?.interpolate({ inputRange: [-1, -0.8, 0, 0.8, 1], outputRange: [0, 0, 1, 0, 0] });
-  const verseScale = travel?.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.95, 1, 0.95] });
+  const pageFade = travel?.interpolate({ inputRange: [-1, -0.8, 0, 0.8, 1], outputRange: [0, 0.1, 1, 0.1, 0] });
+  const cardScale = travel?.interpolate({ inputRange: [-1, -0.4, 0, 0.4, 1], outputRange: [0.88, 0.9, 1, 0.9, 0.88] });
+  const cardRadius = travel?.interpolate({ inputRange: [-0.4, 0, 0.4], outputRange: [36, 0, 36], extrapolate: 'clamp' });
   const circleSize = 44;
   // 구절 길이나 화면 크기에 따라 선택한 글자 크기를 변경하지 않습니다.
   const fontSize = fontSizes[fontLevel];
 
-  return <View style={[styles.page, { width, height, backgroundColor: background }]}>
-    <Animated.View style={[StyleSheet.absoluteFill, travel && { opacity: pageFade, transform: [{ scale: verseScale! }] }]}>
+  return <View style={{ width, height, backgroundColor: background }}><View style={styles.behind}>
+    <Animated.View style={[styles.card, { backgroundColor: background }, travel && { borderRadius: cardRadius, transform: [{ scale: cardScale! }] }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, travel && { opacity: pageFade }]}>
       <VerseStory text={item.text} label={reference(item)} width={width} height={height}
         fontSize={fontSize} onDoubleTap={() => like(true)} topInset={topInset} bottomInset={bottomInset} hideHint={listening} />
     </Animated.View>
@@ -165,14 +170,15 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
         </Pressable>
       </Link>
     </Animated.View>
-  </View>;
+    </Animated.View>
+  </View></View>;
 });
 
 type Sheet = 'location' | 'search' | 'listening' | null;
 
 export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const reader = useReader();
-  const { background } = useAppearance();
+  const { background, reduceMotion } = useAppearance();
   const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead, recordHome, plan } = reader;
   const today = useToday();
   const premium = usePremium();
@@ -201,6 +207,24 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   // 통독 중이면 읽기 화면에 오늘 분량을 함께 보여 줍니다.
   const status = mode === 'read' && plan ? planStatus(plan, today, feedVerses.length) : null;
   const note = status?.phase === 'active' ? `오늘 ${status.todayRead}/${status.todayGoal}절` : '';
+
+  // 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다.
+  const [cheer] = useState(() => new Animated.Value(0));
+  const lastRead = useRef<{ day: string; count: number } | null>(null);
+  const todayRead = status?.phase === 'active' ? status.todayRead : null;
+  const todayGoal = status?.todayGoal ?? 0;
+  useEffect(() => {
+    const before = lastRead.current;
+    lastRead.current = todayRead === null ? null : { day: today, count: todayRead };
+    if (!ready || todayRead === null || before?.day !== today || before.count >= todayGoal || todayRead < todayGoal || !focused.current) return;
+    haptic('success');
+    AccessibilityInfo.announceForAccessibility(cheerText);
+    Animated.sequence([
+      Animated.spring(cheer, { toValue: 1, stiffness: 300, damping: 18, mass: 0.8, useNativeDriver: native }),
+      Animated.delay(2200),
+      Animated.timing(cheer, { toValue: 0, duration: motion.base, useNativeDriver: native }),
+    ]).start();
+  }, [ready, today, todayRead, todayGoal, cheer]);
 
   const cancelRead = useCallback(() => {
     if (readTimer.current) clearTimeout(readTimer.current.timer);
@@ -360,10 +384,16 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={[styles.lockNote, { bottom: bottomInset + 112 }]}>
         <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
       </Pressable>}
+      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cheer, { top: playing || listenNotice !== '' ? 104 : 56, opacity: cheer.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+        transform: [{ scale: reduceMotion ? 1 : cheer.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }]}>
+        <LineIcon name="check" size={16} color={colors.paper} />
+        <Text style={styles.cheerText}>{cheerText}</Text>
+      </Animated.View>
       {/* 듣는 동안에만, 본문을 가리지 않는 위쪽 빈 줄에 목소리와 속도를 보여 줍니다. */}
       {(playing || listenNotice !== '') && <View style={styles.listenBar}>
         {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 목소리 ${listenVoice.name}. 목소리와 속도 바꾸기`}
           hitSlop={{ top: 8, bottom: 8 }} onPress={() => setSheet('listening')} style={styles.listenChip}>
+          <SoundBars moving={!listening.loading} />
           <Text style={styles.listenChipText}>{listenVoice.name}{listenVoice.recorded ? ' (AI)' : ''}</Text>
         </Pressable>}
         {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 속도 ${speedLabel(listening.speed)}. 누르면 빨라집니다`}
@@ -395,7 +425,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   feed: { flex: 1 },
   loading: { flex: 1 },
-  page: { backgroundColor: colors.paper },
+  behind: { flex: 1, backgroundColor: colors.fillStrong },
+  card: { ...StyleSheet.absoluteFill, borderCurve: 'continuous', overflow: 'hidden' },
   // 위쪽 조작부: 글자 크기와 검색. 말씀 위에 떠 있으므로 유리로 만듭니다.
   // 왼쪽은 아래 장·절과 같은 24에서 시작하고, 오른쪽 검색은 아래 세로 버튼들과 가운데를 맞춥니다.
   feedHeader: { position: 'absolute', top: 8, left: 24, right: 16, zIndex: 5,
@@ -410,7 +441,10 @@ const styles = StyleSheet.create({
   lockNote: { position: 'absolute', left: 24, zIndex: 5, minHeight: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.navy },
   lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },
   listenBar: { position: 'absolute', top: 60, left: 24, right: 16, zIndex: 5, minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  listenChip: { height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
+  cheer: { position: 'absolute', alignSelf: 'center', zIndex: 6, height: 44, paddingHorizontal: 16, borderRadius: 22,
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.navy },
+  cheerText: { color: colors.paper, fontSize: 15, fontWeight: '600' },
+  listenChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
   listenChipText: { color: colors.navy, fontSize: 13, fontWeight: '600' },
   listenNotice: { flex: 1, color: colors.navy, fontSize: 12, lineHeight: 16 },
   burst: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 3 },

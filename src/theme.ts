@@ -18,6 +18,8 @@ export const motion = {
   press: 90,
   quick: 160,
   base: 240,
+  enter: 420, // 카드가 차례로 나타날 때
+  sweep: 800, // 숫자와 진도 고리가 차오를 때
   spring: { stiffness: 380, damping: 32, mass: 0.9 },
   settle: { stiffness: 260, damping: 28, mass: 1 },
 };

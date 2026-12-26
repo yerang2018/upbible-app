@@ -9,6 +9,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineIcon } from '../components/LineIcon';
 import { Segmented } from '../components/Segmented';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
+import { Appear } from '../components/Motion';
+import { WeekStrip } from '../components/WeekStrip';
 import { YearPlanCard } from '../components/YearPlanCard';
 import { features } from '../config/features';
 import { bible } from '../data/bible';
@@ -83,8 +85,9 @@ export default function MyScreen() {
   const homeCount = todayHomeCount(reader.readingLog, today);
 
   const listHeader = <View>
-    <YearPlanCard today={today} onRead={openId} />
-    {extras.length > 0 && <View style={styles.group}>
+    <Appear order={0}><WeekStrip log={reader.readingLog} today={today} streak={reader.streak} homeCount={homeCount} /></Appear>
+    <Appear order={1}><YearPlanCard today={today} onRead={openId} /></Appear>
+    <Appear order={2}>{extras.length > 0 && <View style={styles.group}>
       {extras.map((item, index) => <Link key={item.href} href={item.href} asChild>
         <Pressable feel="firm" accessibilityRole="button" style={index > 0 ? styles.nextExtra : styles.extra}>
           <Text style={styles.extraLabel}>{item.label}</Text>
@@ -92,11 +95,7 @@ export default function MyScreen() {
           <LineIcon name="forward" size={12} color={colors.faint} />
         </Pressable>
       </Link>)}
-    </View>}
-    <View style={styles.summary}>
-      <Text style={styles.summaryText}>홈에서 오늘 본 말씀 <Text style={styles.summaryStrong}>{homeCount}절</Text></Text>
-      <Text style={styles.summaryText}>연속 <Text style={styles.summaryStrong}>{reader.streak}일</Text></Text>
-    </View>
+    </View>}</Appear>
     <Segmented value={category} onChange={setCategory} options={filters.map(filter => ({
       id: filter.category, label: filter.label, count: counts[filter.category],
       hint: `${filter.label}한 말씀 ${counts[filter.category]}개 보기` }))} />
@@ -194,9 +193,6 @@ const styles = StyleSheet.create({
   nextExtra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },
   extraNote: { flex: 1, color: colors.muted, fontSize: 13, textAlign: 'right' },
-  summary: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, paddingBottom: 8 },
-  summaryText: { color: colors.muted, fontSize: 13, lineHeight: 20 },
-  summaryStrong: { color: colors.navy, fontWeight: '700' },
   listViewport: { flex: 1 },
   list: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 16 },

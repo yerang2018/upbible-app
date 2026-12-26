@@ -3,7 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { colors } from '../theme';
 
 export type IconName = 'home' | 'search' | 'light' | 'heart' | 'comment' | 'chevron' | 'close' | 'up' | 'down' | 'back' | 'forward'
-  | 'book' | 'bookmark' | 'share' | 'shorts' | 'person' | 'account' | 'settings' | 'sound' | 'pause';
+  | 'book' | 'bookmark' | 'share' | 'shorts' | 'person' | 'account' | 'settings' | 'sound' | 'pause' | 'check';
 export type IconProps = { name: IconName; size?: number; color?: string; filled?: boolean };
 
 // 다른 앱이나 아이콘 모음에서 가져오지 않고 직접 작성한 선 도형입니다.
@@ -26,6 +26,7 @@ export function DrawnIcon({ name, size = 22, color = colors.navy, filled = false
     {name === 'home' && <Path fill={filled ? color : 'none'} d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4V15h-5v5.5h-4A1.5 1.5 0 0 1 4 19Z" />}
     {name === 'heart' && <Path fill={filled ? color : 'none'} d="M12 20s-8-4.8-8-10.2C4 4.9 9.6 3.8 12 7.5c2.4-3.7 8-2.6 8 2.3C20 15.2 12 20 12 20Z" />}
     {name === 'comment' && <Path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h7" />}
+    {name === 'check' && <Path d="m5 12.5 4.5 4.5L19 7.5" strokeWidth={2.4} />}
     {name === 'chevron' && <Path d="m8 10 4 4 4-4" />}
     {name === 'close' && <Path d="m6 6 12 12M6 18 18 6" />}
     {name === 'up' && <Path d="m6 14 6-6 6 6" />}

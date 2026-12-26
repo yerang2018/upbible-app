@@ -3,12 +3,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { bible } from '../data/bible';
 import { reference } from '../domain/bible-model';
-import { dayState, goalOn, nextUnread, planEndDate, planStatus } from '../domain/year-plan';
+import { dayState, goalOn, nextUnread, planEndDate, planMonths, planStatus } from '../domain/year-plan';
 import type { YearPlan } from '../domain/year-plan';
 import { useReader } from '../state/ReaderState';
 import { colors } from '../theme';
 import { AppText as Text } from './AppText';
 import { LineIcon } from './LineIcon';
+import { Appear, CountUp, ProgressRing } from './Motion';
+import { Segmented } from './Segmented';
 import { Pressable } from './Touch';
 
 const total = bible.verses.length;
@@ -47,17 +49,15 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
       <Text accessibilityRole="header" style={styles.heading}>1년 통독</Text>
       <Text style={styles.small}>{dateLabel(planEndDate(plan))}까지</Text>
     </View>
-    <View style={styles.bigRow}>
-      <Text style={styles.big}>{status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : `${status.dayNumber}일째`}</Text>
-      <Text style={styles.percent}>{status.percent}%</Text>
+    <View style={styles.status}>
+      <ProgressRing percent={status.percent} label="1년 통독 진도" />
+      <View style={styles.statusText}>
+        <Text style={styles.big}>{status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : <><CountUp value={status.dayNumber} />일째</>}</Text>
+        <Text style={styles.body}>{number(total)}절 중 {number(status.read)}절 읽음</Text>
+        {status.phase === 'active' && <Text style={styles.body}>오늘 <Text style={styles.strong}>{status.todayRead}/{status.todayGoal}절</Text>
+          {status.todayRead >= status.todayGoal ? ' 다 읽었습니다' : ''}</Text>}
+      </View>
     </View>
-    <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="1년 통독 진도"
-      accessibilityValue={{ min: 0, max: total, now: status.read }}>
-      <View style={[styles.fill, { width: `${status.percent}%` }]} />
-    </View>
-    <Text style={styles.body}>전체 {number(total)}절 중 {number(status.read)}절 읽음</Text>
-    {status.phase === 'active' && <Text style={styles.body}>오늘 <Text style={styles.strong}>{status.todayRead}/{status.todayGoal}절</Text>
-      {status.todayRead >= status.todayGoal ? '  오늘 분량을 다 읽었습니다' : ''}</Text>}
 
     {status.behind > 0 && <View style={styles.notice}>
       <Text style={styles.body}>{number(status.behind)}절 밀렸습니다. 남은 분량을 남은 날에 고르게 다시 나눌 수 있습니다.</Text>
@@ -70,7 +70,7 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
       <Text style={[styles.buttonText, styles.primaryText]}>{reference(bible.verses[next])}부터 이어 읽기</Text>
     </Pressable>}
 
-    <Calendar key={plan.startedAt} plan={plan} today={today} />
+    <Record key={plan.startedAt} plan={plan} today={today} />
 
     {restarting ? <View style={styles.notice}>
       <Text style={styles.body}>지금까지의 통독 진도와 달력을 지우고 오늘부터 새로 시작합니다. 지운 진도는 되돌릴 수 없습니다. 좋아요·저장·메모는 그대로 남습니다.</Text>
@@ -84,6 +84,38 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
 const goalPreview = Math.ceil(total / 365);
 
 const pad = (value: number) => String(value).padStart(2, '0');
+
+const views = [{ id: 'month', label: '월간', hint: '월간 달력 보기' }, { id: 'year', label: '연간', hint: '1년 기록 보기' }] as const;
+function Record(props: { plan: YearPlan; today: string }) {
+  const [view, setView] = useState<'month' | 'year'>('month');
+  return <View style={styles.record}>
+    <Segmented value={view} onChange={setView} options={views} />
+    {view === 'month' ? <Calendar {...props} /> : <YearDots {...props} />}
+  </View>;
+}
+
+// 하루를 점 하나로 그려 통독 1년을 한눈에 보여 줍니다.
+function YearDots({ plan, today }: { plan: YearPlan; today: string }) {
+  const end = planEndDate(plan);
+  return <View style={styles.year}>
+    {planMonths(plan).map((month, order) => {
+      const [year, monthNumber] = month.split('-').map(Number);
+      const keys = Array.from({ length: 31 }, (_, index) => `${month}-${pad(index + 1)}`);
+      const length = new Date(year, monthNumber, 0).getDate();
+      const states = keys.map((key, index) => index >= length || key < plan.startDate || key > end ? null : dayState(plan, key, total));
+      const count = states.filter(state => state === 'full' || state === 'part').length;
+      return <Appear key={month} order={order} step={28}>
+        <View accessible accessibilityLabel={`${year}년 ${monthNumber}월, ${count}일 읽음`} style={styles.months}>
+          <Text style={styles.monthName}>{monthNumber}월</Text>
+          {states.map((state, index) => <View key={index} style={styles.dotCell}>
+            {state && <View style={[styles.dot, state === 'part' && styles.partDot, state === 'full' && styles.fullDot, keys[index] === today && styles.todayDot]} />}
+          </View>)}
+        </View>
+      </Appear>;
+    })}
+    <Text style={styles.caption}>점 하나가 하루입니다. 진한 점은 하루 분량을 채운 날, 옅은 점은 조금 읽은 날입니다.</Text>
+  </View>;
+}
 
 function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
   const end = planEndDate(plan);
@@ -138,14 +170,12 @@ const styles = StyleSheet.create({
   card: { marginBottom: 24, padding: 16, gap: 8, borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { color: colors.navy, fontSize: 16, fontWeight: '700' },
-  bigRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 8 },
+  statusText: { flex: 1 },
   big: { color: colors.navy, fontSize: 26, lineHeight: 34, fontWeight: '700' },
-  percent: { color: colors.navy, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
   body: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   strong: { color: colors.navy, fontWeight: '700' },
   small: { color: colors.muted, fontSize: 12 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.line },
-  fill: { height: 6, borderRadius: 3, backgroundColor: colors.navy },
   notice: { gap: 8, marginTop: 8, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   buttons: { gap: 8 },
   button: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fillStrong },
@@ -155,7 +185,16 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.paper },
   // 누르는 자리(44)가 카드 아래 여백까지 쓰게 해서, 눈에 보이는 아래 여백을 옆 여백과 같게 합니다.
   textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -16 },
-  calendar: { marginTop: 16 },
+  record: { marginTop: 16, gap: 8 },
+  calendar: {},
+  year: { paddingTop: 8 },
+  months: { height: 22, flexDirection: 'row', alignItems: 'center' },
+  monthName: { width: 30, color: colors.muted, fontSize: 11 },
+  dotCell: { flex: 1, height: 10, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
+  partDot: { backgroundColor: 'rgba(31, 42, 68, 0.4)' },
+  fullDot: { backgroundColor: colors.navy },
+  todayDot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5, borderColor: colors.navy },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   arrowOff: { opacity: 0.25 },
   month: { color: colors.navy, fontSize: 15, fontWeight: '600' },

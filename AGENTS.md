@@ -15,6 +15,7 @@
   - 유리(`Glass`)는 말씀 위에 떠 있는 조작부(글자 크기, 검색, 뒤로 가기)에만 씁니다. 카드와 목록은 테두리 대신 옅은 바탕(`colors.fill`)으로 구분합니다.
   - 누르는 것은 `Touch`의 `Pressable`을 씁니다. 넓은 줄과 버튼은 `feel="firm"`, 유리 버튼은 `feel="glass"`, 말씀 본문은 `feel="none"`입니다. 진동은 `haptic`으로 정하고, 선택을 바꾸거나 기록이 남는 동작에만 넣습니다.
   - 움직임의 길이와 스프링 값은 `src/theme.ts`의 `motion`에서 가져오고, 아이폰의 '동작 줄이기'가 켜져 있으면 크기 변화와 넘김 효과를 끕니다.
+  - 2026-12-27 움직임(예랑님이 고른 영상 참고): 홈·읽기를 넘기는 동안 말씀이 둥근 카드로 작아졌다가 화면 가득 펼쳐집니다(애플 도서 앱). 작은 움직임은 `src/components/Motion.tsx`의 네 가지만 씁니다: 차례로 나타나기, 숫자 올라가기, 진도 고리, 듣는 중 소리 막대. 오늘 분량을 채운 순간에는 짧은 알림과 진동만 내고 색종이는 쓰지 않습니다.
   - `Link asChild`로 감싼 버튼에는 스타일을 배열로 주지 않습니다(전달되지 않아 배치가 무너집니다).
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
