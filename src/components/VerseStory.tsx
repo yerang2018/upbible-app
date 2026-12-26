@@ -109,11 +109,11 @@ const styles = StyleSheet.create({
   body: { position: 'absolute', left: 0, right: 0, justifyContent: 'center', alignItems: 'center' },
   pager: { width: '100%' },
   part: { justifyContent: 'center', alignItems: 'center' },
-  storyProgress: { position: 'absolute', top: 2, left: 14, right: 14, flexDirection: 'row', gap: 4, zIndex: 6 },
+  storyProgress: { position: 'absolute', top: 2, left: 24, right: 24, flexDirection: 'row', gap: 4, zIndex: 6 },
   segmentTouch: { flex: 1, height: 20, justifyContent: 'center' },
   segment: { height: 3, borderRadius: 2, backgroundColor: colors.line },
   segmentRead: { backgroundColor: colors.navy },
-  hint: { position: 'absolute', left: 24, height: 28, paddingHorizontal: 12, borderRadius: 14,
+  hint: { position: 'absolute', left: 24, height: 28, paddingHorizontal: 16, borderRadius: 14,
     justifyContent: 'center', backgroundColor: colors.fill, zIndex: 5 },
   hintText: { color: colors.navy, fontSize: 12, fontWeight: '500' },
 });

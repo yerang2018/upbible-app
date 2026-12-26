@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderCurve: 'continuous', maxHeight: '85%', paddingHorizontal: 24 },
   handleTouch: { height: 30, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.fillStrong, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6, paddingBottom: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8 },
   title: { flex: 1, flexShrink: 1, fontSize: 20, fontWeight: '700', color: colors.navy },
   close: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   closeCircle: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },

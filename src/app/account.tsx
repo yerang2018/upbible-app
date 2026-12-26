@@ -88,8 +88,8 @@ export default function Account() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
-  content: { paddingHorizontal: 24, paddingBottom: 40, gap: 14 }, description: { color: colors.navy, fontSize: 15, lineHeight: 25 }, small: { color: colors.muted, fontSize: 13, lineHeight: 22 },
-  button: { minHeight: 52, padding: 14, borderRadius: 16, borderCurve: 'continuous', backgroundColor: colors.fillStrong, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 24, paddingBottom: 24, gap: 8 }, description: { color: colors.navy, fontSize: 15, lineHeight: 25 }, small: { color: colors.muted, fontSize: 13, lineHeight: 22 },
+  button: { minHeight: 52, padding: 16, borderRadius: 16, borderCurve: 'continuous', backgroundColor: colors.fillStrong, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: colors.navy, fontSize: 16, fontWeight: '600' }, danger: { color: '#A33333' },
-  panel: { paddingTop: 14, gap: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  panel: { marginTop: 16, paddingTop: 16, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
 });

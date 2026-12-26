@@ -18,7 +18,7 @@ export default function AuthCallback() {
     return () => { active = false; };
   }, []);
   if (Platform.OS !== 'web') return <Redirect href={'/account'} />;
-  return <View style={{ flex: 1, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 20 }}>
+  return <View style={{ flex: 1, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
     {failed ? <>
       <Text>로그인을 완료하지 못했습니다. 로그인 화면에서 다시 시도해 주세요.</Text>
       <Pressable accessibilityRole="button" onPress={() => router.replace('/account')} style={{ padding: 16 }}><Text>돌아가기</Text></Pressable>

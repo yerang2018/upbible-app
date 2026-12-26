@@ -37,17 +37,18 @@ export function MainButton({ label, onPress, disabled = false, quiet = false }: 
   </Pressable>;
 }
 export const frame = StyleSheet.create({
-  header: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8, marginBottom: 2 },
+  header: { flexDirection: 'row', paddingHorizontal: 24, paddingVertical: 8 },
+  title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
   back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 24, paddingBottom: 40, gap: 14, maxWidth: 680, width: '100%', alignSelf: 'center' },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.navy, marginTop: 12 },
+  content: { paddingHorizontal: 24, paddingBottom: 24, gap: 8, maxWidth: 680, width: '100%', alignSelf: 'center' },
+  heading: { fontSize: 17, fontWeight: '700', color: colors.navy, marginTop: 16 },
+  cardHeading: { fontSize: 17, fontWeight: '700', color: colors.navy }, // 카드 맨 위 제목. 카드 안쪽 여백이 사방 같도록 위 여백이 없습니다.
   body: { fontSize: 14, lineHeight: 22, color: colors.muted },
   small: { fontSize: 12, lineHeight: 19, color: colors.muted },
   notice: { fontSize: 14, lineHeight: 21, color: colors.navy },
-  card: { backgroundColor: colors.fill, borderRadius: 18, borderCurve: 'continuous', padding: 18, gap: 8 },
+  card: { backgroundColor: colors.fill, borderRadius: 18, borderCurve: 'continuous', padding: 16, gap: 8 },
   button: { minHeight: 52, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy, paddingHorizontal: 16 },
   quiet: { backgroundColor: colors.fillStrong },
   buttonText: { color: colors.paper, fontSize: 15, fontWeight: '700' },
-  input: { minHeight: 50, borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 14, fontSize: 16, color: colors.navy },
+  input: { minHeight: 50, borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 16, fontSize: 16, color: colors.navy },
 });

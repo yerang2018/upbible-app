@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LineIcon } from '../components/LineIcon';
 import { Segmented } from '../components/Segmented';
+import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { YearPlanCard } from '../components/YearPlanCard';
 import { features } from '../config/features';
 import { bible } from '../data/bible';
@@ -78,6 +79,7 @@ export default function MyScreen() {
 
   const openId = (id: string) => { reader.setPosition(id); router.navigate('/read'); };
   const open = (verse: Verse) => openId(verse.id);
+  const tabSpace = useTabSpace() ?? 0;
   const homeCount = todayHomeCount(reader.readingLog, today);
 
   const listHeader = <View>
@@ -109,6 +111,7 @@ export default function MyScreen() {
   </View>;
 
   return <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: background }]}>
+    <TabBarSpace />
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>내 말씀</Text>
       <View style={styles.headerActions}>
@@ -131,7 +134,9 @@ export default function MyScreen() {
         style={styles.listViewport}
         data={rows}
         keyExtractor={item => item.kind === 'comment' ? item.comment.id : item.verse.id}
-        contentContainerStyle={styles.list}
+        contentInsetAdjustmentBehavior="never"
+        // 아이폰의 아래 탭은 화면 위에 떠 있어서, 그 높이만큼 더 내려가야 맨 아래 줄이 가려지지 않습니다.
+        contentContainerStyle={[styles.list, { paddingBottom: tabSpace }]}
         ListHeaderComponent={listHeader}
         ListFooterComponent={listFooter}
         showsVerticalScrollIndicator={false}
@@ -177,37 +182,39 @@ export default function MyScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 24, paddingRight: 14, paddingTop: 10, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 8 },
   title: { fontSize: 28, fontWeight: '700', color: colors.navy },
-  headerActions: { flexDirection: 'row', alignItems: 'center' },
+  // 누르는 자리(44)는 넓게 두고, 눈에 보이는 아이콘 끝을 오른쪽 여백 24에 맞춥니다.
+  headerActions: { flexDirection: 'row', alignItems: 'center', right: -10 },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   // 테두리 대신 옅은 바탕 한 덩어리 안에 줄을 나눠 담습니다.
-  group: { borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 18, marginBottom: 18 },
-  extra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  group: { borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 16, marginBottom: 24 },
+  extra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8 },
   // Link로 감싼 버튼은 스타일 하나만 받으므로, 구분선이 있는 줄은 따로 둡니다.
-  nextExtra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  nextExtra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },
   extraNote: { flex: 1, color: colors.muted, fontSize: 13, textAlign: 'right' },
-  summary: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2, paddingHorizontal: 2, paddingBottom: 12 },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, paddingBottom: 8 },
   summaryText: { color: colors.muted, fontSize: 13, lineHeight: 20 },
   summaryStrong: { color: colors.navy, fontWeight: '700' },
   listViewport: { flex: 1 },
-  list: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 6 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 18, paddingHorizontal: 4 },
-  rowBody: { flex: 1, gap: 7 },
+  list: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 16 },
+  rowBody: { flex: 1, gap: 8 },
   commentHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   reference: { color: colors.navy, fontSize: 13, fontWeight: '700', lineHeight: 19 },
   commentTime: { color: colors.faint, fontSize: 12 },
   commentText: { color: colors.navy, fontSize: 15, lineHeight: 23 },
   verse: { color: colors.muted, fontSize: 15, lineHeight: 25 },
-  remove: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  // 누르는 자리(44)는 넓게 두고, 보이는 하트는 오른쪽 끝과 책 이름 줄에 맞춥니다.
+  remove: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', right: -12, top: -12 },
   removeText: { color: colors.muted, fontSize: 12 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  empty: { flexGrow: 1, minHeight: 180, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
+  empty: { flexGrow: 1, minHeight: 180, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   emptyTitle: { color: colors.muted, fontSize: 15, textAlign: 'center' },
-  emptyAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.fill },
+  emptyAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.fill },
   emptyActionText: { color: colors.navy, fontSize: 14, fontWeight: '600' },
-  footer: { flexDirection: 'row', justifyContent: 'center', gap: 4, paddingTop: 18, paddingBottom: 12 },
-  footerLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  footer: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 16, paddingBottom: 16 },
+  footerLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   footerText: { color: colors.faint, fontSize: 12 },
 });

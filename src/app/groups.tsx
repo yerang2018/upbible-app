@@ -59,8 +59,8 @@ export default function Groups() {
   return <ScreenFrame title="함께 통독">
     <Text style={frame.body}>친구나 소그룹과 방을 만들어 서로의 통독 진도를 봅니다. 같은 방 사람에게는 별명, 전체 진도, 오늘 읽은 절 수만 보입니다.</Text>
     {groups === null && busy && <ActivityIndicator color={colors.navy} accessibilityLabel="방 불러오는 중" />}
-    {groups?.map(group => <View key={group.id} style={frame.card}>
-      <Text style={frame.heading}>{group.name}</Text>
+    {groups?.map(group => <View key={group.id} style={[frame.card, styles.group]}>
+      <Text style={frame.cardHeading}>{group.name}</Text>
       {group.members.map(member => <View key={member.id} style={styles.member}>
         <View style={styles.line}>
           <Text style={styles.name}>{member.nickname}{member.me ? ' (나)' : ''}</Text>
@@ -78,11 +78,11 @@ export default function Groups() {
           <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => setLeaving(null)}><Text style={frame.body}>취소</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={busy} style={styles.textButton} onPress={() => { const target = leaving; setLeaving(null); if (client) void run(() => leaveGroup(client, target.group, target.member?.id)); }}><Text style={styles.name}>{leaving.member ? '내보내기' : '나가기'}</Text></Pressable>
         </View>
-      </View> : <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => setLeaving({ group: group.id })}><Text style={frame.small}>방 나가기</Text></Pressable>}
+      </View> : <Pressable accessibilityRole="button" style={[styles.textButton, styles.leave]} onPress={() => setLeaving({ group: group.id })}><Text style={frame.small}>방 나가기</Text></Pressable>}
     </View>)}
 
-    {form ? <View style={frame.card}>
-      <Text style={frame.heading}>{form === 'create' ? '새 방 만들기' : '초대 코드로 들어가기'}</Text>
+    {form ? <View style={[frame.card, styles.group]}>
+      <Text style={frame.cardHeading}>{form === 'create' ? '새 방 만들기' : '초대 코드로 들어가기'}</Text>
       <TextInput accessibilityLabel={form === 'create' ? '방 이름' : '초대 코드'} placeholder={form === 'create' ? '방 이름 (20자까지)' : '초대 코드 10자리'}
         placeholderTextColor={colors.faint} value={value} onChangeText={setValue} maxLength={form === 'create' ? 20 : 12}
         autoCapitalize={form === 'join' ? 'characters' : 'none'} autoCorrect={false} style={frame.input} />
@@ -100,8 +100,9 @@ export default function Groups() {
   </ScreenFrame>;
 }
 const styles = StyleSheet.create({
-  member: { gap: 6, paddingVertical: 6 }, line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  group: { marginTop: 8, marginBottom: 8 }, leave: { marginBottom: -16 },
+  member: { gap: 8, paddingVertical: 8 }, line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   name: { fontSize: 14, fontWeight: '700', color: colors.navy }, pair: { flexDirection: 'row' },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' }, fill: { height: 6, borderRadius: 3, backgroundColor: colors.navy },
-  textButton: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10 },
+  textButton: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8 },
 });

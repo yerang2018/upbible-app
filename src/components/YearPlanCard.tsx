@@ -66,7 +66,7 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
       </Pressable>
     </View>}
 
-    {next !== null && <Pressable feel="firm" haptic="light" accessibilityRole="button" onPress={() => onRead(bible.verses[next].id)} style={[styles.button, styles.primary]}>
+    {next !== null && <Pressable feel="firm" haptic="light" accessibilityRole="button" onPress={() => onRead(bible.verses[next].id)} style={[styles.button, styles.primary, styles.next]}>
       <Text style={[styles.buttonText, styles.primaryText]}>{reference(bible.verses[next])}부터 이어 읽기</Text>
     </Pressable>}
 
@@ -135,7 +135,7 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 14, padding: 18, gap: 10, borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill },
+  card: { marginBottom: 24, padding: 16, gap: 8, borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { color: colors.navy, fontSize: 16, fontWeight: '700' },
   bigRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
@@ -146,14 +146,16 @@ const styles = StyleSheet.create({
   small: { color: colors.muted, fontSize: 12 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.line },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.navy },
-  notice: { gap: 10, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  notice: { gap: 8, marginTop: 8, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   buttons: { gap: 8 },
-  button: { minHeight: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fillStrong },
+  button: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fillStrong },
   primary: { backgroundColor: colors.navy },
   buttonText: { color: colors.navy, fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  next: { marginTop: 8 },
   primaryText: { color: colors.paper },
-  textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  calendar: { marginTop: 4 },
+  // 누르는 자리(44)가 카드 아래 여백까지 쓰게 해서, 눈에 보이는 아래 여백을 옆 여백과 같게 합니다.
+  textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -16 },
+  calendar: { marginTop: 16 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   arrowOff: { opacity: 0.25 },
   month: { color: colors.navy, fontSize: 15, fontWeight: '600' },

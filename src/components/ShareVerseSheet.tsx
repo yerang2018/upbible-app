@@ -66,14 +66,14 @@ export function ShareVerseSheet({ verse, onClose }: { verse: Verse | null; onClo
 }
 
 const styles = StyleSheet.create({
-  preview: { paddingBottom: 10 },
-  card: { backgroundColor: colors.paper, paddingHorizontal: 28, paddingVertical: 36, minHeight: 380, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 20, borderCurve: 'continuous' },
-  text: { fontFamily: serif, fontSize: 23, lineHeight: 39, textAlign: 'center', color: colors.navy, marginVertical: 30 },
+  preview: { paddingBottom: 8 },
+  card: { backgroundColor: colors.paper, padding: 24, minHeight: 380, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 20, borderCurve: 'continuous' },
+  text: { fontFamily: serif, fontSize: 23, lineHeight: 39, textAlign: 'center', color: colors.navy, marginVertical: 24 },
   reference: { fontSize: 12, color: colors.muted },
   rule: { width: 24, height: 1, backgroundColor: colors.line, marginVertical: 24 },
   brand: { fontFamily: serif, fontSize: 13, color: colors.navy, marginBottom: 8 },
   source: { fontSize: 9, color: colors.muted },
-  button: { backgroundColor: colors.navy, minHeight: 54, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 16, borderCurve: 'continuous', marginTop: 14, marginBottom: 8, justifyContent: 'center', alignItems: 'center' },
+  button: { backgroundColor: colors.navy, minHeight: 54, paddingHorizontal: 16, borderRadius: 16, borderCurve: 'continuous', marginTop: 16, marginBottom: 8, justifyContent: 'center', alignItems: 'center' },
   buttonText: { color: colors.paper, fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.5 },
 });

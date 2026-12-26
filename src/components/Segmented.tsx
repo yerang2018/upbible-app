@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   track: { flexDirection: 'row', padding: 3, borderRadius: 13, backgroundColor: colors.fill },
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 10, backgroundColor: colors.paper,
     boxShadow: '0px 1px 3px rgba(31, 42, 68, 0.14)' },
-  part: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  part: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   text: { color: colors.muted, fontSize: 14, fontWeight: '500' },
   count: { color: colors.faint, fontSize: 13, fontVariant: ['tabular-nums'] },
   on: { color: colors.navy, fontWeight: '700' },
