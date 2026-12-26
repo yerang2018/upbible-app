@@ -3,14 +3,17 @@
 create table if not exists public.reading_groups (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
-  name text not null check (char_length(name) between 1 and 20),
+  name text not null check (char_length(name) between 1 and 20)
+    constraint clean_group_name check (regexp_replace(name, '[^가-힣a-zA-Z]', '', 'g') !~* '씨발|시발|씨팔|씹|병신|븅신|새끼|지랄|좆|존나|썅|느금|니애미|엠창|창녀|걸레|보지|자지|섹스|야동|강간|한남충|김치녀|fuck|shit|bitch|dick|pussy|porn|sex|nigger'),
   owner_id uuid references auth.users(id) on delete set null,
+  blocked uuid[] not null default '{}', -- 내보낸 사람. 같은 초대 코드로 다시 들어올 수 없습니다.
   created_at timestamptz not null default now()
 );
 create table if not exists public.reading_group_members (
   group_id uuid not null references public.reading_groups(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
-  nickname text not null check (char_length(nickname) between 1 and 12),
+  nickname text not null check (char_length(nickname) between 1 and 12)
+    constraint clean_nickname check (regexp_replace(nickname, '[^가-힣a-zA-Z]', '', 'g') !~* '씨발|시발|씨팔|씹|병신|븅신|새끼|지랄|좆|존나|썅|느금|니애미|엠창|창녀|걸레|보지|자지|섹스|야동|강간|한남충|김치녀|fuck|shit|bitch|dick|pussy|porn|sex|nigger'),
   percent numeric(4,1) not null default 0 check (percent between 0 and 100),
   day_number int not null default 0 check (day_number between 0 and 365),
   today_read int not null default 0 check (today_read between 0 and 31103),
@@ -46,13 +49,14 @@ begin
   select id into found_id from public.reading_groups where code = upper(btrim(invite_code)) for update;
   if found_id is null then raise exception 'group not found'; end if;
   if exists (select 1 from public.reading_group_members where group_id = found_id and user_id = caller) then return found_id; end if;
+  if exists (select 1 from public.reading_groups where id = found_id and caller = any (blocked)) then raise exception 'blocked from group'; end if;
   if (select count(*) from public.reading_group_members where user_id = caller) >= 5 then raise exception 'too many groups'; end if;
   if (select count(*) from public.reading_group_members where group_id = found_id) >= 30 then raise exception 'group is full'; end if;
   insert into public.reading_group_members (group_id, user_id, nickname) values (found_id, caller, btrim(member_nickname));
   return found_id;
 end; $$;
 
--- 본인이 나가거나, 방을 만든 사람이 다른 사람을 내보냅니다. 아무도 남지 않으면 방을 지웁니다.
+-- 본인이 나가거나, 방을 만든 사람이 다른 사람을 내보냅니다. 내보낸 사람은 다시 들어올 수 없습니다. 아무도 남지 않으면 방을 지웁니다.
 create or replace function public.leave_reading_group(target_group uuid, target_member uuid default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare caller uuid := auth.uid(); target uuid := coalesce(target_member, auth.uid());
@@ -64,6 +68,9 @@ begin
   end if;
   delete from public.reading_group_members where group_id = target_group and user_id = target;
   if not found then raise exception 'member not found'; end if;
+  if target <> caller then
+    update public.reading_groups set blocked = array_append(blocked, target) where id = target_group;
+  end if;
   if target = caller then
     update public.reading_groups set owner_id = (select user_id from public.reading_group_members
       where group_id = target_group order by joined_at, user_id limit 1) where id = target_group and owner_id = caller;

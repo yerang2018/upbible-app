@@ -12,7 +12,7 @@ const cacheKey = 'upbible:premium-until:v1';
 const preview = __DEV__ && process.env.EXPO_PUBLIC_PREMIUM_PREVIEW === '1';
 
 type PremiumState = {
-  active: boolean;
+  active: boolean; // 구독을 받지 않을 때(features.premium이 꺼짐)는 누구나 true
   confirmedInactive: boolean; // 구독이 끝난 것을 App Store에서 분명히 확인한 때만 true
   plans: StorePlan[];
   loading: boolean;
@@ -81,7 +81,7 @@ export function PremiumProvider({ children }: PropsWithChildren) {
       .catch(() => setMessage('구독을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.')).finally(() => setBusy(false));
   }, [busy, refresh]);
 
-  return <Context.Provider value={{ active: features.premium && (preview || status === 'active'),
+  return <Context.Provider value={{ active: !features.premium || preview || status === 'active',
     confirmedInactive: !preview && status === 'inactive', plans, loading, busy, message, buy, restore }}>
     {children}
   </Context.Provider>;
