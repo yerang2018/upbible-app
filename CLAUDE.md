@@ -48,7 +48,7 @@
     - 녹음이 없거나 받지 못하면 기본 목소리로 대신 읽고 화면에 알림.
     - 녹음에 쓴 모델(Supertonic 3)의 조건 때문에 AI가 만든 목소리임을 앱(목소리 고르는 곳, 라이선스 화면)에 밝혀야 함. 이 표시를 지우지 말 것.
   - `UPBIBLE_APP_LOCK=1`(위와 함께): 쇼츠 잠금(`/lock`). 애플의 Family Controls 배포 허락이 있어야 함. 없으면 배포용 빌드가 실패함.
-  - `UPBIBLE_GROUPS=1`: 함께 통독(`/groups`). `supabase/migrations/202612260001_reading_groups.sql`을 서버에 적용해야 함(아직 적용 안 함). 방 이름과 별명의 나쁜 말은 앱(`src/domain/group-text.ts`)과 서버가 함께 막고, 내보낸 사람은 다시 들어올 수 없음. 서버 확인은 `supabase/tests/reading_groups.sql`.
+  - 함께 통독(`/groups`): 기본으로 켜짐. `supabase/migrations/202612260001_reading_groups.sql`을 2026-12-27 운영 서버에 적용함(예랑님 허락). 급히 빼려면 `UPBIBLE_GROUPS=0`으로 빌드. 방 이름과 별명의 나쁜 말은 앱(`src/domain/group-text.ts`)과 서버가 함께 막고, 내보낸 사람은 다시 들어올 수 없음. 서버 확인은 `supabase/tests/reading_groups.sql`.
   - 개발 중 유료 화면 보기: `EXPO_PUBLIC_PREMIUM_PREVIEW=1`(개발 실행에서만 동작).
 - Android는 테스트 APK만 만들었고 갤럭시 로그인은 미확인.
 - 앱은 로그인하지 않으면 읽기 화면으로 가지 않음(`src/app/(tabs)/_layout.tsx`). 심사에서 이 점(5.1.1)으로 거절되면 "로그인 없이 둘러보기"를 추가하기로 함.

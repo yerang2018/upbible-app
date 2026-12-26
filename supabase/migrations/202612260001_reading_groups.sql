@@ -1,4 +1,4 @@
--- 함께 통독. 아직 운영 서버에 적용하지 않았습니다. 적용 뒤 app.config.ts에서 UPBIBLE_GROUPS를 켭니다.
+-- 함께 통독. 2026-12-27 운영 서버(upbible)에 적용했습니다. 확인은 supabase/tests/reading_groups.sql을 씁니다.
 -- 서로에게 보이는 것은 별명과 통독 진도뿐이며, 표는 아래 함수로만 읽고 씁니다.
 create table if not exists public.reading_groups (
   id uuid primary key default gen_random_uuid(),

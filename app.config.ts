@@ -7,14 +7,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     const missing = required.filter(name => !process.env[name]);
     if (missing.length) throw new Error(`로그인 연결 설정이 없는 빌드입니다. Expo 환경에 등록해 주세요: ${missing.join(', ')}`);
   }
-  // 바깥 준비가 끝난 기능만 켭니다. 하나도 지정하지 않으면 결제·잠금·함께 통독은 화면에 나오지 않습니다.
+  // 바깥 준비가 끝난 기능만 켭니다. 하나도 지정하지 않으면 결제와 쇼츠 잠금은 화면에 나오지 않습니다.
   // UPBIBLE_PREMIUM: App Store 구독 상품 등록 뒤, UPBIBLE_APP_LOCK: 애플의 Family Controls 허락 뒤,
-  // UPBIBLE_GROUPS: supabase/migrations의 reading_groups를 서버에 적용한 뒤.
+  // 함께 통독은 서버 준비가 끝나 기본으로 켜 둡니다(2026-12-27). 급히 빼야 하면 UPBIBLE_GROUPS=0으로 만듭니다.
   const on = (name: string) => process.env[name] === '1';
   const premium = on('UPBIBLE_PREMIUM');
   const appLock = premium && on('UPBIBLE_APP_LOCK');
   config = { ...config,
-    extra: { ...config.extra, features: { premium, appLock, groups: on('UPBIBLE_GROUPS') },
+    extra: { ...config.extra, features: { premium, appLock, groups: process.env.UPBIBLE_GROUPS !== '0' },
       // 녹음해 둔 듣기 목소리(AI)의 소리 파일이 있는 곳. 공개 저장소 yerang2018/upbible-audio의 릴리스입니다.
       audioUrl: process.env.UPBIBLE_AUDIO_URL ?? 'https://github.com/yerang2018/upbible-audio/releases/download' },
     plugins: [...(config.plugins ?? []), ...(premium ? ['expo-iap'] : []),
