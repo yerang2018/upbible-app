@@ -12,6 +12,7 @@ type Props = {
   text: string; label: string; width: number; height: number; fontSize: number; onDoubleTap: () => void;
   topInset?: number; // 위쪽 주제 버튼처럼 본문이 피해야 할 높이
   bottomInset?: number; // 화면 위에 떠 있는 아래 탭이 가리는 높이
+  hideHint?: boolean; // 듣는 동안에는 같은 자리에 목소리와 속도가 나옵니다
 };
 
 // 긴 구절 안내는 한 번 가로로 넘긴 뒤에는 다시 띄우지 않습니다(앱을 다시 켜면 한 번 더).
@@ -22,7 +23,7 @@ export function VerseStory(props: Props) {
   return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize, props.topInset, props.bottomInset])} {...props} />;
 }
 
-function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, topInset = 0, bottomInset = 0 }: Props) {
+function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, topInset = 0, bottomInset = 0, hideHint = false }: Props) {
   const { reduceMotion } = useAppearance();
   const [page, setPage] = useState(0);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -64,7 +65,8 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
   };
 
   return <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-    {pages.length > 1 && <View style={styles.storyProgress}>
+    {/* 진행 줄은 글자 크기·검색·주제 버튼 아래, 본문 바로 위에 둡니다. */}
+    {pages.length > 1 && <View style={[styles.storyProgress, { top: bodyTop - 20 }]}>
       {pages.map((_, index) => <Pressable key={index} feel="firm" style={styles.segmentTouch}
         accessibilityRole="button" accessibilityLabel={`${label} ${pages.length}부분 중 ${index + 1}번째 읽기`}
         accessibilityState={{ selected: index === page }} onPress={() => turnTo(index)}>
@@ -72,7 +74,7 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
       </Pressable>)}
     </View>}
     {/* 두 페이지 이상인 구절에서만 가로로 넘겨 읽는 방법을 부드럽게 알려 줍니다. */}
-    {showHint && <Animated.View pointerEvents="none" style={[styles.hint, { top: bodyTop - 30, opacity: hintOpacity }]}>
+    {showHint && !hideHint && <Animated.View pointerEvents="none" style={[styles.hint, { top: bodyTop - 48, opacity: hintOpacity }]}>
       <Text style={styles.hintText} allowFontScaling={false} maxFontSizeMultiplier={1}>옆으로 넘겨 이어 읽기</Text>
     </Animated.View>}
     <View style={[styles.body, { height: bodyHeight, top: bodyTop }]}>
@@ -109,7 +111,7 @@ const styles = StyleSheet.create({
   body: { position: 'absolute', left: 0, right: 0, justifyContent: 'center', alignItems: 'center' },
   pager: { width: '100%' },
   part: { justifyContent: 'center', alignItems: 'center' },
-  storyProgress: { position: 'absolute', top: 2, left: 24, right: 24, flexDirection: 'row', gap: 4, zIndex: 6 },
+  storyProgress: { position: 'absolute', left: 24, right: 24, flexDirection: 'row', gap: 4, zIndex: 6 },
   segmentTouch: { flex: 1, height: 20, justifyContent: 'center' },
   segment: { height: 3, borderRadius: 2, backgroundColor: colors.line },
   segmentRead: { backgroundColor: colors.navy },

@@ -17,7 +17,6 @@ import { ListeningSheet } from '../components/ListeningOptions';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { VerseStory } from '../components/VerseStory';
-import { features } from '../config/features';
 import { attribution, bible } from '../data/bible';
 import { feedPositionOf, feedVerses } from '../data/reading-scope';
 import { topics } from '../data/topics';
@@ -114,7 +113,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   return <View style={[styles.page, { width, height, backgroundColor: background }]}>
     <Animated.View style={[StyleSheet.absoluteFill, travel && { opacity: pageFade, transform: [{ scale: verseScale! }] }]}>
       <VerseStory text={item.text} label={reference(item)} width={width} height={height}
-        fontSize={fontSize} onDoubleTap={() => like(true)} topInset={topInset} bottomInset={bottomInset} />
+        fontSize={fontSize} onDoubleTap={() => like(true)} topInset={topInset} bottomInset={bottomInset} hideHint={listening} />
     </Animated.View>
     <Animated.View pointerEvents="none" style={[styles.burst, { top: topInset, bottom: bottomInset,
       opacity: burst.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] }),
@@ -306,7 +305,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       key={`${item.id}:${fontLevel}`} item={item} width={size.width} height={size.height}
       fontLevel={fontLevel} liked={likes.includes(item.id)} saved={bookmarks.includes(item.id)}
       note={note} listening={playing} topInset={mode === 'home' ? 44 : 0} bottomInset={bottomInset} index={index} scrollY={scrollY}
-      onListen={mode === 'read' && features.premium ? onListen : null}
+      onListen={mode === 'read' ? onListen : null}
       commentCount={reader.comments.filter(comment => comment.verseId === item.id).length} onComments={setCommentVerse}
       onLike={toggleLike} onSave={toggleBookmark}
       onChapters={openChapters} onShare={setShareVerse} />;

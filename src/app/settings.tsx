@@ -8,7 +8,6 @@ import { ListeningOptions } from '../components/ListeningOptions';
 import { BackBar } from '../components/ScreenFrame';
 import { backgrounds, useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
-import { features } from '../config/features';
 import { widgetThemes } from '../domain/widget-themes';
 import { haptic } from '../services/haptics';
 import { widgetSupported } from '../services/widget';
@@ -23,7 +22,6 @@ export default function Settings() {
   const widget = useWidgetTheme();
   const listening = useListeningChoice();
   // 구독을 아직 열지 않았으면 살 수 없는 색은 보여 주지 않습니다.
-  const widgetChoices = widgetThemes.filter(item => item.free || features.premium);
   const shift = (minutes: number) => {
     const total = (reminder.setting.hour * 60 + reminder.setting.minute + minutes + 24 * 60) % (24 * 60);
     reminder.setTime(Math.floor(total / 60), total % 60);
@@ -73,15 +71,13 @@ export default function Settings() {
         </View>
       </View>}
       {reminder.message ? <Text role="alert" style={styles.notice}>{reminder.message}</Text> : null}
-      {features.premium && <>
-        <Text style={styles.heading}>듣기 목소리와 속도</Text>
-        <Text style={styles.body}>읽기 화면의 ‘듣기’에서 쓸 목소리와 빠르기를 고르세요. 듣는 중에도 화면 위쪽에서 바로 바꿀 수 있습니다.</Text>
-        <ListeningOptions voice={listening.voice} speed={listening.speed} onVoice={listening.setVoice} onSpeed={listening.setSpeed} />
-      </>}
+      <Text style={styles.heading}>듣기 목소리와 속도</Text>
+      <Text style={styles.body}>읽기 화면의 ‘듣기’에서 쓸 목소리와 빠르기를 고르세요. 듣는 중에도 화면 위쪽에서 바로 바꿀 수 있습니다.</Text>
+      <ListeningOptions voice={listening.voice} speed={listening.speed} onVoice={listening.setVoice} onSpeed={listening.setSpeed} />
       {widgetSupported && <>
         <Text style={styles.heading}>첫 화면 위젯</Text>
         <Text style={styles.body}>아이폰 첫 화면의 빈 곳을 길게 누르고 편집, 위젯 추가를 차례로 눌러 업바이블을 고르세요. 오늘의 말씀과 통독 진도가 보입니다.</Text>
-        {widgetChoices.length > 1 && <View style={styles.grid}>{widgetChoices.map(item => <Pressable key={item.id} accessibilityRole="button"
+        <View style={styles.grid}>{widgetThemes.map(item => <Pressable key={item.id} accessibilityRole="button"
           accessibilityLabel={`${item.name} 위젯${item.free || premium.active ? '' : ', 플러스 기능'}`} accessibilityState={{ selected: widget.theme === item.id }}
           haptic="select" onPress={() => item.free || premium.active ? widget.setTheme(item.id) : router.push('/plus')} style={styles.swatchOption}>
           <View style={[styles.swatch, { backgroundColor: item.background }, widget.theme === item.id && styles.selectedSwatch]}>
@@ -90,8 +86,8 @@ export default function Settings() {
           <Text style={styles.swatchName}>{item.name}{item.free || premium.active ? '' : ' (플러스)'}</Text>
         </Pressable>)}
           {/* 마지막 줄이 두 칸일 때 가운데가 비지 않게 채웁니다. */}
-          {widgetChoices.length % 3 === 2 && <View style={styles.swatchOption} />}
-        </View>}
+          {widgetThemes.length % 3 === 2 && <View style={styles.swatchOption} />}
+        </View>
       </>}
     </ScrollView>
   </SafeAreaView>;

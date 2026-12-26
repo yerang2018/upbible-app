@@ -73,7 +73,7 @@ export default function Groups() {
       <Text style={frame.small}>초대 코드 {group.code}</Text>
       <MainButton quiet label="초대 코드 보내기" onPress={() => { Share.share({ message: `업바이블에서 성경을 함께 읽어요.\n${group.name}\n초대 코드: ${group.code}\nhttps://apps.apple.com/kr/app/id6837369014` }).catch(() => {}); }} />
       {leaving?.group === group.id ? <View style={styles.line}>
-        <Text style={frame.notice}>{leaving.member ? `${leaving.member.nickname} 님을 내보낼까요?` : '이 방에서 나갈까요?'}</Text>
+        <Text style={frame.notice}>{leaving.member ? `${leaving.member.nickname} 님을 내보낼까요? 이 방에 다시 들어올 수 없습니다.` : '이 방에서 나갈까요?'}</Text>
         <View style={styles.pair}>
           <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => setLeaving(null)}><Text style={frame.body}>취소</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={busy} style={styles.textButton} onPress={() => { const target = leaving; setLeaving(null); if (client) void run(() => leaveGroup(client, target.group, target.member?.id)); }}><Text style={styles.name}>{leaving.member ? '내보내기' : '나가기'}</Text></Pressable>
