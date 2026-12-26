@@ -67,7 +67,7 @@ export function ShareVerseSheet({ verse, onClose }: { verse: Verse | null; onClo
 
 const styles = StyleSheet.create({
   preview: { paddingBottom: 8 },
-  card: { backgroundColor: colors.paper, padding: 24, minHeight: 380, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 20, borderCurve: 'continuous' },
+  card: { backgroundColor: colors.paper, padding: 24, minHeight: 380, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: 20, borderCurve: 'continuous' },
   text: { fontFamily: serif, fontSize: 23, lineHeight: 39, textAlign: 'center', color: colors.navy, marginVertical: 24 },
   reference: { fontSize: 12, color: colors.muted },
   rule: { width: 24, height: 1, backgroundColor: colors.line, marginVertical: 24 },
