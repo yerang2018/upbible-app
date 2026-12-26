@@ -113,7 +113,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   return <View style={[styles.page, { width, height, backgroundColor: background }]}>
     <Animated.View style={[StyleSheet.absoluteFill, travel && { opacity: pageFade, transform: [{ scale: verseScale! }] }]}>
       <VerseStory text={item.text} label={reference(item)} width={width} height={height}
-        fontSize={fontSize} onDoubleTap={() => like(true)} topInset={topInset} bottomInset={bottomInset} />
+        fontSize={fontSize} onDoubleTap={() => like(true)} topInset={topInset} bottomInset={bottomInset} hideHint={listening} />
     </Animated.View>
     <Animated.View pointerEvents="none" style={[styles.burst, { top: topInset, bottom: bottomInset,
       opacity: burst.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] }),
