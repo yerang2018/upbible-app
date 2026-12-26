@@ -94,12 +94,12 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  content: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingVertical: 28 },
-  brand: { alignItems: 'center', paddingTop: 28 },
+  content: { flexGrow: 1, justifyContent: 'space-between', padding: 24 },
+  brand: { alignItems: 'center', paddingTop: 24 },
   logo: { width: 92, height: 92, borderRadius: 24, backgroundColor: '#FFFFFF' },
-  name: { color: colors.navy, fontFamily: serif, fontSize: 30, fontWeight: '700', marginTop: 18 },
-  actions: { gap: 12, paddingTop: 36 },
-  providerButton: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  name: { color: colors.navy, fontFamily: serif, fontSize: 30, fontWeight: '700', marginTop: 16 },
+  actions: { gap: 8, paddingTop: 24 },
+  providerButton: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   providerButtonText: { color: colors.navy, fontSize: 16, fontWeight: '700' },
   disabled: { opacity: 0.55 },
   notice: { color: colors.muted, fontSize: 13, lineHeight: 20, textAlign: 'center' },

@@ -45,7 +45,7 @@ export default function Privacy() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
-  content: { paddingHorizontal: 28, paddingBottom: 40 },
-  heading: { fontSize: 16, fontWeight: '600', color: colors.navy, marginTop: 24, marginBottom: 10 },
+  content: { paddingHorizontal: 24, paddingBottom: 24 },
+  heading: { fontSize: 16, fontWeight: '600', color: colors.navy, marginTop: 24, marginBottom: 8 },
   paragraph: { fontSize: 14, lineHeight: 24, color: colors.navy },
 });

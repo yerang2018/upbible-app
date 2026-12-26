@@ -30,7 +30,7 @@ export function AppleLoginButton({ disabled, dimmed, onPress }: AppleLoginButton
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: '#000000' },
+  button: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, backgroundColor: '#000000' },
   dimmed: { opacity: 0.55 },
   text: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   logo: { fontSize: 14 },

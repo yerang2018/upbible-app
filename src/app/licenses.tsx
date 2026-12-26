@@ -35,8 +35,8 @@ export default function Licenses() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
-  content: { paddingHorizontal: 28, paddingBottom: 40 },
-  label: { fontSize: 14, fontWeight: '600', color: colors.navy, marginTop: 26, marginBottom: 12 },
-  paragraph: { fontSize: 13, lineHeight: 24, color: colors.muted, marginBottom: 12 },
+  content: { paddingHorizontal: 24, paddingBottom: 24 },
+  label: { fontSize: 14, fontWeight: '600', color: colors.navy, marginTop: 24, marginBottom: 8 },
+  paragraph: { fontSize: 13, lineHeight: 24, color: colors.muted, marginBottom: 8 },
   license: { fontSize: 11, lineHeight: 20, color: colors.muted },
 });

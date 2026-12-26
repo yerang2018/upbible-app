@@ -27,7 +27,7 @@ export default function Plus() {
 
   return <ScreenFrame title="업바이블 플러스">
     <Text style={frame.body}>성경 읽기와 1년 통독은 언제나 무료입니다. 플러스는 말씀과 더 가까이 지내도록 돕는 기능입니다.</Text>
-    <View style={frame.card}>{benefits.map(item => <View key={item.title} style={styles.benefit}>
+    <View style={[frame.card, styles.benefits]}>{benefits.map(item => <View key={item.title}>
       <Text style={styles.benefitTitle}>{item.title}</Text><Text style={frame.body}>{item.text}</Text>
     </View>)}</View>
 
@@ -54,8 +54,8 @@ export default function Plus() {
   </ScreenFrame>;
 }
 const styles = StyleSheet.create({
-  benefit: { gap: 2, paddingVertical: 4 }, benefitTitle: { fontSize: 15, fontWeight: '700', color: colors.navy },
+  benefits: { gap: 16, marginTop: 8, marginBottom: 16 }, benefitTitle: { fontSize: 15, fontWeight: '700', color: colors.navy },
   plan: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 2 },
   picked: { borderColor: colors.navy }, planName: { fontSize: 16, fontWeight: '700', color: colors.navy }, price: { fontSize: 15, color: colors.navy },
-  links: { flexDirection: 'row', justifyContent: 'center', gap: 12 }, link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 8 }, link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
 });

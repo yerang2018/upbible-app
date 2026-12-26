@@ -47,7 +47,7 @@ export default function TabLayout() {
     tabBarStyle: {
       backgroundColor: background, borderTopColor: colors.line, elevation: 0,
       height: 70 + Math.max(insets.bottom, 12),
-      paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12),
+      paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12),
     },
   }}>
     {tabs.map(tab => <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title, tabBarAccessibilityLabel: tab.label,
