@@ -14,7 +14,7 @@ const symbols: Partial<Record<IconName, [SFSymbol, SFSymbol?]>> = {
   up: ['chevron.up'], down: ['chevron.down'], back: ['chevron.left'], forward: ['chevron.right'],
   book: ['book', 'book.fill'], bookmark: ['bookmark', 'bookmark.fill'], share: ['square.and.arrow.up'],
   person: ['person', 'person.fill'], account: ['person.crop.circle'], settings: ['gearshape'],
-  sound: ['speaker.wave.2'], pause: ['pause.fill'],
+  sound: ['speaker.wave.2'], pause: ['pause.fill'], check: ['checkmark'],
 };
 
 export function LineIcon({ name, size = 22, color = colors.navy, filled = false }: IconProps) {

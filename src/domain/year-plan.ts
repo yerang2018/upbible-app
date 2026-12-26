@@ -22,6 +22,14 @@ export function addDays(key: string, amount: number) {
   const [year, month, day] = key.split('-').map(Number);
   return dateKeyOf(new Date(year, month - 1, day + amount));
 }
+// 그날이 든 주의 일요일입니다.
+export const weekOf = (key: string) => addDays(key, -((toDay(key) + 4) % 7));
+// 통독 1년에 걸친 달들입니다. 달 중간에 시작하면 13줄이 됩니다.
+export function planMonths(plan: YearPlan) {
+  const end = planEndDate(plan).slice(0, 7), months: string[] = [];
+  for (let month = plan.startDate.slice(0, 7); month <= end; month = addDays(`${month}-01`, 32).slice(0, 7)) months.push(month);
+  return months;
+}
 export const planEndDate = (plan: YearPlan) => addDays(plan.startDate, planDays - 1);
 
 export function createPlan(date: string, startIndex: number, startedAt: number): YearPlan {
