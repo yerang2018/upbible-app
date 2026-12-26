@@ -20,7 +20,7 @@ export function ListeningOptions({ voice, speed, onVoice, onSpeed }: Props) {
       <View accessibilityRole="radiogroup" style={styles.list}>
         {choices.map(item => <Pressable key={item.id} accessibilityRole="radio"
           accessibilityLabel={`${item.name}${item.recorded ? ', AI 목소리' : ''}. ${item.note}`}
-          accessibilityState={{ checked: voice === item.id }} onPress={() => onVoice(item.id)}
+          accessibilityState={{ checked: voice === item.id }} feel="firm" haptic="select" onPress={() => onVoice(item.id)}
           style={[styles.row, voice === item.id && styles.selectedRow]}>
           <View style={[styles.radio, voice === item.id && styles.radioOn]}>{voice === item.id && <View style={styles.dot} />}</View>
           <View style={styles.rowText}>
@@ -36,7 +36,7 @@ export function ListeningOptions({ voice, speed, onVoice, onSpeed }: Props) {
     <Text style={styles.label}>속도</Text>
     <View style={styles.speeds}>
       {speeds.map(item => <Pressable key={item} accessibilityRole="button" accessibilityLabel={`${speedLabel(item)} 속도`}
-        accessibilityState={{ selected: speed === item }} onPress={() => onSpeed(item)}
+        accessibilityState={{ selected: speed === item }} haptic="select" onPress={() => onSpeed(item)}
         style={[styles.speed, speed === item && styles.speedOn]}>
         <Text style={[styles.speedText, speed === item && styles.speedTextOn]}>{speedLabel(item)}</Text>
       </Pressable>)}
@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
   label: { color: colors.navy, fontSize: 14, fontWeight: '700', marginTop: 6 },
   list: { gap: 8 },
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 9,
-    borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  selectedRow: { borderColor: colors.navy },
+    borderRadius: 14, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: colors.fill },
+  selectedRow: { borderColor: colors.navy, backgroundColor: colors.paper },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: colors.navy },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.navy },
@@ -65,12 +65,11 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { color: colors.navy, fontSize: 15, fontWeight: '600' },
   badge: { color: colors.muted, fontSize: 11, fontWeight: '600', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8,
-    borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+    backgroundColor: colors.fillStrong, overflow: 'hidden' },
   note: { color: colors.muted, fontSize: 13 },
   speeds: { flexDirection: 'row', gap: 6 },
-  speed: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1,
-    borderColor: colors.line, backgroundColor: colors.card },
-  speedOn: { backgroundColor: colors.navy, borderColor: colors.navy },
+  speed: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.fill },
+  speedOn: { backgroundColor: colors.navy },
   speedText: { color: colors.navy, fontSize: 13, fontWeight: '600' },
   speedTextOn: { color: colors.paper },
   footnote: { color: colors.muted, fontSize: 12, lineHeight: 19, marginTop: 4 },

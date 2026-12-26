@@ -11,6 +11,7 @@ import { colors, serif } from '../theme';
 type Props = {
   text: string; label: string; width: number; height: number; fontSize: number; onDoubleTap: () => void;
   topInset?: number; // 위쪽 주제 버튼처럼 본문이 피해야 할 높이
+  bottomInset?: number; // 화면 위에 떠 있는 아래 탭이 가리는 높이
 };
 
 // 긴 구절 안내는 한 번 가로로 넘긴 뒤에는 다시 띄우지 않습니다(앱을 다시 켜면 한 번 더).
@@ -18,10 +19,10 @@ let swipeHintSeen = false;
 
 export function VerseStory(props: Props) {
   // 본문·글자 크기·화면 크기가 바뀌면 가로 페이지 위치를 초기화합니다.
-  return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize, props.topInset])} {...props} />;
+  return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize, props.topInset, props.bottomInset])} {...props} />;
 }
 
-function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, topInset = 0 }: Props) {
+function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, topInset = 0, bottomInset = 0 }: Props) {
   const { reduceMotion } = useAppearance();
   const [page, setPage] = useState(0);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -37,8 +38,8 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
     }
   };
   const bodyWidth = Math.max(80, Math.min(width - 156, 460));
-  const bodyHeight = Math.max(fontSize * 1.4 + 8, height - 224 - topInset);
-  const bodyTop = (height - bodyHeight + topInset) / 2;
+  const bodyHeight = Math.max(fontSize * 1.4 + 8, height - 224 - topInset - bottomInset);
+  const bodyTop = (height - bottomInset - bodyHeight + topInset) / 2;
   const { pages, rowHeight } = useMemo(
     () => layoutVerseLines(text, bodyWidth, bodyHeight, fontSize, fontMetrics),
     [text, bodyWidth, bodyHeight, fontSize],
@@ -64,7 +65,7 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
 
   return <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
     {pages.length > 1 && <View style={styles.storyProgress}>
-      {pages.map((_, index) => <Pressable key={index} style={styles.segmentTouch}
+      {pages.map((_, index) => <Pressable key={index} feel="firm" style={styles.segmentTouch}
         accessibilityRole="button" accessibilityLabel={`${label} ${pages.length}부분 중 ${index + 1}번째 읽기`}
         accessibilityState={{ selected: index === page }} onPress={() => turnTo(index)}>
         <View style={[styles.segment, index <= page && styles.segmentRead]} />
@@ -72,7 +73,7 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
     </View>}
     {/* 두 페이지 이상인 구절에서만 가로로 넘겨 읽는 방법을 부드럽게 알려 줍니다. */}
     {showHint && <Animated.View pointerEvents="none" style={[styles.hint, { top: bodyTop - 30, opacity: hintOpacity }]}>
-      <Text style={styles.hintText} allowFontScaling={false} maxFontSizeMultiplier={1}>← 옆으로 넘겨 이어 읽기</Text>
+      <Text style={styles.hintText} allowFontScaling={false} maxFontSizeMultiplier={1}>옆으로 넘겨 이어 읽기</Text>
     </Animated.View>}
     <View style={[styles.body, { height: bodyHeight, top: bodyTop }]}>
       <ScrollView ref={pager} horizontal pagingEnabled directionalLockEnabled nestedScrollEnabled
@@ -86,7 +87,7 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
             if (next > 0) dismissHint();
           }}>
           {pages.map((lines, index) => <View key={index} style={[styles.part, { width, height: bodyHeight }]}>
-            <Pressable style={{ width, height: bodyHeight, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" onPress={onBodyPress}
+            <Pressable feel="none" style={{ width, height: bodyHeight, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" onPress={onBodyPress}
               accessibilityLabel={`${label}${pages.length > 1 ? `, ${index + 1}/${pages.length}` : ''}. ${lines.join('')}. 두 번 누르면 좋아요를 설정하거나 취소합니다.`}>
               {/* 한 줄마다 독립된 Text를 배치해 여러 줄 자동 줄바꿈과 높이 측정에 의존하지 않습니다. */}
               <View accessible={false} style={{ width: bodyWidth, paddingBottom: 8 }}>
@@ -113,6 +114,6 @@ const styles = StyleSheet.create({
   segment: { height: 3, borderRadius: 2, backgroundColor: colors.line },
   segmentRead: { backgroundColor: colors.navy },
   hint: { position: 'absolute', left: 24, height: 28, paddingHorizontal: 12, borderRadius: 14,
-    justifyContent: 'center', backgroundColor: 'rgba(31, 42, 68, 0.07)', zIndex: 5 },
+    justifyContent: 'center', backgroundColor: colors.fill, zIndex: 5 },
   hintText: { color: colors.navy, fontSize: 12, fontWeight: '500' },
 });

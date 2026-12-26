@@ -4,7 +4,7 @@ import { Link, router } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText as Text } from '../components/AppText';
-import { LineIcon } from '../components/LineIcon';
+import { BackBar } from '../components/ScreenFrame';
 import { AppleLoginButton } from '../components/AppleLoginButton';
 import { signInWithApple } from '../services/apple-login';
 import { accountClient, loginUnavailableReason, signInWithProvider } from '../services/account';
@@ -48,11 +48,11 @@ export default function Account() {
     }
     finally { setBusy(false); }
   }
-  const button = (label: string, action: () => void, style?: object, blocked = false) => <Pressable accessibilityRole="button" disabled={disabled || blocked} onPress={action} style={[styles.button, style, (disabled || blocked) && { opacity: 0.5 }]}><Text style={styles.buttonText}>{label}</Text></Pressable>;
+  const button = (label: string, action: () => void, style?: object, blocked = false, danger = false) => <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={disabled || blocked} onPress={action} style={[styles.button, style, (disabled || blocked) && { opacity: 0.5 }]}><Text style={[styles.buttonText, danger && styles.danger]}>{label}</Text></Pressable>;
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}><Text accessibilityRole="header" style={styles.title}>내 계정</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="닫기" style={styles.close} onPress={() => router.replace('/')}><LineIcon name="close" /></Pressable></View>
+    <BackBar onPress={() => router.replace('/')} />
     <ScrollView contentContainerStyle={styles.content}>
+      <Text accessibilityRole="header" style={styles.title}>내 계정</Text>
       <Text style={styles.description}>{!reader.ready ? '계정을 확인하고 있습니다.' : reader.userId ? '로그인되었습니다. 계정별 기록을 사용하고 있습니다.' : Platform.OS === 'web' ? '로그인하면 여러 기기에서 기록을 이어 볼 수 있습니다. 로그인 없이도 성경을 읽을 수 있습니다.' : '네이버 또는 카카오로 로그인해 여러 기기에서 기록을 이어 보세요.'}</Text>
       {reader.storageError && <Text style={styles.description}>기기 기록을 읽지 못해 변경을 중단했습니다. 기존 기록을 보존하기 위해 앱을 다시 열어 주세요.</Text>}
       {!reader.userId ? <>
@@ -73,7 +73,7 @@ export default function Account() {
         {reader.syncMessage && <Text accessibilityLiveRegion="polite" style={styles.description}>{reader.syncMessage}</Text>}
         {button('로그인 전 이 기기 기록 가져오기', () => setConfirm('import'))}
         {button('로그아웃', () => { void logout(); })}
-        {button('회원 탈퇴', () => setConfirm('delete'), { borderColor: '#A33' })}
+        {button('회원 탈퇴', () => setConfirm('delete'), undefined, false, true)}
       </>}
       {confirm && <View style={styles.panel}>
         <Text style={styles.description}>{confirm === 'import' ? '현재 계정의 기기 기록을 백업한 뒤, 로그인 전 기록으로 바꿉니다. 서버 기록은 동기화를 누르기 전까지 바뀌지 않습니다.' : '업바이블 계정과 서버에 동기화한 기록을 삭제합니다. 삭제는 되돌릴 수 없습니다. 비로그인 기록과 다른 기기에 남은 사본은 자동 삭제되지 않습니다. 네이버·카카오의 연결 해제는 해당 서비스에서도 별도로 진행할 수 있습니다.'}</Text>
@@ -86,9 +86,10 @@ export default function Account() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 14 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.navy }, close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: 28, gap: 18 }, description: { color: colors.navy, fontSize: 15, lineHeight: 25 }, small: { color: colors.muted, fontSize: 13, lineHeight: 22 },
-  button: { minHeight: 52, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: colors.navy, fontSize: 16, fontWeight: '600' }, panel: { padding: 16, gap: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 12 },
+  screen: { flex: 1, backgroundColor: colors.paper },
+  title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
+  content: { paddingHorizontal: 24, paddingBottom: 40, gap: 14 }, description: { color: colors.navy, fontSize: 15, lineHeight: 25 }, small: { color: colors.muted, fontSize: 13, lineHeight: 22 },
+  button: { minHeight: 52, padding: 14, borderRadius: 16, borderCurve: 'continuous', backgroundColor: colors.fillStrong, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { color: colors.navy, fontSize: 16, fontWeight: '600' }, danger: { color: '#A33333' },
+  panel: { paddingTop: 14, gap: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
 });

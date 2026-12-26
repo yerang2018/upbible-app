@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppearance } from '../state/Appearance';
 import { colors } from '../theme';
 import { AppText as Text } from './AppText';
+import { Glass } from './Glass';
 import { LineIcon } from './LineIcon';
 import { Pressable } from './Touch';
 
@@ -13,32 +14,40 @@ import { Pressable } from './Touch';
 export function ScreenFrame({ title, children }: PropsWithChildren<{ title: string }>) {
   const { background } = useAppearance();
   return <SafeAreaView style={{ flex: 1, backgroundColor: background }}>
-    <View style={frame.header}>
+    <BackBar />
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={frame.content}>
       <Text accessibilityRole="header" style={frame.title}>{title}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="닫기" style={frame.close}
-        onPress={() => router.canGoBack() ? router.back() : router.replace('/my')}><LineIcon name="close" /></Pressable>
-    </View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={frame.content}>{children}</ScrollView>
+      {children}
+    </ScrollView>
   </SafeAreaView>;
 }
+// 아이폰에서 익숙한 자리인 왼쪽 위에 뒤로 가기를 둡니다.
+export function BackBar({ onPress, fallback = '/my' }: { onPress?: () => void; fallback?: '/' | '/my' }) {
+  return <View style={frame.header}>
+    <Pressable feel="glass" accessibilityRole="button" accessibilityLabel="뒤로"
+      onPress={onPress ?? (() => router.canGoBack() ? router.back() : router.replace(fallback))}>
+      <Glass interactive style={frame.back}><LineIcon name="back" size={18} /></Glass>
+    </Pressable>
+  </View>;
+}
 export function MainButton({ label, onPress, disabled = false, quiet = false }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} feel="firm" haptic="light" onPress={onPress}
     style={[frame.button, quiet && frame.quiet, disabled && { opacity: 0.4 }]}>
     <Text style={[frame.buttonText, quiet && { color: colors.navy }]}>{label}</Text>
   </Pressable>;
 }
 export const frame = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 10 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.navy },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 },
+  title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8, marginBottom: 2 },
+  back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 24, paddingBottom: 40, gap: 14, maxWidth: 680, width: '100%', alignSelf: 'center' },
   heading: { fontSize: 17, fontWeight: '700', color: colors.navy, marginTop: 12 },
   body: { fontSize: 14, lineHeight: 22, color: colors.muted },
   small: { fontSize: 12, lineHeight: 19, color: colors.muted },
   notice: { fontSize: 14, lineHeight: 21, color: colors.navy },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 18, gap: 8 },
-  button: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy, paddingHorizontal: 16 },
-  quiet: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.fill, borderRadius: 18, borderCurve: 'continuous', padding: 18, gap: 8 },
+  button: { minHeight: 52, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy, paddingHorizontal: 16 },
+  quiet: { backgroundColor: colors.fillStrong },
   buttonText: { color: colors.paper, fontSize: 15, fontWeight: '700' },
-  input: { minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.card, paddingHorizontal: 14, fontSize: 15, color: colors.navy },
+  input: { minHeight: 50, borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 14, fontSize: 16, color: colors.navy },
 });

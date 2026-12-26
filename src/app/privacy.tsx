@@ -1,20 +1,16 @@
 import { Pressable } from '../components/Touch';
 import { AppText as Text } from '../components/AppText';
-import { router } from 'expo-router';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LineIcon } from '../components/LineIcon';
+import { BackBar } from '../components/ScreenFrame';
 import { features } from '../config/features';
 import { colors } from '../theme';
 
 export default function Privacy() {
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}>
-      <Text accessibilityRole="header" style={styles.title}>개인정보 안내</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="닫기" style={styles.close}
-        onPress={() => router.canGoBack() ? router.back() : router.replace('/')}><LineIcon name="close" /></Pressable>
-    </View>
+    <BackBar fallback="/" />
     <ScrollView contentContainerStyle={styles.content}>
+      <Text accessibilityRole="header" style={styles.title}>개인정보 안내</Text>
       <Text style={styles.heading}>기기에 저장하는 정보</Text>
       <Text style={styles.paragraph}>읽던 위치, 글자 크기, 좋아요와 저장한 구절, 구절별 메모, 1년 통독 진도와 날짜별 읽은 절 수를 이 기기에 저장합니다. 메모는 다른 사용자에게 공개되지 않습니다.</Text>
       <Text style={styles.heading}>로그인과 계정 기록</Text>
@@ -48,9 +44,7 @@ export default function Privacy() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 14 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.navy, flexShrink: 1 },
-  close: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
+  title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
   content: { paddingHorizontal: 28, paddingBottom: 40 },
   heading: { fontSize: 16, fontWeight: '600', color: colors.navy, marginTop: 24, marginBottom: 10 },
   paragraph: { fontSize: 14, lineHeight: 24, color: colors.navy },

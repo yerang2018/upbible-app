@@ -26,10 +26,10 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
   const first = bible.verses[0];
   const start = (id: string) => { startPlan(id); setRestarting(false); onRead(id); };
   const startButtons = <View style={styles.buttons}>
-    <Pressable accessibilityRole="button" disabled={!ready} onPress={() => start(first.id)} style={[styles.button, styles.primary]}>
+    <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={!ready} onPress={() => start(first.id)} style={[styles.button, styles.primary]}>
       <Text style={[styles.buttonText, styles.primaryText]}>창세기 1장 1절부터 시작</Text>
     </Pressable>
-    {current.id !== first.id && <Pressable accessibilityRole="button" disabled={!ready} onPress={() => start(current.id)} style={styles.button}>
+    {current.id !== first.id && <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={!ready} onPress={() => start(current.id)} style={styles.button}>
       <Text style={styles.buttonText}>읽던 곳({reference(current)})부터 시작</Text>
     </Pressable>}
   </View>;
@@ -47,24 +47,27 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
       <Text accessibilityRole="header" style={styles.heading}>1년 통독</Text>
       <Text style={styles.small}>{dateLabel(planEndDate(plan))}까지</Text>
     </View>
-    <Text style={styles.big}>{status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : `${status.dayNumber}일째`} · {status.percent}%</Text>
+    <View style={styles.bigRow}>
+      <Text style={styles.big}>{status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : `${status.dayNumber}일째`}</Text>
+      <Text style={styles.percent}>{status.percent}%</Text>
+    </View>
     <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="1년 통독 진도"
       accessibilityValue={{ min: 0, max: total, now: status.read }}>
       <View style={[styles.fill, { width: `${status.percent}%` }]} />
     </View>
     <Text style={styles.body}>전체 {number(total)}절 중 {number(status.read)}절 읽음</Text>
     {status.phase === 'active' && <Text style={styles.body}>오늘 <Text style={styles.strong}>{status.todayRead}/{status.todayGoal}절</Text>
-      {status.todayRead >= status.todayGoal ? ' · 오늘 분량을 다 읽었습니다' : ''}</Text>}
+      {status.todayRead >= status.todayGoal ? '  오늘 분량을 다 읽었습니다' : ''}</Text>}
 
     {status.behind > 0 && <View style={styles.notice}>
       <Text style={styles.body}>{number(status.behind)}절 밀렸습니다. 남은 분량을 남은 날에 고르게 다시 나눌 수 있습니다.</Text>
-      <Pressable accessibilityRole="button" onPress={catchUpPlan} style={styles.button}>
+      <Pressable feel="firm" haptic="success" accessibilityRole="button" onPress={catchUpPlan} style={styles.button}>
         <Text style={styles.buttonText}>밀린 일정 다시 맞추기</Text>
       </Pressable>
     </View>}
 
-    {next !== null && <Pressable accessibilityRole="button" onPress={() => onRead(bible.verses[next].id)} style={[styles.button, styles.primary]}>
-      <Text style={[styles.buttonText, styles.primaryText]}>안 읽은 곳부터 읽기 · {reference(bible.verses[next])}</Text>
+    {next !== null && <Pressable feel="firm" haptic="light" accessibilityRole="button" onPress={() => onRead(bible.verses[next].id)} style={[styles.button, styles.primary]}>
+      <Text style={[styles.buttonText, styles.primaryText]}>{reference(bible.verses[next])}부터 이어 읽기</Text>
     </Pressable>}
 
     <Calendar key={plan.startedAt} plan={plan} today={today} />
@@ -102,16 +105,16 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
   const weeks = Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
   const describe = (key: string) => {
     const goal = goalOn(plan, key, total);
-    return `${Number(key.slice(5, 7))}월 ${Number(key.slice(8))}일 · ${number(plan.days[key] ?? 0)}절 읽음${goal ? ` (하루 분량 ${goal}절)` : ''}`;
+    return `${Number(key.slice(5, 7))}월 ${Number(key.slice(8))}일, ${number(plan.days[key] ?? 0)}절 읽음${goal ? ` (하루 분량 ${goal}절)` : ''}`;
   };
 
   return <View style={styles.calendar}>
     <View style={styles.headRow}>
       <Pressable accessibilityRole="button" accessibilityLabel="이전 달" disabled={!canGoBack} onPress={() => move(-1)}
-        style={[styles.arrow, { transform: [{ rotate: '90deg' }], opacity: canGoBack ? 1 : 0.25 }]}><LineIcon name="chevron" size={22} /></Pressable>
+        haptic="select" style={[styles.arrow, !canGoBack && styles.arrowOff]}><LineIcon name="back" size={17} /></Pressable>
       <Text style={styles.month}>{year}년 {monthNumber}월</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="다음 달" disabled={!canGoOn} onPress={() => move(1)}
-        style={[styles.arrow, { transform: [{ rotate: '-90deg' }], opacity: canGoOn ? 1 : 0.25 }]}><LineIcon name="chevron" size={22} /></Pressable>
+        haptic="select" style={[styles.arrow, !canGoOn && styles.arrowOff]}><LineIcon name="forward" size={17} /></Pressable>
     </View>
     <View style={styles.week}>{['일', '월', '화', '수', '목', '금', '토'].map(day =>
       <View key={day} style={styles.cell}><Text style={styles.weekday}>{day}</Text></View>)}</View>
@@ -132,36 +135,38 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 14, padding: 18, gap: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  card: { marginBottom: 14, padding: 18, gap: 10, borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { color: colors.navy, fontSize: 16, fontWeight: '700' },
-  big: { color: colors.navy, fontSize: 24, lineHeight: 32, fontWeight: '700' },
+  bigRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  big: { color: colors.navy, fontSize: 26, lineHeight: 34, fontWeight: '700' },
+  percent: { color: colors.navy, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
   body: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   strong: { color: colors.navy, fontWeight: '700' },
   small: { color: colors.muted, fontSize: 12 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.line },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.navy },
-  notice: { gap: 10, padding: 14, borderRadius: 12, backgroundColor: '#F3F4F6' },
+  notice: { gap: 10, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   buttons: { gap: 8 },
-  button: { minHeight: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 12,
-    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  primary: { backgroundColor: colors.navy, borderColor: colors.navy },
+  button: { minHeight: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fillStrong },
+  primary: { backgroundColor: colors.navy },
   buttonText: { color: colors.navy, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   primaryText: { color: colors.paper },
   textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   calendar: { marginTop: 4 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  arrowOff: { opacity: 0.25 },
   month: { color: colors.navy, fontSize: 15, fontWeight: '600' },
   week: { flexDirection: 'row' },
   cell: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
   weekday: { color: colors.muted, fontSize: 12 },
   day: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  partDay: { backgroundColor: '#DDE3EE' },
+  partDay: { backgroundColor: colors.fillStrong },
   fullDay: { backgroundColor: colors.navy },
   today: { borderColor: colors.navy },
   selectedDay: { borderColor: colors.faint },
   dayText: { color: colors.navy, fontSize: 13 },
-  outsideText: { color: '#C4C9D2' },
+  outsideText: { opacity: 0.35 },
   fullText: { color: colors.paper, fontWeight: '700' },
   caption: { marginTop: 8, color: colors.muted, fontSize: 12, lineHeight: 18, textAlign: 'center' },
 });
