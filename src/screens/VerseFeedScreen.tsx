@@ -1,7 +1,7 @@
 import { useAppearance } from '../state/Appearance';
 import { Pressable } from '../components/Touch';
 import { AppText as Text } from '../components/AppText';
-import { Link, router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, FlatList, Platform, ScrollView, StyleSheet, View, } from 'react-native';
@@ -18,7 +18,7 @@ import { SoundBars } from '../components/Motion';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { VerseStory } from '../components/VerseStory';
-import { attribution, bible } from '../data/bible';
+import { bible } from '../data/bible';
 import { feedPositionOf, feedVerses } from '../data/reading-scope';
 import { topics } from '../data/topics';
 import { versesLeft } from '../domain/app-lock';
@@ -57,7 +57,7 @@ function homeVersesOf(filter: string) {
 }
 
 type PageProps = {
-  item: Verse; width: number; height: number; fontLevel: FontLevel; liked: boolean; saved: boolean; commentCount: number; note: string;
+  item: Verse; width: number; height: number; fontLevel: FontLevel; liked: boolean; saved: boolean; commentCount: number;
   onLike: (id: string) => void; onSave: (id: string) => void;
   onChapters: (verse: Verse) => void; onShare: (verse: Verse) => void;
   onComments: (verse: Verse) => void;
@@ -72,7 +72,7 @@ function ScrollValue({ start, children }: { start: number; children: (value: Ani
   return children(value);
 }
 
-const VersePage = memo(function VersePage({ item, width, height, fontLevel, liked, saved, commentCount, note,
+const VersePage = memo(function VersePage({ item, width, height, fontLevel, liked, saved, commentCount,
   onLike, onSave, onChapters, onShare, onComments, listening, onListen, topInset, bottomInset, index, scrollY }: PageProps) {
   const { background, reduceMotion } = useAppearance();
   const [pop] = useState(() => new Animated.Value(0));
@@ -163,12 +163,6 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
         <Text style={styles.bookName}>{item.bookName} <Text style={styles.verseAddress}>{item.chapter}장 {item.verse}절</Text></Text>
         <LineIcon name="chevron" size={13} color={colors.muted} />
       </Pressable>
-      {note !== '' && <Text style={styles.planNote}>{note}</Text>}
-      <Link href="/licenses" asChild>
-        <Pressable feel="firm" accessibilityRole="link" hitSlop={8} style={styles.sourceLink}>
-          <Text style={styles.source}>{attribution}</Text>
-        </Pressable>
-      </Link>
     </Animated.View>
     </Animated.View>
   </View></View>;
@@ -204,9 +198,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const current = verses[position] ?? feedVerses[0];
   const currentId = current.id;
   const activeVerse = sheetVerse ?? current;
-  // 통독 중이면 읽기 화면에 오늘 분량을 함께 보여 줍니다.
   const status = mode === 'read' && plan ? planStatus(plan, today, feedVerses.length) : null;
-  const note = status?.phase === 'active' ? `오늘 ${status.todayRead}/${status.todayGoal}절` : '';
 
   // 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다.
   const [cheer] = useState(() => new Animated.Value(0));
@@ -328,13 +320,13 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
     const renderItem: NonNullable<FlatListProps<Verse>['renderItem']> = ({ item, index }) => <VersePage
       key={`${item.id}:${fontLevel}`} item={item} width={size.width} height={size.height}
       fontLevel={fontLevel} liked={likes.includes(item.id)} saved={bookmarks.includes(item.id)}
-      note={note} listening={playing} topInset={mode === 'home' ? 44 : 0} bottomInset={bottomInset} index={index} scrollY={scrollY}
+      listening={playing} topInset={mode === 'home' ? 44 : 0} bottomInset={bottomInset} index={index} scrollY={scrollY}
       onListen={mode === 'read' ? onListen : null}
       commentCount={reader.comments.filter(comment => comment.verseId === item.id).length} onComments={setCommentVerse}
       onLike={toggleLike} onSave={toggleBookmark}
       onChapters={openChapters} onShare={setShareVerse} />;
     return renderItem;
-  }, [mode, playing, onListen, note, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, bottomInset, toggleLike, toggleBookmark, openChapters]);
+  }, [mode, playing, onListen, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, bottomInset, toggleLike, toggleBookmark, openChapters]);
 
   // 장 안에서 얼마나 읽었는지 보여 주는 막대는 절이 바뀔 때 부드럽게 늘어납니다.
   const chapterPart = current.verse / current.chapterLength;
@@ -456,9 +448,6 @@ const styles = StyleSheet.create({
   bookRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   bookName: { color: colors.navy, fontSize: 17, fontWeight: '700' },
   verseAddress: { fontWeight: '400' },
-  planNote: { color: colors.muted, fontSize: 12 },
-  sourceLink: { minHeight: 24, justifyContent: 'center' },
-  source: { color: colors.faint, fontSize: 11 },
   progressTrack: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.line, zIndex: 4 },
   progressFill: { height: 2, backgroundColor: colors.navy },
   storageError: { color: colors.navy, fontSize: 11, paddingHorizontal: 24, paddingVertical: 8 },

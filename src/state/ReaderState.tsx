@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 
 import { deleteOwnAccount } from '../services/delete-account';
@@ -10,7 +10,7 @@ import { bible } from '../data/bible';
 import { restoreReaderRecord, preferredFontLevel } from '../domain/reader-preferences';
 import type { FontLevel, ReaderRecord } from '../domain/reader-preferences';
 import {
-  dateKeyOf, emptyReadingLog, homeEntry, logVerseRead, readingStreak, restoreReadingLog,
+  dateKeyOf, emptyReadingLog, homeEntry, logVerseRead, restoreReadingLog,
 } from '../domain/reading-log';
 import type { ReadingLog } from '../domain/reading-log';
 import { catchUp, createPlan, markRead } from '../domain/year-plan';
@@ -35,8 +35,6 @@ type ReaderState = ReaderRecord & {
   setFontLevel: (level: FontLevel) => void;
   addComment: (verseId: string, text: string) => void;
   deleteComment: (id: string) => void;
-  readingLog: ReadingLog;
-  streak: number;
   recordRead: (id: string) => void;
   recordHome: (id: string) => void;
   startPlan: (id: string) => void;
@@ -280,10 +278,7 @@ export function ReaderProvider({ children }: PropsWithChildren) {
     setState(current => ({ ...current, comments: current.comments.filter(comment => comment.id !== id) }));
   }, []);
 
-  const today = dateKeyOf(new Date());
-  const streak = useMemo(() => readingStreak(readingLog, today), [readingLog, today]);
-
-  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, readingLog, streak, recordRead, recordHome, startPlan, catchUpPlan }}>
+  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, recordRead, recordHome, startPlan, catchUpPlan }}>
     {children}
   </Context.Provider>;
 }
