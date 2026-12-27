@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { addSeconds, emptyDaily, isMark, nextMark, onDate } from './daily-reading.ts';
+import { aheadOf, cheerFor, markTitle, nudgeFor, stretchOf, widgetLine } from './praise.ts';
+
+const first = 100;
+const fill = (state, date) => addSeconds(onDate(state, first, date), 300);
+const days = (...list) => list.reduce((state, day) => fill(state, `2027-01-${day}`), { ...emptyDaily, goal: { minutes: 5, days: 7 } });
+
+test('중간 목표는 3, 7, 14일에서 시작하고 일 년 뒤에도 이어집니다', () => {
+  assert.deepEqual([0, 3, 6, 7, 365, 400, 449].map(nextMark), [3, 7, 7, 14, 400, 450, 450]);
+  assert.deepEqual([0, 1, 3, 4, 7, 365, 366, 400].map(isMark), [false, false, true, false, true, true, false, true]);
+});
+
+test('중간 목표를 이룬 날에는 막대가 가득 찬 채로 남고, 다음 날 새 목표가 시작됩니다', () => {
+  assert.deepEqual(stretchOf(0, false, 7), { count: 0, size: 3, full: false });
+  assert.deepEqual(stretchOf(3, true, 7), { count: 3, size: 3, full: true });
+  assert.deepEqual(stretchOf(3, false, 7), { count: 3, size: 7, full: false });
+  assert.deepEqual(stretchOf(8, true, 10), { count: 8, size: 10, full: false }); // 스스로 정한 목표가 더 가까우면 그쪽
+  assert.deepEqual(stretchOf(10, true, 10), { count: 10, size: 10, full: true });
+  assert.deepEqual(stretchOf(11, false, 10), { count: 11, size: 14, full: false });
+});
+
+test('칭찬은 날마다 다르고, 다음 목표까지 남은 날을 말합니다', () => {
+  assert.notEqual(cheerFor(1), cheerFor(2));
+  assert.equal(cheerFor(1), cheerFor(8));
+  assert.equal(aheadOf(6, 7), '내일이면 7일 연속입니다');
+  assert.equal(aheadOf(1, 7), '2일만 더 읽으면 3일 연속입니다');
+  assert.equal(aheadOf(7, 10), '3일만 더 읽으면 10일 연속입니다');
+  assert.equal(markTitle(3), '작심삼일을 넘었습니다');
+  assert.equal(markTitle(40), '40일을 이어 왔습니다');
+});
+
+test('알림은 이어 온 날을 말하고, 정말 끊기는 날 저녁에만 끝난다고 말합니다', () => {
+  const state = days('01', '02');
+  assert.equal(nudgeFor(state, first, '2027-01-02', false), null); // 이미 채운 날
+  assert.deepEqual(nudgeFor(state, first, '2027-01-03', false), { title: '2일 연속', body: '오늘 5분이면 3일 연속이 됩니다.' });
+  assert.equal(nudgeFor(state, first, '2027-01-03', true).title, '오늘 칸이 아직 비어 있습니다'); // 기회가 남아 아직 끊기지 않습니다.
+  assert.equal(nudgeFor(state, first, '2027-01-04', false).title, '어제 하루는 지켜 드렸습니다');
+  assert.equal(nudgeFor(state, first, '2027-01-04', true).title, '2일 연속이 오늘 끝납니다');
+  assert.equal(nudgeFor(state, first, '2027-01-05', false).title, '오늘부터 다시 1일');
+  assert.equal(nudgeFor(state, first, '2027-01-05', true), null);
+  assert.equal(nudgeFor(emptyDaily, first, '2027-01-05', false).title, '오늘 말씀');
+});
+
+test('위젯은 앱을 열지 않은 날에도 그날에 맞는 말을 보여 줍니다', () => {
+  const state = days('01', '02');
+  assert.deepEqual(['02', '03', '04', '05'].map(day => widgetLine(state, first, `2027-01-${day}`)),
+    ['2일 연속', '2일 연속 · 오늘 5분', '2일 연속 · 오늘 5분', '오늘부터 1일 · 5분']);
+  assert.equal(widgetLine(emptyDaily, first, '2027-01-01'), '');
+});

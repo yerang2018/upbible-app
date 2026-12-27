@@ -5,24 +5,25 @@ import { colors } from '../theme';
 
 // 축하할 때 한 번 터지는 종이 조각입니다. 화면의 흑백에 맞춰 먹색과 회색만 씁니다.
 const shades = [colors.navy, colors.ink, colors.faint, colors.stoneEdge];
+const lights = [colors.paper, colors.stone, colors.stoneEdge, colors.faint]; // 먹색 바탕 위
 const moments = [0, 0.08, 0.18, 0.3, 0.45, 0.6, 0.8, 1];
 type Piece = { x: number[]; y: number[]; turn: string; size: number; round: boolean; color: string };
 
-function burst(count: number, width: number, height: number): Piece[] {
+function burst(count: number, width: number, height: number, tints: readonly string[]): Piece[] {
   return Array.from({ length: count }, (_, index) => {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3, power = 0.35 + Math.random() * 0.65;
     const vx = Math.cos(angle) * power * width * 1.5, vy = Math.sin(angle) * power * height * 1.35;
     return {
       x: moments.map(t => vx * (1 - Math.exp(-2.6 * t)) / 2.6 * 1.6), // 공기에 밀려 점점 느려집니다.
       y: moments.map(t => vy * t + height * 1.45 * t * t),
-      turn: `${Math.round((Math.random() - 0.5) * 1600)}deg`, size: 7 + Math.random() * 7, round: index % 4 === 0, color: shades[index % shades.length],
+      turn: `${Math.round((Math.random() - 0.5) * 1600)}deg`, size: 7 + Math.random() * 7, round: index % 4 === 0, color: tints[index % tints.length],
     };
   });
 }
 
-export function Confetti({ count = 70, delay = 0 }: { count?: number; delay?: number }) {
+export function Confetti({ count = 70, delay = 0, light = false }: { count?: number; delay?: number; light?: boolean }) {
   const { width, height } = useWindowDimensions();
-  const [pieces] = useState(() => burst(count, width, height));
+  const [pieces] = useState(() => burst(count, width, height, light ? lights : shades));
   const [time] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const animation = Animated.timing(time, { toValue: 1, duration: 2600, delay, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' });

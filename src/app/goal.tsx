@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,14 +25,20 @@ export default function GoalScreen() {
   const { goal, chooseGoal } = useDailyReading();
   const { streak } = useDailyPath(useToday());
   const [first] = useState(goal === null);
-  const [page, setPage] = useState<'minutes' | 'days'>('minutes');
+  const [before] = useState(goal?.days);
+  const { next } = useLocalSearchParams<{ next?: string }>(); // 칭찬 화면에서 다음 목표를 정하러 왔으면 며칠부터 고르고, 끝나면 길로 돌아갑니다.
+  const [page, setPage] = useState<'minutes' | 'days'>(next === 'path' ? 'days' : 'minutes');
   const [minutes, setMinutes] = useState(goal?.minutes ?? defaultGoal.minutes);
   const [days, setDays] = useState(() => {
     // 목표를 이룬 뒤에는 다음 목표를 먼저 가리킵니다.
     if (goal && streak >= goal.days) return dayChoices.find(item => item > streak) ?? goal.days;
     return goal?.days ?? defaultGoal.days;
   });
-  const leave = () => router.canGoBack() ? router.back() : router.replace('/path');
+  const leave = () => {
+    if (!router.canGoBack()) { router.replace('/path'); return; }
+    router.back();
+    if (next === 'path') router.navigate('/path');
+  };
   const save = () => { chooseGoal({ minutes, days }); if (first) router.replace('/path'); else leave(); };
   const inMinutes = page === 'minutes';
   return <SafeAreaView style={[styles.screen, { backgroundColor: background }]}>
@@ -52,7 +58,7 @@ export default function GoalScreen() {
     </View>
     <View style={styles.bottom}>
       {inMinutes ? <BigButton label="다음" onPress={() => setPage('days')} />
-        : <BigButton label={first ? '시작하기' : '저장하기'} onPress={save} />}
+        : <BigButton label={first || days !== before ? `${days}일 도전하기` : '저장하기'} onPress={save} />}
     </View>
   </SafeAreaView>;
 }

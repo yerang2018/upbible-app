@@ -15,6 +15,7 @@ import { Glass } from '../components/Glass';
 import { LineIcon } from '../components/LineIcon';
 import { ListeningSheet } from '../components/ListeningOptions';
 import { SoundBars } from '../components/Motion';
+import { Pill } from '../components/Pill';
 import { ReadingClock } from '../components/ReadingClock';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
@@ -29,7 +30,7 @@ import { shuffled } from '../domain/feed-order';
 import { nextSpeed, speedLabel, voiceOf } from '../domain/listening';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
-import { isDone } from '../domain/daily-reading';
+import { isDone, streakOf } from '../domain/daily-reading';
 import { planStatus } from '../domain/year-plan';
 import { useAppLock } from '../state/AppLock';
 import { usePremium } from '../state/Premium';
@@ -207,7 +208,11 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const status = mode === 'read' && plan ? planStatus(plan, today, feedVerses.length) : null;
 
   // 오늘 목표 시간을 채우는 중이면 맨 위에 남은 시간을, 다 채웠으면 아래에 장 진도를 보여 줍니다.
-  const timing = mode === 'read' && daily.ready && daily.goal !== null && !isDone(daily.on(today));
+  const day = daily.ready && daily.goal !== null ? daily.on(today) : null;
+  const timing = mode === 'read' && day !== null && !isDone(day);
+  // 시간을 막 채웠고 아직 칭찬 화면을 보기 전입니다. 넘기면 열린다고 알려 줍니다.
+  const waiting = mode === 'read' && day !== null && isDone(day) && !day.today.cheered;
+  const streak = day && mode === 'home' ? streakOf(day, today) : 0;
 
   // 1년 통독의 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다. 오늘 목표를 채우는 중에는 칭찬 화면이 따로 있어 띄우지 않습니다.
   const [cheer] = useState(() => new Animated.Value(0));
@@ -278,6 +283,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const listenNotice = listening.error ? '소리를 내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
     : listening.loading ? '소리를 준비하고 있어요…'
     : listening.fallback ? '녹음된 목소리를 불러오지 못해 기본 목소리로 읽고 있어요.' : '';
+  const pillTop = playing || listenNotice !== '' ? 104 : 64;
   useFocusEffect(useCallback(() => stop, [stop]));
   const onListen = useCallback((verse: Verse) => {
     if (playing) stop();
@@ -382,7 +388,8 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
             onScrollToIndexFailed={({ index }) => list.current?.scrollToOffset({ offset: index * size.height, animated: false })}
           />}
         </ScrollValue>}
-      {timing && <ReadingClock verseId={currentId} today={today} />}
+      {timing && <ReadingClock verseId={currentId} today={today} pillTop={pillTop} />}
+      {waiting && <Pill text="오늘 칸을 채웠어요! 다음 절로 넘겨 보세요" top={pillTop} />}
       {!timing && ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
         accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
         accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>
@@ -390,6 +397,10 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       </View>}
       <View style={styles.feedHeader}>
         <FontSizeControl />
+        {streak > 0 && day && <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel={`${streak}일 연속. 길 열기`}
+          onPress={() => router.navigate('/path')} style={[styles.streak, isDone(day) && styles.streakOn]}>
+          <Text style={[styles.streakText, isDone(day) && styles.streakTextOn]}>{streak}일 연속</Text>
+        </Pressable>}
         <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel="성경 검색"
           onPress={() => setSheet('search')}>
           <Glass interactive style={styles.searchControl}><LineIcon name="search" size={20} /></Glass>
@@ -405,7 +416,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={[styles.lockNote, { bottom: bottomInset + 112 }]}>
         <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
       </Pressable>}
-      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cheer, { top: playing || listenNotice !== '' ? 104 : 56, opacity: cheer.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cheer, { top: pillTop, opacity: cheer.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
         transform: [{ scale: reduceMotion ? 1 : cheer.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }]}>
         <LineIcon name="check" size={16} color={colors.paper} />
         <Text style={styles.cheerText}>{cheerText}</Text>
@@ -453,6 +464,11 @@ const styles = StyleSheet.create({
   feedHeader: { position: 'absolute', top: 8, left: 24, right: 16, zIndex: 5,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   searchControl: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  // 이어 온 날 수. 오늘 칸을 채우면 먹색으로 켜집니다.
+  streak: { height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.stone },
+  streakOn: { backgroundColor: colors.navy },
+  streakText: { color: colors.navy, fontSize: 16, fontWeight: '800' },
+  streakTextOn: { color: colors.paper },
   filters: { position: 'absolute', top: 60, left: 0, right: 0, zIndex: 5, flexGrow: 0 },
   filterRow: { paddingHorizontal: 24, gap: 8 },
   filter: { height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },

@@ -56,7 +56,7 @@ export default function Settings() {
       </Pressable>
 
       <Text style={styles.heading}>오늘 말씀 알림</Text>
-      <Text style={styles.body}>정한 시각에 오늘 말씀을 알려 드립니다. 오늘 목표를 채운 날에는 울리지 않습니다.</Text>
+      <Text style={styles.body}>정한 시각에 한 번 알려 드리고, 연속이 끊길 것 같은 날에는 밤 9시에 한 번 더 알려 드립니다. 오늘 칸을 채운 날에는 울리지 않습니다.</Text>
       <View style={styles.settingRow}>
         <Text style={styles.settingLabel}>알림 받기</Text>
         <Switch accessibilityLabel="오늘 말씀 알림 받기" value={reminder.setting.enabled}

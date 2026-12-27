@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
+
+import { stretchOf } from '../domain/praise';
+import { useAppearance } from '../state/Appearance';
+import type { DailyPath } from '../state/useDailyPath';
+import { colors, motion, serif } from '../theme';
+import { AppText as Text } from './AppText';
+import { Raised, toneText } from './Raised';
+
+const native = Platform.OS !== 'web';
+
+// 이어 온 날 수를 가장 크게 보여 주는 카드입니다. 오늘 칸을 채우기 전에는 회색이고, 채우면 먹색으로 켜집니다.
+export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: boolean; onPress: () => void }) {
+  const { reduceMotion } = useAppearance();
+  const { streak, done, goal, message } = path;
+  const [pop] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!fresh || reduceMotion) return;
+    pop.setValue(0);
+    const animation = Animated.sequence([Animated.delay(250), Animated.spring(pop, { toValue: 1, stiffness: 260, damping: 12, mass: 0.9, useNativeDriver: native })]);
+    animation.start();
+    return () => animation.stop();
+  }, [fresh, reduceMotion, pop]);
+  const tone = done ? 'ink' : 'stone', color = toneText(tone), soft = done ? styles.onInk : styles.onStone;
+  const stretch = stretchOf(streak, done, goal.days);
+  return <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
+    <Raised tone={tone} radius={24} depth={6} faceStyle={styles.card} onPress={onPress}
+      accessibilityLabel={`${streak > 0 ? `${streak}일 연속. ` : ''}${message}. 목표 ${goal.days}일. 목표 바꾸기`}>
+      <View style={styles.top}>
+        {streak > 0 ? <View style={styles.count}>
+          <Text style={[styles.number, { color }]}>{streak}</Text>
+          <Text style={[styles.unit, { color }]}>일 연속</Text>
+        </View> : <Text style={[styles.begin, { color }]}>오늘부터 1일</Text>}
+        <Text style={[styles.goal, soft]}>목표 {goal.days}일</Text>
+      </View>
+      <Text style={[styles.message, { color }]}>{message}</Text>
+      <Stretch count={stretch.count} size={stretch.size} dark={done} fresh={fresh} />
+    </Raised>
+  </Animated.View>;
+}
+
+const many = 14; // 이보다 많으면 칸을 나누지 않고 긴 막대 하나로 보여 줍니다.
+// 다음 중간 목표까지 이어 온 날입니다. 방금 채운 칸은 마지막에 차오릅니다.
+export function Stretch({ count, size, dark, fresh, delay = 500 }: { count: number; size: number; dark: boolean; fresh: boolean; delay?: number }) {
+  const { reduceMotion } = useAppearance();
+  const [grow] = useState(() => new Animated.Value(fresh && !reduceMotion ? 0 : 1));
+  useEffect(() => {
+    if (!fresh || reduceMotion) return;
+    grow.setValue(0);
+    const animation = Animated.sequence([Animated.delay(delay), Animated.spring(grow, { toValue: 1, ...motion.settle, useNativeDriver: native })]);
+    animation.start();
+    return () => animation.stop();
+  }, [fresh, reduceMotion, grow, delay]);
+  const on = dark ? colors.paper : colors.navy, off = dark ? 'rgba(255, 255, 255, 0.24)' : colors.stoneEdge;
+  if (size > many) return <View accessible={false} style={[styles.piece, styles.whole, { backgroundColor: off }]}>
+    <Animated.View style={[styles.full, { width: `${count / size * 100}%`, backgroundColor: on,
+      transform: [{ scaleX: grow.interpolate({ inputRange: [0, 1], outputRange: [count > 1 ? (count - 1) / count : 0, 1] }) }] }]} />
+  </View>;
+  return <View accessible={false} style={styles.pieces}>{Array.from({ length: size }, (_, index) => <View key={index} style={[styles.piece, { backgroundColor: off }]}>
+    {index < count && <Animated.View style={[styles.full, { backgroundColor: on }, index === count - 1 && { transform: [{ scaleX: grow }] }]} />}
+  </View>)}</View>;
+}
+
+const styles = StyleSheet.create({
+  card: { alignItems: 'stretch', paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  count: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  number: { fontFamily: serif, fontSize: 72, lineHeight: 84 },
+  unit: { fontSize: 22, lineHeight: 30, fontWeight: '800' },
+  begin: { fontFamily: serif, fontSize: 38, lineHeight: 84 },
+  goal: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  onInk: { color: 'rgba(255, 255, 255, 0.72)' },
+  onStone: { color: colors.muted },
+  message: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
+  pieces: { flexDirection: 'row', gap: 8, height: 8 },
+  piece: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
+  whole: { flex: 0 },
+  full: { flex: 1, borderRadius: 4, transformOrigin: 'left' },
+});

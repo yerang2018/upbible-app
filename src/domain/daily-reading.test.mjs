@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSeconds, daysToRead, emptyDaily, isDone, minuteChoices, onDate, readVerse, restoreDaily, setGoal, startAt, streakOf } from './daily-reading.ts';
+import { addSeconds, daysToRead, emptyDaily, isDone, minuteChoices, onDate, readVerse, restoreDaily, savedYesterday, setGoal, startAt, streakOf } from './daily-reading.ts';
 
 const total = 1000, first = 100;
 const on = (state, date) => onDate(state, first, date);
@@ -54,6 +54,13 @@ test('하루 빠지면 기회를 한 번 써서 이어 주고, 두 번째는 다
   state = fill(state, '2027-01-07');
   assert.equal(streakOf(state, '2027-01-07'), 1);
   assert.equal(state.chance, true); // 새로 시작하면 기회도 새로 생깁니다.
+});
+
+test('지켜 준 다음 날에만 지켜 드렸다고 알립니다', () => {
+  const kept = { kept: ['2026-12-27'] };
+  assert.equal(savedYesterday(kept, '2026-12-28'), true);
+  assert.equal(savedYesterday(kept, '2026-12-29'), false);
+  assert.equal(savedYesterday({ kept: [] }, '2026-12-28'), false);
 });
 
 test('목표 일수를 이루면 기회가 다시 생깁니다', () => {

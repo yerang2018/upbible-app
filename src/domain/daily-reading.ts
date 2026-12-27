@@ -44,6 +44,9 @@ export function onDate(state: DailyReading, first: number, date: string): Today 
   return state.chance && !has(date) && !has(missed) && has(before) ? { ...next, kept: [...state.kept, missed], chance: false } : next;
 }
 
+// 어제 빠졌지만 기회로 이어 준 날인지
+export const savedYesterday = ({ kept }: Pick<DailyReading, 'kept'>, date: string) => kept.includes(dayBefore(date, 1));
+
 // 목표 시간을 이어서 채운 날 수입니다. 기회로 이어 준 날은 끊지 않고, 세지도 않습니다.
 export function streakOf({ trail, kept }: Pick<DailyReading, 'trail' | 'kept'>, date: string) {
   const read = new Set(trail.map(step => step.date)), rest = new Set(kept);
@@ -54,6 +57,11 @@ export function streakOf({ trail, kept }: Pick<DailyReading, 'trail' | 'kept'>, 
     else if (!rest.has(day)) return count;
   }
 }
+
+// 길의 중간 목표입니다. 처음에는 금방 닿고 뒤로 갈수록 멀어집니다. 일 년을 넘으면 50칸마다 하나씩 둡니다.
+const marks = [3, 7, 14, 21, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 365];
+export const nextMark = (count: number) => marks.find(mark => mark > count) ?? (Math.floor(count / 50) + 1) * 50;
+export const isMark = (count: number) => count > 0 && nextMark(count - 1) === count;
 
 function fillWhenFull(state: Today): Today {
   const { today, at } = state, goal = goalOf(state);

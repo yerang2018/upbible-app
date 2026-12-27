@@ -2,13 +2,12 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 
 import { bible } from '../data/bible';
-import { defaultGoal, isDone, streakOf } from '../domain/daily-reading';
+import { defaultGoal, isDone, nextMark, savedYesterday, streakOf } from '../domain/daily-reading';
+import { aheadOf, stretchOf, targetOf } from '../domain/praise';
 import { useDailyReading } from './DailyReading';
 import { useReader } from './ReaderState';
 
-const beyond = 5; // 목표를 이룬 뒤 다음 목표를 정하기 전까지 보여 줄 칸
-
-// 채운 칸, 지금 칸, 목표까지 남은 칸을 하나의 길로 잇습니다. 한 칸이 하루이고, 길 끝이 목표 일수입니다.
+// 채운 칸, 지금 칸, 남은 칸을 하나의 길로 잇습니다. 한 칸이 하루이고, 길은 목표 일수와 다음 중간 목표 가운데 먼 곳까지 이어집니다.
 export function useDailyPath(date: string) {
   const daily = useDailyReading();
   const { setPosition } = useReader();
@@ -17,13 +16,19 @@ export function useDailyPath(date: string) {
   const streak = useMemo(() => streakOf(state, date), [state, date]);
   const { trail, at, today } = state, goal = daily.goal ?? defaultGoal;
   const done = isDone(state), now = trail.length, left = goal.days - streak;
-  const total = now + (left > 0 ? left : beyond);
+  const minutesLeft = Math.max(1, Math.ceil((goal.minutes * 60 - today.seconds) / 60)), started = today.seconds > 0;
+  const end = left > 0 ? now + left : 0; // 목표 일수에 닿는 칸. 이미 이루었으면 0
+  const total = Math.max(end, nextMark(now));
   const open = (index: number) => { setPosition(bible.verses[index].id); router.navigate('/read'); };
   const read = () => open(at);
-  return { daily, goal, trail, now, total, done, streak, left, read, next: bible.verses[at],
+  const message = !done
+    ? `${savedYesterday(state, date) ? '어제 하루는 지켜 드렸습니다\n' : ''}오늘 ${minutesLeft}분${started ? '만 더 읽으면' : '이면'} ${streak + 1}일${streak > 0 ? ' 연속입니다' : '째를 채웁니다'}`
+    : stretchOf(streak, done, goal.days).full ? `${streak}일을 채웠습니다. 다음은 ${targetOf(streak, goal.days)}일입니다` : aheadOf(streak, goal.days);
+  return { daily, goal, trail, now, total, end, done, streak, left, read, next: bible.verses[at],
     part: done ? 0 : Math.min(1, today.seconds / (goal.minutes * 60)),
-    note: done ? '내일' : `오늘 ${goal.minutes}분`,
-    label: done ? '더 읽기' : today.seconds > 0 ? '이어서 읽기' : '오늘 말씀 읽기',
+    note: done ? '내일' : started ? `${minutesLeft}분 남음` : '시작',
+    message,
+    label: done ? '더 읽기' : started ? `${minutesLeft}분만 더 읽기` : '오늘 말씀 읽기',
     onStep: (index: number) => { if (index >= now) read(); else open(trail[index].from); } };
 }
 export type DailyPath = ReturnType<typeof useDailyPath>;

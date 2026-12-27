@@ -10,7 +10,7 @@ const VerseWidget = (props: VerseWidgetProps, environment: WidgetEnvironment) =>
   'widget';
   if (environment.widgetFamily === 'accessoryRectangular') {
     return <VStack alignment="leading" spacing={2} modifiers={[containerBackground('#00000000', 'widget')]}>
-      <Text modifiers={[font({ size: 12, weight: 'semibold' })]}>{props.reference}</Text>
+      <Text modifiers={[font({ size: 12, weight: 'semibold' }), lineLimit(1)]}>{props.plan || props.reference}</Text>
       <Text modifiers={[font({ size: 12 }), lineLimit(2)]}>{props.text}</Text>
     </VStack>;
   }
@@ -20,8 +20,8 @@ const VerseWidget = (props: VerseWidgetProps, environment: WidgetEnvironment) =>
     <Text modifiers={[font({ size: small ? 15 : 18, weight: 'medium', design: 'serif' }), foregroundStyle(props.color),
       multilineTextAlignment('leading'), minimumScaleFactor(0.7)]}>{props.text}</Text>
     <Spacer />
-    <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(props.color), lineLimit(1)]}>{props.reference}</Text>
-    {props.plan ? <Text modifiers={[font({ size: 11 }), foregroundStyle(props.sub), lineLimit(1)]}>{props.plan}</Text> : null}
+    <Text modifiers={[font({ size: 11 }), foregroundStyle(props.sub), lineLimit(1)]}>{props.reference}</Text>
+    {props.plan ? <Text modifiers={[font({ size: small ? 14 : 16, weight: 'bold' }), foregroundStyle(props.color), lineLimit(1), minimumScaleFactor(0.7)]}>{props.plan}</Text> : null}
   </VStack>;
 };
 

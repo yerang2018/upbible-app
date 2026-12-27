@@ -11,7 +11,7 @@ import { useReader } from './ReaderState';
 
 // 계정 기록 아래에 두어, 계정을 지우면 이 기록도 함께 지워집니다. 서버에는 보내지 않습니다.
 const keyFor = (id: string | null) => id ? `@malsseum-feed/reader/v1/account/${id}/daily` : '@malsseum-feed/daily/v1';
-const firstVerse = bible.verses.findIndex(verse => verse.bookName === '마가복음');
+export const firstVerse = bible.verses.findIndex(verse => verse.bookName === '마가복음');
 const now = () => dateKeyOf(new Date());
 
 const total = bible.verses.length;
@@ -60,10 +60,10 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
 
   const ready = readerReady && loaded?.key === key;
   const state = ready ? loaded.state : null;
-  // 목표를 채운 날에는 오늘 알림을 지웁니다.
+  // 칸을 채우거나 목표를 바꾸면 알림을 다시 맞춥니다. 채운 날에는 오늘 알림이 울리지 않습니다.
   const lastDay = state?.trail.at(-1)?.date ?? null;
   const minutes = state?.goal?.minutes;
-  useEffect(() => { if (ready) void refreshReminder(lastDay, minutes); }, [ready, lastDay, minutes]);
+  useEffect(() => { if (ready && latest.current) void refreshReminder(latest.current.state, firstVerse); }, [ready, lastDay, minutes]);
 
   // 읽기 화면의 넘김과 듣기가 끊기지 않도록, 기록이 바뀌어도 같은 함수를 씁니다.
   const actions = useMemo<Omit<Value, 'ready' | 'goal' | 'on'>>(() => {
