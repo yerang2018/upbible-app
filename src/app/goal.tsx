@@ -12,6 +12,8 @@ import { bible } from '../data/bible';
 import { dayChoices, daysToRead, defaultGoal, minuteChoices } from '../domain/daily-reading';
 import { useAppearance } from '../state/Appearance';
 import { useDailyReading } from '../state/DailyReading';
+import { useDailyPath } from '../state/useDailyPath';
+import { useToday } from '../state/useToday';
 import { colors, serif } from '../theme';
 
 const mark = bible.verses.findIndex(verse => verse.bookName === '마가복음');
@@ -21,10 +23,15 @@ const markText = bible.verses.slice(mark, bible.verses.findIndex(verse => verse.
 export default function GoalScreen() {
   const { background } = useAppearance();
   const { goal, chooseGoal } = useDailyReading();
+  const { streak } = useDailyPath(useToday());
   const [first] = useState(goal === null);
   const [page, setPage] = useState<'minutes' | 'days'>('minutes');
   const [minutes, setMinutes] = useState(goal?.minutes ?? defaultGoal.minutes);
-  const [days, setDays] = useState(goal?.days ?? defaultGoal.days);
+  const [days, setDays] = useState(() => {
+    // 목표를 이룬 뒤에는 다음 목표를 먼저 가리킵니다.
+    if (goal && streak >= goal.days) return dayChoices.find(item => item > streak) ?? goal.days;
+    return goal?.days ?? defaultGoal.days;
+  });
   const leave = () => router.canGoBack() ? router.back() : router.replace('/path');
   const save = () => { chooseGoal({ minutes, days }); if (first) router.replace('/path'); else leave(); };
   const inMinutes = page === 'minutes';
