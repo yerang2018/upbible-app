@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { useAppearance } from '../state/Appearance';
-import { colors, motion } from '../theme';
+import { colors, motion, serif } from '../theme';
 import { AppText as Text } from './AppText';
 
 const native = Platform.OS !== 'web';
@@ -29,17 +29,22 @@ export function CountUp({ value }: { value: number }) {
   return <>{Math.round(useCountTo(value))}</>;
 }
 
-const ringSize = 88, ringLine = 8, radius = (ringSize - ringLine) / 2, around = 2 * Math.PI * radius;
-export function ProgressRing({ percent, label }: { percent: number; label: string }) {
+// 가는 반원 하나로 진도를 보여 줍니다. 꼭대기의 작은 십자가까지 한 붓으로 그린 예배당 지붕 모양입니다.
+const arcWidth = 240, arcLine = 4, arcTop = 34, radius = (arcWidth - arcLine) / 2, middle = arcWidth / 2;
+const arcBase = arcTop + radius, arcHeight = arcBase + arcLine / 2, half = Math.PI * radius;
+const arc = `M ${arcLine / 2} ${arcBase} A ${radius} ${radius} 0 0 1 ${arcWidth - arcLine / 2} ${arcBase}`;
+export function ProgressArc({ percent, label, title }: { percent: number; label: string; title: ReactNode }) {
   const shown = useCountTo(percent);
-  return <View style={styles.ring} accessible accessibilityRole="progressbar" accessibilityLabel={label}
+  return <View style={styles.arc} accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: 100, now: Math.floor(percent), text: `${percent}%` }}>
-    <Svg width={ringSize} height={ringSize} style={StyleSheet.absoluteFill}>
-      <Circle cx={ringSize / 2} cy={ringSize / 2} r={radius} fill="none" stroke={colors.line} strokeWidth={ringLine} />
-      {shown > 0 && <Circle cx={ringSize / 2} cy={ringSize / 2} r={radius} fill="none" stroke={colors.navy} strokeWidth={ringLine}
-        strokeLinecap="round" strokeDasharray={[around * Math.min(100, shown) / 100, around]} transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`} />}
+    <Svg width={arcWidth} height={arcHeight} style={StyleSheet.absoluteFill}>
+      <Path d={`M ${middle} 2 V 24 M ${middle - 7} 9 H ${middle + 7}`} stroke={colors.navy} strokeWidth={1.5} strokeLinecap="round" />
+      <Path d={arc} fill="none" stroke={colors.line} strokeWidth={arcLine} strokeLinecap="round" />
+      {shown > 0 && <Path d={arc} fill="none" stroke={colors.navy} strokeWidth={arcLine} strokeLinecap="round"
+        strokeDasharray={[half * Math.min(100, shown) / 100, half * 2]} />}
     </Svg>
-    <Text style={styles.ringText}>{shown === percent ? percent : Math.floor(shown)}%</Text>
+    <Text style={styles.arcTitle}>{title}</Text>
+    <Text style={styles.arcNumber}>{shown === percent ? percent : Math.floor(shown)}%</Text>
   </View>;
 }
 
@@ -78,8 +83,9 @@ export function SoundBars({ moving }: { moving: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  ring: { width: ringSize, height: ringSize, alignItems: 'center', justifyContent: 'center' },
-  ringText: { color: colors.navy, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  arc: { width: arcWidth, height: arcHeight, alignItems: 'center', justifyContent: 'flex-end' },
+  arcTitle: { color: colors.muted, fontSize: 14 },
+  arcNumber: { color: colors.navy, fontFamily: serif, fontSize: 52, lineHeight: 62 },
   bars: { height: 12, width: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bar: { width: 3, height: 12, borderRadius: 1.5, backgroundColor: colors.navy },
 });
