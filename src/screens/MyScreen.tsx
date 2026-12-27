@@ -22,7 +22,7 @@ import { dateKeyOf, todayHomeCount } from '../domain/reading-log';
 import { useAppLock } from '../state/AppLock';
 import { useReader } from '../state/ReaderState';
 import { useToday } from '../state/useToday';
-import { colors } from '../theme';
+import { colors, serif } from '../theme';
 
 type Category = 'saved' | 'liked' | 'comments';
 type Row = { kind: 'verse'; verse: Verse } | { kind: 'comment'; verse: Verse; comment: VerseComment };
@@ -182,19 +182,18 @@ export default function MyScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 8 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.navy },
+  title: { fontFamily: serif, fontSize: 30, lineHeight: 40, color: colors.navy },
   // 누르는 자리(44)는 넓게 두고, 눈에 보이는 아이콘 끝을 오른쪽 여백 24에 맞춥니다.
   headerActions: { flexDirection: 'row', alignItems: 'center', right: -10 },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  // 테두리 대신 옅은 바탕 한 덩어리 안에 줄을 나눠 담습니다.
-  group: { borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 16, marginBottom: 24 },
+  group: { marginTop: -16, marginBottom: 24, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8 },
   // Link로 감싼 버튼은 스타일 하나만 받으므로, 구분선이 있는 줄은 따로 둡니다.
   nextExtra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },
   extraNote: { flex: 1, color: colors.muted, fontSize: 13, textAlign: 'right' },
   listViewport: { flex: 1 },
-  list: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8 },
+  list: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 16 },
   row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 16 },
   rowBody: { flex: 1, gap: 8 },
   commentHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

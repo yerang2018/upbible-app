@@ -2,9 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { addDays, weekOf } from '../domain/year-plan';
 import type { ReadingLog } from '../domain/reading-log';
-import { colors } from '../theme';
+import { colors, serif } from '../theme';
 import { AppText as Text } from './AppText';
-import { LineIcon } from './LineIcon';
 import { CountUp } from './Motion';
 
 const names = ['일', '월', '화', '수', '목', '금', '토'];
@@ -22,24 +21,21 @@ export function WeekStrip({ log, today, streak, homeCount }: { log: ReadingLog; 
       const key = addDays(start, index);
       const read = (log.days[key] ?? 0) > 0;
       return <View key={name} accessible accessibilityLabel={`${name}요일, ${read ? '읽음' : key > today ? '아직 오지 않은 날' : '읽지 않음'}`} style={styles.day}>
-        <View style={[styles.circle, key === today && styles.today, read && styles.read]}>
-          {read && <LineIcon name="check" size={14} color={colors.paper} />}
-        </View>
         <Text style={[styles.small, key === today && styles.todayText]}>{name}</Text>
+        <View style={[styles.dot, read && styles.read]} />
       </View>;
     })}</View>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 24, padding: 16, gap: 16, borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill },
+  card: { marginBottom: 24, paddingBottom: 24, gap: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { color: colors.navy, fontSize: 16, fontWeight: '700' },
+  heading: { color: colors.navy, fontFamily: serif, fontSize: 20, lineHeight: 28 },
   small: { color: colors.muted, fontSize: 12 },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: { alignItems: 'center', gap: 8 },
-  circle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.line },
-  today: { borderColor: colors.navy },
+  day: { width: 16, alignItems: 'center', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.faint },
   read: { backgroundColor: colors.navy, borderColor: colors.navy },
   todayText: { color: colors.navy, fontWeight: '700' },
 });

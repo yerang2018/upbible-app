@@ -6,10 +6,10 @@ import { reference } from '../domain/bible-model';
 import { dayState, goalOn, nextUnread, planEndDate, planMonths, planStatus } from '../domain/year-plan';
 import type { YearPlan } from '../domain/year-plan';
 import { useReader } from '../state/ReaderState';
-import { colors } from '../theme';
+import { colors, serif } from '../theme';
 import { AppText as Text } from './AppText';
 import { LineIcon } from './LineIcon';
-import { Appear, CountUp, ProgressRing } from './Motion';
+import { Appear, CountUp, ProgressArc } from './Motion';
 import { Segmented } from './Segmented';
 import { Pressable } from './Touch';
 
@@ -50,9 +50,9 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
       <Text style={styles.small}>{dateLabel(planEndDate(plan))}까지</Text>
     </View>
     <View style={styles.status}>
-      <ProgressRing percent={status.percent} label="1년 통독 진도" />
+      <ProgressArc percent={status.percent} label="1년 통독 진도"
+        title={status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : <><CountUp value={status.dayNumber} />일째</>} />
       <View style={styles.statusText}>
-        <Text style={styles.big}>{status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : <><CountUp value={status.dayNumber} />일째</>}</Text>
         <Text style={styles.body}>{number(total)}절 중 {number(status.read)}절 읽음</Text>
         {status.phase === 'active' && <Text style={styles.body}>오늘 <Text style={styles.strong}>{status.todayRead}/{status.todayGoal}절</Text>
           {status.todayRead >= status.todayGoal ? ' 다 읽었습니다' : ''}</Text>}
@@ -113,7 +113,7 @@ function YearDots({ plan, today }: { plan: YearPlan; today: string }) {
         </View>
       </Appear>;
     })}
-    <Text style={styles.caption}>점 하나가 하루입니다. 진한 점은 하루 분량을 채운 날, 옅은 점은 조금 읽은 날입니다.</Text>
+    <Text style={styles.caption}>점 하나가 하루, 진한 점은 분량을 채운 날, 옅은 점은 조금 읽은 날입니다.</Text>
   </View>;
 }
 
@@ -156,35 +156,33 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
       const outside = key < plan.startDate || key > end;
       return <Pressable key={key} accessibilityRole="button" accessibilityLabel={describe(key)} accessibilityState={{ selected: selected === key }}
         onPress={() => setSelected(key)} style={styles.cell}>
-        <View style={[styles.day, state === 'part' && styles.partDay, state === 'full' && styles.fullDay,
-          key === today && styles.today, selected === key && styles.selectedDay]}>
-          <Text style={[styles.dayText, outside && state === 'none' && styles.outsideText, state === 'full' && styles.fullText]}>{Number(key.slice(8))}</Text>
+        <View style={[styles.day, key === today && styles.today, selected === key && styles.selectedDay]}>
+          <Text style={[styles.dayText, outside && state === 'none' && styles.outsideText]}>{Number(key.slice(8))}</Text>
         </View>
+        <View style={[styles.mark, state === 'part' && styles.partDot, state === 'full' && styles.fullDot]} />
       </Pressable>;
     })}</View>)}
-    <Text accessibilityLiveRegion="polite" style={styles.caption}>{selected ? describe(selected) : '진한 날은 하루 분량을 채운 날, 옅은 날은 조금 읽은 날입니다.'}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.caption}>{selected ? describe(selected) : '진한 점은 하루 분량을 채운 날, 옅은 점은 조금 읽은 날입니다.'}</Text>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 24, padding: 16, gap: 8, borderRadius: 18, borderCurve: 'continuous', backgroundColor: colors.fill },
+  card: { marginBottom: 24, paddingBottom: 16, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { color: colors.navy, fontSize: 16, fontWeight: '700' },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 8 },
-  statusText: { flex: 1 },
-  big: { color: colors.navy, fontSize: 26, lineHeight: 34, fontWeight: '700' },
+  heading: { color: colors.navy, fontFamily: serif, fontSize: 20, lineHeight: 28 },
+  status: { alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 8 },
+  statusText: { alignItems: 'center' },
   body: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   strong: { color: colors.navy, fontWeight: '700' },
   small: { color: colors.muted, fontSize: 12 },
   notice: { gap: 8, marginTop: 8, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   buttons: { gap: 8 },
-  button: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fillStrong },
+  button: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: colors.fillStrong },
   primary: { backgroundColor: colors.navy },
   buttonText: { color: colors.navy, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   next: { marginTop: 8 },
   primaryText: { color: colors.paper },
-  // 누르는 자리(44)가 카드 아래 여백까지 쓰게 해서, 눈에 보이는 아래 여백을 옆 여백과 같게 합니다.
-  textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -16 },
+  textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   record: { marginTop: 16, gap: 8 },
   calendar: {},
   year: { paddingTop: 8 },
@@ -192,22 +190,20 @@ const styles = StyleSheet.create({
   monthName: { width: 30, color: colors.muted, fontSize: 11 },
   dotCell: { flex: 1, height: 10, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
-  partDot: { backgroundColor: 'rgba(31, 42, 68, 0.4)' },
+  partDot: { backgroundColor: 'rgba(22, 24, 29, 0.35)' },
   fullDot: { backgroundColor: colors.navy },
   todayDot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5, borderColor: colors.navy },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   arrowOff: { opacity: 0.25 },
-  month: { color: colors.navy, fontSize: 15, fontWeight: '600' },
+  month: { color: colors.navy, fontFamily: serif, fontSize: 17, lineHeight: 24 },
   week: { flexDirection: 'row' },
   cell: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
   weekday: { color: colors.muted, fontSize: 12 },
-  day: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  partDay: { backgroundColor: colors.fillStrong },
-  fullDay: { backgroundColor: colors.navy },
+  day: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  mark: { width: 5, height: 5, borderRadius: 2.5, top: 2 },
   today: { borderColor: colors.navy },
-  selectedDay: { borderColor: colors.faint },
-  dayText: { color: colors.navy, fontSize: 13 },
+  selectedDay: { backgroundColor: colors.fillStrong },
+  dayText: { color: colors.navy, fontSize: 14 },
   outsideText: { opacity: 0.35 },
-  fullText: { color: colors.paper, fontWeight: '700' },
   caption: { marginTop: 8, color: colors.muted, fontSize: 12, lineHeight: 18, textAlign: 'center' },
 });
