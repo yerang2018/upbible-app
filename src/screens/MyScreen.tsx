@@ -10,6 +10,7 @@ import { LineIcon } from '../components/LineIcon';
 import { Segmented } from '../components/Segmented';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { Appear } from '../components/Motion';
+import { DailyCard } from '../components/DailyCard';
 import { YearPlanCard } from '../components/YearPlanCard';
 import { features } from '../config/features';
 import { bible } from '../data/bible';
@@ -56,6 +57,7 @@ export default function MyScreen() {
     ...(features.groups ? [{ href: '/groups' as const, label: '함께 통독' }] : []),
     ...(features.premium ? [{ href: '/plus' as const, label: '업바이블 플러스' }] : []),
   ];
+  const [yearOpen, setYearOpen] = useState(false);
   const [category, setCategory] = useState<Category>('saved');
   const counts: Record<Category, number> = {
     saved: reader.bookmarks.filter(isInReadingScope).length, liked: reader.likes.filter(isInReadingScope).length, comments: reader.comments.length,
@@ -83,8 +85,14 @@ export default function MyScreen() {
   const tabSpace = useTabSpace() ?? 0;
 
   const listHeader = <View>
-    <Appear order={0}><YearPlanCard today={today} onRead={openId} /></Appear>
+    <Appear order={0}><DailyCard today={today} onRead={openId} /></Appear>
     <Appear order={1}><View style={styles.group}>
+      {/* 1년 통독은 원하는 사람만 펼쳐서 씁니다. */}
+      <Pressable feel="firm" haptic="select" accessibilityRole="button" accessibilityState={{ expanded: yearOpen }} onPress={() => setYearOpen(!yearOpen)} style={styles.extra}>
+        <Text style={styles.extraLabel}>1년 통독</Text>
+        <View style={yearOpen && styles.opened}><LineIcon name="chevron" size={12} color={colors.faint} /></View>
+      </Pressable>
+      {yearOpen && <YearPlanCard today={today} onRead={openId} />}
       {extras.map(item => <Link key={item.href} href={item.href} asChild>
         <Pressable feel="firm" accessibilityRole="button" style={styles.extra}>
           <Text style={styles.extraLabel}>{item.label}</Text>
@@ -173,6 +181,7 @@ const styles = StyleSheet.create({
   group: { marginBottom: 24, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },
+  opened: { transform: [{ rotate: '180deg' }] },
   listViewport: { flex: 1 },
   list: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 16 },
   row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 16 },

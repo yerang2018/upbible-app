@@ -47,11 +47,11 @@ export default function Settings() {
         <Text style={styles.settingLabel}>성경 읽으며 크기 조절하기</Text><LineIcon name="forward" size={12} color={colors.faint} />
       </Pressable>
 
-      <Text style={styles.heading}>하루 한 절 알림</Text>
+      <Text style={styles.heading}>오늘 말씀 알림</Text>
       <Text style={styles.body}>정한 시각에 이 기기에서 한 절 읽기를 알려 드립니다. 앱을 열어 두지 않아도 울립니다.</Text>
       <View style={styles.settingRow}>
         <Text style={styles.settingLabel}>알림 받기</Text>
-        <Switch accessibilityLabel="하루 한 절 알림 받기" value={reminder.setting.enabled}
+        <Switch accessibilityLabel="오늘 말씀 알림 받기" value={reminder.setting.enabled}
           disabled={!reminder.ready || reminder.busy} trackColor={{ true: colors.navy }}
           onValueChange={value => { haptic('select'); reminder.setEnabled(value); }} style={styles.toggle} />
       </View>

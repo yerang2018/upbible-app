@@ -4,12 +4,13 @@ import { AppText as Text } from '../components/AppText';
 import { router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, FlatList, Platform, ScrollView, StyleSheet, View, } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, FlatList, Modal, Platform, ScrollView, StyleSheet, View, } from 'react-native';
 import type { FlatListProps, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BibleLocationSheet } from '../components/BibleLocationSheet';
 import { CommentsSheet } from '../components/CommentsSheet';
+import { DailyDone } from '../components/DailyCard';
 import { FontSizeControl } from '../components/FontSizeControl';
 import { Glass } from '../components/Glass';
 import { LineIcon } from '../components/LineIcon';
@@ -33,6 +34,7 @@ import { useAppLock } from '../state/AppLock';
 import { usePremium } from '../state/Premium';
 import { useReader } from '../state/ReaderState';
 import { haptic } from '../services/haptics';
+import { useDailyReading } from '../state/DailyReading';
 import { useListening } from '../state/useListening';
 import { useToday } from '../state/useToday';
 import { colors, motion } from '../theme';
@@ -175,6 +177,9 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const { background, reduceMotion } = useAppearance();
   const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead, recordHome, plan } = reader;
   const today = useToday();
+  const daily = useDailyReading();
+  const { record: recordDaily, pass: passDaily } = daily;
+  const [dailyDone, setDailyDone] = useState(false);
   const premium = usePremium();
   const lock = useAppLock();
   const { count: countForLock } = lock;
@@ -200,7 +205,10 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   const activeVerse = sheetVerse ?? current;
   const status = mode === 'read' && plan ? planStatus(plan, today, feedVerses.length) : null;
 
-  // 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다.
+  const portion = mode === 'read' && daily.ready ? daily.portionFor(today) : null;
+  const inPortion = portion !== null && !portion.done && position >= portion.from && position <= portion.to;
+
+  // 1년 통독의 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다. 하루 3분을 읽는 중에는 끝 화면이 따로 있어 띄우지 않습니다.
   const [cheer] = useState(() => new Animated.Value(0));
   const lastRead = useRef<{ day: string; count: number } | null>(null);
   const todayRead = status?.phase === 'active' ? status.todayRead : null;
@@ -208,7 +216,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   useEffect(() => {
     const before = lastRead.current;
     lastRead.current = todayRead === null ? null : { day: today, count: todayRead };
-    if (!ready || todayRead === null || before?.day !== today || before.count >= todayGoal || todayRead < todayGoal || !focused.current) return;
+    if (!ready || todayRead === null || before?.day !== today || before.count >= todayGoal || todayRead < todayGoal || inPortion || !focused.current) return;
     haptic('success');
     AccessibilityInfo.announceForAccessibility(cheerText);
     Animated.sequence([
@@ -216,7 +224,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       Animated.delay(2200),
       Animated.timing(cheer, { toValue: 0, duration: motion.base, useNativeDriver: native }),
     ]).start();
-  }, [ready, today, todayRead, todayGoal, cheer]);
+  }, [ready, today, todayRead, todayGoal, inPortion, cheer]);
 
   const cancelRead = useCallback(() => {
     if (readTimer.current) clearTimeout(readTimer.current.timer);
@@ -227,25 +235,30 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
     cancelRead();
     readTimer.current = { id, timer: setTimeout(() => {
       readTimer.current = null;
-      if (mode === 'read') recordRead(id); else recordHome(id);
+      if (mode === 'read') { recordRead(id); recordDaily(id); } else recordHome(id);
       countForLock(id);
     }, readDelay) };
-  }, [cancelRead, mode, recordRead, recordHome, countForLock]);
+  }, [cancelRead, mode, recordRead, recordDaily, recordHome, countForLock]);
 
   // 읽던 위치는 '읽기'에서만 바뀝니다. 홈에서 랜덤 말씀을 봐도 그대로입니다.
   const applyVisible = useCallback((verse: Verse) => {
     visibleId.current = verse.id;
-    if (mode === 'read') setPosition(verse.id);
+    if (mode === 'read') {
+      setPosition(verse.id);
+      if (passDaily(verse.id)) { cancelRead(); haptic('success'); setDailyDone(true); return true; }
+    }
     scheduleRead(verse.id);
-  }, [mode, setPosition, scheduleRead]);
+    return false;
+  }, [mode, setPosition, passDaily, cancelRead, scheduleRead]);
 
   const listening = useListening(useCallback(id => {
     const index = feedPositionOf(id) + 1;
     const verse = feedVerses[index];
     if (!verse || !focused.current) return null;
-    applyVisible(verse);
+    // 듣다가 오늘 분량이 끝나면 다음 절을 읽지 않고 멈춥니다.
+    const ends = applyVisible(verse);
     list.current?.scrollToIndex({ index, animated: true });
-    return verse;
+    return ends ? null : verse;
   }, [applyVisible]));
   const { play, stop, follow, playing } = listening;
   const listenVoice = voiceOf(listening.voice);
@@ -329,7 +342,8 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
   }, [mode, playing, onListen, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, bottomInset, toggleLike, toggleBookmark, openChapters]);
 
   // 장 안에서 얼마나 읽었는지 보여 주는 막대는 절이 바뀔 때 부드럽게 늘어납니다.
-  const chapterPart = current.verse / current.chapterLength;
+  // 오늘 분량을 읽는 동안에는 맨 위 선으로 바뀌어 오늘 3분이 얼마나 남았는지 보여 줍니다.
+  const chapterPart = inPortion ? (position - portion.from + 1) / (portion.to - portion.from + 1) : current.verse / current.chapterLength;
   useEffect(() => {
     Animated.timing(progress, { toValue: chapterPart, duration: motion.base, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [chapterPart, progress]);
@@ -354,9 +368,9 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
             onScrollToIndexFailed={({ index }) => list.current?.scrollToOffset({ offset: index * size.height, animated: false })}
           />}
         </ScrollValue>}
-      {ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
-        accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
-        accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>
+      {ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, inPortion ? styles.dailyTrack : { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
+        accessibilityRole="progressbar" accessibilityLabel={inPortion ? '오늘 말씀 읽기 진행' : `${current.bookName} ${current.chapter}장 읽기 진행`}
+        accessibilityValue={inPortion ? { min: 0, max: 100, now: Math.round(chapterPart * 100) } : { min: 1, max: current.chapterLength, now: current.verse }}>
         <Animated.View style={[styles.progressFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
       </View>}
       <View style={styles.feedHeader}>
@@ -409,6 +423,12 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       onVoice={listening.setVoice} onSpeed={listening.setSpeed} onClose={() => setSheet(null)} />}
 
     <ShareVerseSheet verse={shareVerse} onClose={() => setShareVerse(null)} />
+    <Modal visible={dailyDone} animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={() => setDailyDone(false)}>
+      <View style={[styles.screen, { backgroundColor: background, paddingTop: statusBar, paddingBottom: insets.bottom }]}>
+        <DailyDone today={today} onClose={() => { setDailyDone(false); router.navigate('/my'); }}
+          onMore={() => { daily.more(); setDailyDone(false); scheduleRead(currentId); }} />
+      </View>
+    </Modal>
     <CommentsSheet verse={commentVerse} onClose={() => setCommentVerse(null)} />
   </View>;
 }
@@ -417,6 +437,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   feed: { flex: 1 },
   loading: { flex: 1 },
+  dailyTrack: { top: 0, left: 24, right: 24 },
   behind: { flex: 1, backgroundColor: colors.fillStrong },
   card: { ...StyleSheet.absoluteFill, borderCurve: 'continuous', overflow: 'hidden' },
   // 위쪽 조작부: 글자 크기와 검색. 말씀 위에 떠 있으므로 유리로 만듭니다.

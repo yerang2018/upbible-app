@@ -34,7 +34,6 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
   </View>;
 
   if (!plan) return <View style={styles.card}>
-    <Text accessibilityRole="header" style={styles.heading}>1년 통독</Text>
     <Text style={styles.body}>하루 {goalPreview}절씩 읽으면 1년 만에 성경을 다 읽습니다.</Text>
     {startButtons}
   </View>;
@@ -159,7 +158,6 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
 const styles = StyleSheet.create({
   card: { marginBottom: 24, gap: 8 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { color: colors.navy, fontFamily: serif, fontSize: 20, lineHeight: 28 },
   status: { alignItems: 'center', gap: 8, paddingTop: 24, paddingBottom: 24 },
   body: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   strong: { color: colors.navy, fontWeight: '700' },

@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-// 하루 한 절 알림 설정입니다. 알림은 기기에서 직접 예약하며 서버로 보내지 않습니다.
+import { dateKeyOf } from '../domain/reading-log';
+
+// 오늘 말씀 알림 설정입니다. 읽은 날에는 울리지 않습니다. 알림은 기기에서 직접 예약하며 서버로 보내지 않습니다.
 export type ReminderSetting = { enabled: boolean; hour: number; minute: number };
 export type ReminderResult = 'scheduled' | 'cancelled' | 'unavailable' | 'denied' | 'failed';
 
@@ -51,37 +53,62 @@ export function reminderLabel(setting: ReminderSetting) {
 }
 
 async function cancelScheduled(notifications: NotificationsModule) {
-  const id = await AsyncStorage.getItem(notificationIdKey).catch(() => null);
-  if (id) {
+  const saved = await AsyncStorage.getItem(notificationIdKey).catch(() => null);
+  if (!saved) return;
+  // 예전 버전은 매일 반복되는 알림 하나의 이름만 그대로 저장했습니다.
+  const ids = saved.startsWith('[') ? JSON.parse(saved) as string[] : [saved];
+  for (const id of ids) {
     try { await notifications.cancelScheduledNotificationAsync(id); } catch { /* 이미 지워진 예약 */ }
-    await AsyncStorage.removeItem(notificationIdKey).catch(() => {});
   }
+  await AsyncStorage.removeItem(notificationIdKey).catch(() => {});
 }
 
-export async function applyReminder(setting: ReminderSetting): Promise<ReminderResult> {
+// 읽은 날을 건너뛰려고 하루씩 따로 예약합니다. 앱을 열 때마다 다시 30일치를 채웁니다.
+const aheadDays = 30;
+let readDay: string | null = null;
+let work: Promise<unknown> = Promise.resolve();
+export function applyReminder(setting: ReminderSetting, ask = true): Promise<ReminderResult> {
+  const task = work.then(() => schedule(setting, ask));
+  work = task;
+  return task;
+}
+
+async function schedule(setting: ReminderSetting, ask: boolean): Promise<ReminderResult> {
   const notifications = await loadNotifications();
   if (!notifications) return 'unavailable';
   try {
     await cancelScheduled(notifications);
     if (!setting.enabled) return 'cancelled';
     const current = await notifications.getPermissionsAsync();
-    const status = current.granted ? current : await notifications.requestPermissionsAsync();
+    const status = current.granted || !ask ? current : await notifications.requestPermissionsAsync();
     if (!status.granted) return 'denied';
     if (Platform.OS === 'android') {
       await notifications.setNotificationChannelAsync(channelId, {
-        name: '하루 한 절', importance: notifications.AndroidImportance.DEFAULT,
+        name: '오늘 말씀', importance: notifications.AndroidImportance.DEFAULT,
       });
     }
-    const id = await notifications.scheduleNotificationAsync({
-      content: { title: '업바이블 · 하루 한 절', body: '오늘의 한 절을 읽어 보세요. 1분이면 충분합니다.', sound: false },
-      trigger: {
-        type: notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: setting.hour, minute: setting.minute, channelId,
-      },
-    });
-    await AsyncStorage.setItem(notificationIdKey, id);
+    const now = new Date(), ids: string[] = [];
+    for (let day = 0; day < aheadDays; day += 1) {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, setting.hour, setting.minute);
+      if (date <= now || dateKeyOf(date) === readDay) continue;
+      ids.push(await notifications.scheduleNotificationAsync({
+        content: { title: '오늘 말씀', body: '3분이면 읽을 수 있습니다.', sound: false },
+        trigger: { type: notifications.SchedulableTriggerInputTypes.DATE, date, channelId },
+      }));
+      await AsyncStorage.setItem(notificationIdKey, JSON.stringify(ids));
+    }
     return 'scheduled';
   } catch { return 'failed'; }
+}
+
+// 앱을 열거나 오늘 처음 읽었을 때 부릅니다. 켜 둔 사람만 다시 예약하고, 권한은 묻지 않습니다.
+export async function refreshReminder(lastReadDay: string | null) {
+  readDay = lastReadDay;
+  try {
+    const saved = await AsyncStorage.getItem(settingKey);
+    const setting = normalizeReminder(saved ? JSON.parse(saved) : null);
+    if (setting.enabled) await applyReminder(setting, false);
+  } catch { /* 설정 화면에서 다시 켤 수 있습니다. */ }
 }
 
 export function useDailyReminder() {
@@ -125,7 +152,7 @@ export function useDailyReminder() {
     setSetting(next);
     await AsyncStorage.setItem(settingKey, JSON.stringify(next))
       .catch(() => setMessage('알림 설정을 저장하지 못했습니다.'));
-    setMessage(result === 'scheduled' ? `매일 ${reminderLabel(next)}에 알림이 울립니다.` : '');
+    setMessage(result === 'scheduled' ? `${reminderLabel(next)}에 울립니다. 읽은 날에는 울리지 않습니다.` : '');
   }, [busy]);
 
   const setEnabled = useCallback((enabled: boolean) => { void update({ ...setting, enabled }); }, [setting, update]);
