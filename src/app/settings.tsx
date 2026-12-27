@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText as Text } from '../components/AppText';
@@ -31,7 +31,6 @@ export default function Settings() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>설정</Text>
       <Text style={styles.heading}>읽기 배경</Text>
-      <Text style={styles.body}>홈·읽기·MY 화면의 배경을 선택하세요.</Text>
       <View style={styles.grid}>{backgrounds.map(item => <Pressable key={item.color} disabled={!ready}
         accessibilityRole="button" accessibilityLabel={`${item.name} 배경`}
         accessibilityState={{ selected: background === item.color }}
@@ -89,6 +88,14 @@ export default function Settings() {
           {widgetThemes.length % 3 === 2 && <View style={styles.swatchOption} />}
         </View>
       </>}
+      <View style={styles.footer}>
+        {([{ href: '/privacy', label: '개인정보' }, { href: '/support', label: '문의' }, { href: '/licenses', label: '출처와 라이선스' }] as const).map(item =>
+          <Link key={item.href} href={item.href} asChild>
+            <Pressable feel="firm" accessibilityRole="link" style={styles.footerLink}>
+              <Text style={styles.footerText}>{item.label}</Text>
+            </Pressable>
+          </Link>)}
+      </View>
     </ScrollView>
   </SafeAreaView>;
 }
@@ -115,4 +122,7 @@ const styles = StyleSheet.create({
   timeButtonText: { color: colors.navy, fontSize: 20, fontWeight: '600' },
   timeValue: { minWidth: 92, textAlign: 'center', color: colors.navy, fontSize: 15, fontWeight: '600' },
   notice: { color: colors.navy, fontSize: 13, lineHeight: 20 },
+  footer: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 24 },
+  footerLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  footerText: { color: colors.faint, fontSize: 12 },
 });

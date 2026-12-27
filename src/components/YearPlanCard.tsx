@@ -3,92 +3,86 @@ import { StyleSheet, View } from 'react-native';
 
 import { bible } from '../data/bible';
 import { reference } from '../domain/bible-model';
-import { dayState, goalOn, nextUnread, planEndDate, planMonths, planStatus } from '../domain/year-plan';
+import { dayState, nextUnread, planEndDate, planMonths, planStatus } from '../domain/year-plan';
 import type { YearPlan } from '../domain/year-plan';
 import { useReader } from '../state/ReaderState';
 import { colors, serif } from '../theme';
 import { AppText as Text } from './AppText';
 import { LineIcon } from './LineIcon';
-import { Appear, CountUp, ProgressArc } from './Motion';
+import { Appear, ProgressArc } from './Motion';
 import { Segmented } from './Segmented';
 import { Pressable } from './Touch';
 
 const total = bible.verses.length;
 const number = (value: number) => String(value).replace(/\B(?=(\d{3})+$)/g, ',');
-const dateLabel = (key: string) => {
-  const [year, month, day] = key.split('-').map(Number);
-  return `${year}년 ${month}월 ${day}일`;
-};
 
 // 1년 통독의 진도와 날짜별 달력입니다. 진도는 '읽기'에서 읽은 절만 셉니다.
 export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: string) => void }) {
   const { plan, position, startPlan, catchUpPlan, ready } = useReader();
   const [restarting, setRestarting] = useState(false);
+  const [open, setOpen] = useState(false);
   const current = bible.find(position) ?? bible.verses[0];
   const first = bible.verses[0];
   const start = (id: string) => { startPlan(id); setRestarting(false); onRead(id); };
   const startButtons = <View style={styles.buttons}>
     <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={!ready} onPress={() => start(first.id)} style={[styles.button, styles.primary]}>
-      <Text style={[styles.buttonText, styles.primaryText]}>창세기 1장 1절부터 시작</Text>
+      <Text style={[styles.buttonText, styles.primaryText]}>처음부터 시작하기</Text>
     </Pressable>
-    {current.id !== first.id && <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={!ready} onPress={() => start(current.id)} style={styles.button}>
-      <Text style={styles.buttonText}>읽던 곳({reference(current)})부터 시작</Text>
+    {current.id !== first.id && <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={!ready} accessibilityLabel={`읽던 곳부터 시작하기, ${reference(current)}`} onPress={() => start(current.id)} style={styles.button}>
+      <Text style={styles.buttonText}>읽던 곳부터 시작하기</Text>
     </Pressable>}
   </View>;
 
   if (!plan) return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.heading}>1년 통독</Text>
-    <Text style={styles.body}>오늘부터 365일 동안 하루 {goalPreview}절씩 읽으면 성경 {number(total)}절을 모두 읽습니다.</Text>
+    <Text style={styles.body}>하루 {goalPreview}절씩 읽으면 1년 만에 성경을 다 읽습니다.</Text>
     {startButtons}
   </View>;
 
   const status = planStatus(plan, today, total);
   const next = nextUnread(plan, total);
-  return <View style={styles.card}>
-    <View style={styles.headRow}>
-      <Text accessibilityRole="header" style={styles.heading}>1년 통독</Text>
-      <Text style={styles.small}>{dateLabel(planEndDate(plan))}까지</Text>
-    </View>
+  const restart = restarting ? <View style={styles.notice}>
+    <Text style={styles.body}>지금까지의 통독 진도와 기록을 지우고 오늘부터 새로 시작합니다. 지운 진도는 되돌릴 수 없습니다. 좋아요·저장·메모는 그대로 남습니다.</Text>
+    {startButtons}
+    <Pressable accessibilityRole="button" onPress={() => setRestarting(false)} style={styles.textButton}><Text style={styles.small}>취소</Text></Pressable>
+  </View> : <Pressable accessibilityRole="button" onPress={() => setRestarting(true)} style={styles.textButton}>
+    <Text style={styles.small}>통독 새로 시작하기</Text>
+  </Pressable>;
+  return <View>
     <View style={styles.status}>
       <ProgressArc percent={status.percent} label="1년 통독 진도"
-        title={status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : <><CountUp value={status.dayNumber} />일째</>} />
-      <View style={styles.statusText}>
-        <Text style={styles.body}>{number(total)}절 중 {number(status.read)}절 읽음</Text>
-        {status.phase === 'active' && <Text style={styles.body}>오늘 <Text style={styles.strong}>{status.todayRead}/{status.todayGoal}절</Text>
-          {status.todayRead >= status.todayGoal ? ' 다 읽었습니다' : ''}</Text>}
-      </View>
+        title={status.phase === 'done' ? '다 읽었습니다' : status.phase === 'ended' ? '1년이 지났습니다' : '1년 통독'} />
+      {status.phase === 'active' && <Text style={styles.body}>오늘 <Text style={styles.strong}>{status.todayRead}/{status.todayGoal}절</Text></Text>}
     </View>
 
-    {status.behind > 0 && <View style={styles.notice}>
-      <Text style={styles.body}>{number(status.behind)}절 밀렸습니다. 남은 분량을 남은 날에 고르게 다시 나눌 수 있습니다.</Text>
-      <Pressable feel="firm" haptic="success" accessibilityRole="button" onPress={catchUpPlan} style={styles.button}>
-        <Text style={styles.buttonText}>밀린 일정 다시 맞추기</Text>
-      </Pressable>
+    {next !== null && <Pressable feel="firm" haptic="light" accessibilityRole="button" accessibilityLabel={`이어서 읽기, ${reference(bible.verses[next])}`}
+      onPress={() => onRead(bible.verses[next].id)} style={[styles.button, styles.primary]}>
+      <Text style={[styles.buttonText, styles.primaryText]}>이어서 읽기</Text>
+    </Pressable>}
+    {status.behind > 0 && <Pressable haptic="success" accessibilityRole="button" onPress={catchUpPlan} style={styles.textButton}>
+      <Text style={styles.small}>밀린 {number(status.behind)}절 남은 날에 나누기</Text>
+    </Pressable>}
+    {status.phase !== 'active' && restart}
+
+    {/* 달력과 1년 기록은 눌렀을 때만 펼칩니다. */}
+    <Pressable feel="firm" haptic="select" accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={styles.row}>
+      <Text style={styles.rowLabel}>읽은 기록</Text>
+      <View style={open && styles.opened}><LineIcon name="chevron" size={12} color={colors.faint} /></View>
+    </Pressable>
+    {open && <View style={styles.record}>
+      <Record key={plan.startedAt} plan={plan} today={today} />
+      {status.phase === 'active' && restart}
     </View>}
-
-    {next !== null && <Pressable feel="firm" haptic="light" accessibilityRole="button" onPress={() => onRead(bible.verses[next].id)} style={[styles.button, styles.primary, styles.next]}>
-      <Text style={[styles.buttonText, styles.primaryText]}>{reference(bible.verses[next])}부터 이어 읽기</Text>
-    </Pressable>}
-
-    <Record key={plan.startedAt} plan={plan} today={today} />
-
-    {restarting ? <View style={styles.notice}>
-      <Text style={styles.body}>지금까지의 통독 진도와 달력을 지우고 오늘부터 새로 시작합니다. 지운 진도는 되돌릴 수 없습니다. 좋아요·저장·메모는 그대로 남습니다.</Text>
-      {startButtons}
-      <Pressable accessibilityRole="button" onPress={() => setRestarting(false)} style={styles.textButton}><Text style={styles.small}>취소</Text></Pressable>
-    </View> : <Pressable accessibilityRole="button" onPress={() => setRestarting(true)} style={styles.textButton}>
-      <Text style={styles.small}>통독 새로 시작하기</Text>
-    </Pressable>}
   </View>;
 }
 const goalPreview = Math.ceil(total / 365);
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-const views = [{ id: 'month', label: '월간', hint: '월간 달력 보기' }, { id: 'year', label: '연간', hint: '1년 기록 보기' }] as const;
+const views = [{ id: 'year', label: '연간', hint: '1년 기록 보기' }, { id: 'month', label: '월간', hint: '월간 달력 보기' }] as const;
 function Record(props: { plan: YearPlan; today: string }) {
-  const [view, setView] = useState<'month' | 'year'>('month');
-  return <View style={styles.record}>
+  const [view, setView] = useState<'month' | 'year'>('year');
+  return <View style={styles.views}>
     <Segmented value={view} onChange={setView} options={views} />
     {view === 'month' ? <Calendar {...props} /> : <YearDots {...props} />}
   </View>;
@@ -113,7 +107,6 @@ function YearDots({ plan, today }: { plan: YearPlan; today: string }) {
         </View>
       </Appear>;
     })}
-    <Text style={styles.caption}>점 하나가 하루, 진한 점은 분량을 채운 날, 옅은 점은 조금 읽은 날입니다.</Text>
   </View>;
 }
 
@@ -135,10 +128,7 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
     ...Array.from({ length }, (_, index) => `${month}-${pad(index + 1)}`)];
   while (cells.length % 7) cells.push(null);
   const weeks = Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
-  const describe = (key: string) => {
-    const goal = goalOn(plan, key, total);
-    return `${Number(key.slice(5, 7))}월 ${Number(key.slice(8))}일, ${number(plan.days[key] ?? 0)}절 읽음${goal ? ` (하루 분량 ${goal}절)` : ''}`;
-  };
+  const describe = (key: string) => `${Number(key.slice(5, 7))}월 ${Number(key.slice(8))}일, ${number(plan.days[key] ?? 0)}절 읽음`;
 
   return <View style={styles.calendar}>
     <View style={styles.headRow}>
@@ -162,16 +152,15 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
         <View style={[styles.mark, state === 'part' && styles.partDot, state === 'full' && styles.fullDot]} />
       </Pressable>;
     })}</View>)}
-    <Text accessibilityLiveRegion="polite" style={styles.caption}>{selected ? describe(selected) : '진한 점은 하루 분량을 채운 날, 옅은 점은 조금 읽은 날입니다.'}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.caption}>{selected ? describe(selected) : ''}</Text>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 24, paddingBottom: 16, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  card: { marginBottom: 24, gap: 8 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { color: colors.navy, fontFamily: serif, fontSize: 20, lineHeight: 28 },
-  status: { alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 8 },
-  statusText: { alignItems: 'center' },
+  status: { alignItems: 'center', gap: 8, paddingTop: 24, paddingBottom: 24 },
   body: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   strong: { color: colors.navy, fontWeight: '700' },
   small: { color: colors.muted, fontSize: 12 },
@@ -180,10 +169,13 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: colors.fillStrong },
   primary: { backgroundColor: colors.navy },
   buttonText: { color: colors.navy, fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  next: { marginTop: 8 },
   primaryText: { color: colors.paper },
   textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  record: { marginTop: 16, gap: 8 },
+  row: { minHeight: 54, marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  rowLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },
+  opened: { transform: [{ rotate: '180deg' }] },
+  record: { paddingBottom: 8 },
+  views: { gap: 8 },
   calendar: {},
   year: { paddingTop: 8 },
   months: { height: 22, flexDirection: 'row', alignItems: 'center' },

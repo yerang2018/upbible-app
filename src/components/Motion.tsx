@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -25,20 +25,15 @@ function useCountTo(value: number) {
   return shown;
 }
 
-export function CountUp({ value }: { value: number }) {
-  return <>{Math.round(useCountTo(value))}</>;
-}
-
-// 가는 반원 하나로 진도를 보여 줍니다. 꼭대기의 작은 십자가까지 한 붓으로 그린 예배당 지붕 모양입니다.
-const arcWidth = 240, arcLine = 4, arcTop = 34, radius = (arcWidth - arcLine) / 2, middle = arcWidth / 2;
-const arcBase = arcTop + radius, arcHeight = arcBase + arcLine / 2, half = Math.PI * radius;
+// 가는 반원 하나로 진도를 보여 줍니다.
+const arcWidth = 240, arcLine = 4, radius = (arcWidth - arcLine) / 2;
+const arcBase = arcLine / 2 + radius, arcHeight = arcBase + arcLine / 2, half = Math.PI * radius;
 const arc = `M ${arcLine / 2} ${arcBase} A ${radius} ${radius} 0 0 1 ${arcWidth - arcLine / 2} ${arcBase}`;
-export function ProgressArc({ percent, label, title }: { percent: number; label: string; title: ReactNode }) {
+export function ProgressArc({ percent, label, title }: { percent: number; label: string; title: string }) {
   const shown = useCountTo(percent);
   return <View style={styles.arc} accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: 100, now: Math.floor(percent), text: `${percent}%` }}>
     <Svg width={arcWidth} height={arcHeight} style={StyleSheet.absoluteFill}>
-      <Path d={`M ${middle} 2 V 24 M ${middle - 7} 9 H ${middle + 7}`} stroke={colors.navy} strokeWidth={1.5} strokeLinecap="round" />
       <Path d={arc} fill="none" stroke={colors.line} strokeWidth={arcLine} strokeLinecap="round" />
       {shown > 0 && <Path d={arc} fill="none" stroke={colors.navy} strokeWidth={arcLine} strokeLinecap="round"
         strokeDasharray={[half * Math.min(100, shown) / 100, half * 2]} />}
