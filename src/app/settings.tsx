@@ -7,7 +7,9 @@ import { LineIcon } from '../components/LineIcon';
 import { ListeningOptions } from '../components/ListeningOptions';
 import { BackBar } from '../components/ScreenFrame';
 import { backgrounds, useAppearance } from '../state/Appearance';
+import { useDailyReading } from '../state/DailyReading';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
+import { defaultGoal } from '../domain/daily-reading';
 import { widgetThemes } from '../domain/widget-themes';
 import { haptic } from '../services/haptics';
 import { widgetSupported } from '../services/widget';
@@ -18,6 +20,7 @@ import { colors } from '../theme';
 export default function Settings() {
   const { background, setBackground, ready, error } = useAppearance();
   const reminder = useDailyReminder();
+  const goal = useDailyReading().goal ?? defaultGoal;
   const premium = usePremium();
   const widget = useWidgetTheme();
   const listening = useListeningChoice();
@@ -47,8 +50,13 @@ export default function Settings() {
         <Text style={styles.settingLabel}>성경 읽으며 크기 조절하기</Text><LineIcon name="forward" size={12} color={colors.faint} />
       </Pressable>
 
+      <Text style={styles.heading}>읽기 목표</Text>
+      <Pressable feel="firm" accessibilityRole="button" onPress={() => router.push('/goal')} style={styles.readButton}>
+        <Text style={styles.settingLabel}>하루 {goal.minutes}분, {goal.days}일 연속</Text><LineIcon name="forward" size={12} color={colors.faint} />
+      </Pressable>
+
       <Text style={styles.heading}>오늘 말씀 알림</Text>
-      <Text style={styles.body}>정한 시각에 이 기기에서 한 절 읽기를 알려 드립니다. 앱을 열어 두지 않아도 울립니다.</Text>
+      <Text style={styles.body}>정한 시각에 오늘 말씀을 알려 드립니다. 오늘 목표를 채운 날에는 울리지 않습니다.</Text>
       <View style={styles.settingRow}>
         <Text style={styles.settingLabel}>알림 받기</Text>
         <Switch accessibilityLabel="오늘 말씀 알림 받기" value={reminder.setting.enabled}

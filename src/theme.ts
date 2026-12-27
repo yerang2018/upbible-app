@@ -9,6 +9,9 @@ export const colors = {
   fill: 'rgba(22, 24, 29, 0.05)', // 테두리 대신 쓰는 옅은 바탕
   fillStrong: 'rgba(22, 24, 29, 0.1)',
   dim: 'rgba(22, 24, 29, 0.32)', // 선택창 뒤를 어둡게 덮는 색
+  ink: '#343841', // 통통한 버튼의 윗면. 두께는 navy
+  stone: '#EFF0F1', // 덜 중요한 버튼과 아직 읽지 않은 칸의 윗면
+  stoneEdge: '#D6D8DB', // stone의 두께
 };
 
 export const serif = 'NanumMyeongjo';

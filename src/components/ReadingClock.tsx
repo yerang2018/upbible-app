@@ -1,0 +1,56 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Animated, AppState, Easing, Platform, StyleSheet, View } from 'react-native';
+
+import { haptic } from '../services/haptics';
+import { useDailyReading } from '../state/DailyReading';
+import { colors } from '../theme';
+
+const restAfter = 120_000; // 한 절에 이만큼 머물면 화면만 켜 둔 것으로 보고 다음 절로 넘길 때까지 멈춥니다.
+const saveEvery = 15_000;
+
+// '읽기'에서 말씀을 읽은 시간을 잽니다. 맨 위 가는 선이 다 차면 오늘 목표를 채운 것입니다.
+// 다른 화면으로 가거나 앱을 나가면 멈춥니다.
+export function ReadingClock({ verseId, today }: { verseId: string; today: string }) {
+  const { ready, goal, addTime, left } = useDailyReading();
+  const [focused, setFocused] = useState(false);
+  const [awake, setAwake] = useState(true);
+  const [rested, setRested] = useState<string | null>(null);
+  const [fill] = useState(() => new Animated.Value(0));
+  const seconds = (goal?.minutes ?? 0) * 60;
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => setAwake(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+  useEffect(() => {
+    if (!focused || !awake) return;
+    const timer = setTimeout(() => setRested(verseId), restAfter);
+    return () => { clearTimeout(timer); setRested(null); };
+  }, [verseId, focused, awake]);
+
+  const running = ready && focused && awake && seconds > 0 && rested !== verseId;
+  useEffect(() => {
+    if (!running) return;
+    const rest = left() * 1000;
+    let last = Date.now();
+    const count = () => {
+      const now = Date.now(), passed = Math.max(0, Math.min(now - last, saveEvery + 5000)) / 1000;
+      last = now;
+      if (addTime(passed)) haptic('success');
+    };
+    fill.setValue(1 - rest / 1000 / seconds);
+    Animated.timing(fill, { toValue: 1, duration: rest, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }).start();
+    const save = setInterval(count, saveEvery), full = setTimeout(count, rest + 50);
+    return () => { clearInterval(save); clearTimeout(full); fill.stopAnimation(); count(); };
+  }, [running, seconds, today, left, addTime, fill]);
+
+  return <View pointerEvents="none" accessibilityRole="progressbar" accessibilityLabel={`오늘 목표 ${goal?.minutes ?? 0}분 진행`} style={styles.track}>
+    <Animated.View style={[styles.fill, { transform: [{ scaleX: fill }] }]} />
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  track: { position: 'absolute', top: 0, left: 24, right: 24, height: 3, borderRadius: 1.5, overflow: 'hidden', backgroundColor: colors.line },
+  fill: { height: 3, backgroundColor: colors.navy, transformOrigin: 'left' },
+});

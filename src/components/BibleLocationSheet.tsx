@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { LineIcon } from './LineIcon';
+import { BigButton } from './Raised';
 import { BottomSheet } from './BottomSheet';
 import { Segmented } from './Segmented';
 import { books as bibleBooks } from '../data/bible';
@@ -94,10 +95,10 @@ export function BibleLocationSheet({ current, verses, searchable = false, onSele
         <Text style={[styles.cellText, item.verse === verse && styles.selectedText]}>{item.verse}</Text>
       </Pressable>)}
     </ScrollView>
-    {!searchingBooks && <Pressable accessibilityRole="button" accessibilityLabel={`${bookName} ${chapter}장 ${verse}절로 이동`}
-      disabled={!selected || (searchable && step === 'book')} feel="firm" haptic="light" onPress={() => selected && onSelect(selected.id)} style={[styles.go, searchable && step === 'book' && { opacity: 0.45 }]}>
-      <Text style={styles.goText}>{bookName} {chapter}:{verse}로 이동</Text>
-    </Pressable>}
+    {!searchingBooks && <View style={styles.go}>
+      <BigButton label={`${bookName} ${chapter}:${verse}로 이동`} accessibilityLabel={`${bookName} ${chapter}장 ${verse}절로 이동`}
+        disabled={!selected || (searchable && step === 'book')} onPress={() => selected && onSelect(selected.id)} />
+    </View>}
   </BottomSheet>;
 }
 
@@ -123,6 +124,5 @@ const styles = StyleSheet.create({
   selectedCell: { backgroundColor: colors.navy },
   cellText: { color: colors.navy, fontSize: 16 },
   selectedText: { color: colors.paper },
-  go: { minHeight: 52, backgroundColor: colors.navy, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', marginTop: 16, marginBottom: 8 },
-  goText: { textAlign: 'center', color: colors.paper, fontSize: 15, fontWeight: '600' },
+  go: { marginTop: 16, marginBottom: 8 },
 });

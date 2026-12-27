@@ -1,52 +1,80 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createBibleIndex } from './bible-model.ts';
-import { bookRange, isFinished, passesEnd, portionFrom, portionOn, readVerse, restoreDaily, secondsOf, streakOf } from './daily-reading.ts';
+import { addSeconds, daysToRead, emptyDaily, isDone, minuteChoices, onDate, readVerse, restoreDaily, setGoal, startAt, streakOf } from './daily-reading.ts';
 
-const { verses } = createBibleIndex(JSON.parse(readFileSync(new URL('../data/krv.json', import.meta.url), 'utf8')));
-const mark = verses.findIndex(verse => verse.bookName === '마가복음');
+const total = 1000, first = 100;
+const on = (state, date) => onDate(state, first, date);
+const begin = goal => ({ ...emptyDaily, goal: { minutes: 5, days: 7, ...goal } });
+const fill = (state, date) => addSeconds(on(state, date), 300);
 
-test('66권 모두 빠짐없이 3분 안팎으로 나뉩니다', () => {
-  for (let at = 0; at < verses.length;) {
-    const { from, to } = portionFrom(verses, at, '2027-01-01');
-    assert.equal(from, at);
-    assert.equal(verses[from].bookId, verses[to].bookId);
-    const seconds = verses.slice(from, to + 1).reduce((sum, verse) => sum + secondsOf(verse.text), 0);
-    assert.ok(seconds < 270, `${verses[from].id} ${seconds}초`);
-    if (to !== bookRange(verses, from)[1]) assert.ok(seconds >= 180);
-    at = to + 1;
-  }
+test('고를 수 있는 시간은 5분부터입니다', () => assert.equal(Math.min(...minuteChoices), 5));
+
+test('실제로 읽은 시간이 목표에 닿는 순간 한 칸이 채워집니다', () => {
+  let state = on(begin(), '2027-01-01');
+  assert.equal(state.at, first);
+  for (let index = first; index < first + 10; index += 1) state = readVerse(state, index, total);
+  state = addSeconds(state, 299);
+  assert.equal(isDone(state), false);
+  state = addSeconds(state, 1);
+  assert.equal(isDone(state), true);
+  assert.deepEqual(state.trail, [{ date: '2027-01-01', from: first, to: first + 9 }]);
+  // 더 읽으면 오늘 칸에 담기고, 칸이 또 늘지는 않습니다.
+  state = addSeconds(readVerse(state, first + 10, total), 400);
+  assert.deepEqual(state.trail, [{ date: '2027-01-01', from: first, to: first + 10 }]);
+  const next = on(state, '2027-01-02');
+  assert.equal(next.at, first + 11);
+  assert.equal(next.today.seconds, 0);
+  assert.equal(isDone(next), false);
 });
 
-test('마지막 절 다음으로 넘기면 끝나고, 다음 날은 이어서 시작합니다', () => {
-  let state = { portion: null, days: [] };
-  const portion = portionOn(state, verses, mark, '2027-01-01');
-  assert.equal(portion.from, mark);
-  assert.equal(passesEnd(portion, portion.to + 1), false);
-  for (let index = portion.from; index <= portion.to; index += 1) state = readVerse(state, state.portion ?? portion, index);
-  assert.ok(isFinished(state.portion));
-  assert.ok(passesEnd(state.portion, portion.to + 1));
-  assert.deepEqual(state.days, ['2027-01-01']);
-  assert.equal(portionOn(state, verses, mark, '2027-01-03').from, portion.to + 1);
+test('시간을 채우지 못한 날은 칸도 연속 일수도 늘지 않습니다', () => {
+  const state = addSeconds(on(begin(), '2027-01-01'), 200);
+  assert.equal(state.trail.length, 0);
+  assert.equal(streakOf(state, '2027-01-01'), 0);
 });
 
-test('다 못 읽은 날도 읽은 날이고, 읽은 다음 절부터 이어집니다', () => {
-  const first = portionOn({ portion: null, days: [] }, verses, mark, '2027-01-01');
-  const state = readVerse({ portion: null, days: [] }, first, mark);
-  assert.equal(streakOf(state.days, '2027-01-01'), 1);
-  assert.equal(portionOn(state, verses, mark, '2027-01-02').from, mark + 1);
+test('저장한 말씀을 열어 읽어도 이어 읽을 자리는 그대로이고, 성경 끝에서는 처음으로 돌아갑니다', () => {
+  const state = on(begin(), '2027-01-01');
+  assert.equal(readVerse(state, 5, total), state);
+  assert.equal(readVerse(state, 500, total), state);
+  assert.equal(readVerse(startAt(state, total - 1), total - 1, total).at, 0);
 });
 
-test('연속 일수는 오늘 읽기 전에는 어제까지 세고, 하루 빠지면 다시 셉니다', () => {
-  const days = ['2026-12-30', '2026-12-31', '2027-01-01'];
-  assert.equal(streakOf(days, '2027-01-01'), 3);
-  assert.equal(streakOf(days, '2027-01-02'), 3);
-  assert.equal(streakOf(days, '2027-01-03'), 0);
+test('하루 빠지면 기회를 한 번 써서 이어 주고, 두 번째는 다시 셉니다', () => {
+  let state = begin();
+  for (const day of ['01', '02', '03']) state = fill(state, `2027-01-${day}`);
+  assert.equal(streakOf(on(state, '2027-01-04'), '2027-01-04'), 3); // 아직 안 읽은 오늘은 빠진 날이 아닙니다.
+  assert.equal(on(state, '2027-01-04').chance, true);
+  assert.equal(streakOf(on(state, '2027-01-05'), '2027-01-05'), 3); // 4일을 이어 줌
+  assert.equal(streakOf(on(state, '2027-01-06'), '2027-01-06'), 0); // 이틀은 이어 주지 않음
+  state = fill(state, '2027-01-05');
+  assert.equal(streakOf(state, '2027-01-05'), 4);
+  assert.equal(state.chance, false);
+  assert.equal(streakOf(on(state, '2027-01-07'), '2027-01-07'), 0);
+  state = fill(state, '2027-01-07');
+  assert.equal(streakOf(state, '2027-01-07'), 1);
+  assert.equal(state.chance, true); // 새로 시작하면 기회도 새로 생깁니다.
 });
 
-test('성경 끝에서는 처음으로 돌아가고, 깨진 기록은 버립니다', () => {
-  assert.equal(portionFrom(verses, verses.length, '2027-01-01').from, 0);
-  assert.deepEqual(restoreDaily({ portion: { date: 'x' }, days: ['2027-01-01', 3] }, verses.length), { portion: null, days: ['2027-01-01'] });
-  assert.deepEqual(restoreDaily(null, verses.length), { portion: null, days: [] });
+test('목표 일수를 이루면 기회가 다시 생깁니다', () => {
+  let state = begin({ days: 3 });
+  for (const day of ['01', '03', '04']) state = fill(state, `2027-01-${day}`);
+  assert.equal(streakOf(state, '2027-01-04'), 3);
+  assert.equal(state.chance, true);
+});
+
+test('시간이나 책을 바꿔도 채운 칸은 그대로이고, 이미 채운 시간으로 줄이면 바로 채워집니다', () => {
+  const done = fill(begin(), '2027-01-01');
+  assert.deepEqual(startAt(setGoal(done, { minutes: 30, days: 30 }), 0).trail, done.trail);
+  const long = addSeconds(on(begin({ minutes: 30 }), '2027-01-01'), 400);
+  assert.equal(isDone(long), false);
+  assert.equal(isDone(setGoal(long, { minutes: 5, days: 7 })), true);
+});
+
+test('깨진 기록은 버리고, 책을 며칠에 읽을지 어림합니다', () => {
+  assert.deepEqual(restoreDaily({ goal: { minutes: 3, days: 7 }, at: -1, trail: [{ date: 'x' }], kept: [1] }, total), emptyDaily);
+  assert.deepEqual(restoreDaily(null, total), emptyDaily);
+  const state = fill(begin(), '2027-01-01');
+  assert.deepEqual(restoreDaily(JSON.parse(JSON.stringify(state)), total), state);
+  assert.equal(daysToRead([{ text: '가'.repeat(2800) }], 5), 2);
 });

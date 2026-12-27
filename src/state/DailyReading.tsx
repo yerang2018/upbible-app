@@ -3,8 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { PropsWithChildren } from 'react';
 
 import { bible } from '../data/bible';
-import { passesEnd, portionFrom, portionOn, readVerse, restoreDaily } from '../domain/daily-reading';
-import type { DailyReading, Portion } from '../domain/daily-reading';
+import { addSeconds, defaultGoal, emptyDaily, isDone, onDate, readVerse, restoreDaily, setGoal, startAt } from '../domain/daily-reading';
+import type { DailyReading, Goal, Today } from '../domain/daily-reading';
 import { dateKeyOf } from '../domain/reading-log';
 import { refreshReminder } from './DailyReminder';
 import { useReader } from './ReaderState';
@@ -14,13 +14,17 @@ const keyFor = (id: string | null) => id ? `@malsseum-feed/reader/v1/account/${i
 const firstVerse = bible.verses.findIndex(verse => verse.bookName === '마가복음');
 const now = () => dateKeyOf(new Date());
 
+const total = bible.verses.length;
+
 type Value = {
-  ready: boolean; days: string[];
-  portionFor: (date: string) => Portion;
+  ready: boolean; goal: Goal | null;
+  on: (date: string) => Today;
   record: (id: string) => void;
-  pass: (id: string) => boolean; // 오늘 분량의 끝을 넘긴 순간에만 true
-  more: () => number; // 3분 더. 시작할 절 번호를 돌려줍니다.
+  addTime: (seconds: number) => boolean; // 오늘 목표 시간을 막 채운 순간에만 true
+  left: () => number; // 오늘 목표까지 남은 초
+  cheer: () => boolean; // 시간을 채운 뒤 칭찬 화면을 아직 보여 주지 않았을 때 한 번만 true
   chooseBook: (index: number) => void;
+  chooseGoal: (goal: Goal) => void;
 };
 const Context = createContext<Value | null>(null);
 
@@ -35,13 +39,13 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
     if (!readerReady) return;
     let active = true;
     latest.current = null;
-    queue.current.then(() => AsyncStorage.getItem(key)).then(value => {
+    queue.current.then(() => AsyncStorage.getItem(key)).catch(() => null).then(value => {
       let parsed: unknown = null;
       try { parsed = value ? JSON.parse(value) : null; } catch { parsed = null; }
       if (!active) return;
-      latest.current = { key, state: restoreDaily(parsed, bible.verses.length) };
+      latest.current = { key, state: restoreDaily(parsed, total) };
       setLoaded(latest.current);
-    }).catch(() => {});
+    });
     return () => { active = false; };
   }, [key, readerReady]);
 
@@ -56,36 +60,36 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
 
   const ready = readerReady && loaded?.key === key;
   const state = ready ? loaded.state : null;
-  // 읽은 날에는 오늘 알림을 지웁니다.
-  const lastDay = state?.days.at(-1) ?? null;
-  useEffect(() => { if (ready) void refreshReminder(lastDay); }, [ready, lastDay]);
+  // 목표를 채운 날에는 오늘 알림을 지웁니다.
+  const lastDay = state?.trail.at(-1)?.date ?? null;
+  const minutes = state?.goal?.minutes;
+  useEffect(() => { if (ready) void refreshReminder(lastDay, minutes); }, [ready, lastDay, minutes]);
 
   // 읽기 화면의 넘김과 듣기가 끊기지 않도록, 기록이 바뀌어도 같은 함수를 씁니다.
-  const actions = useMemo<Pick<Value, 'record' | 'pass' | 'more' | 'chooseBook'>>(() => {
-    const current = () => latest.current?.state ?? null;
-    const open = (from: DailyReading) => portionOn(from, bible.verses, firstVerse, now());
+  const actions = useMemo<Omit<Value, 'ready' | 'goal' | 'on'>>(() => {
+    const open = () => latest.current && onDate(latest.current.state, firstVerse, now());
     return {
-      record: id => { const from = current(); if (from && bible.find(id)) save(readVerse(from, open(from), bible.positionOf(id))); },
-      pass: id => {
-        const from = current();
-        if (!from) return false;
-        const portion = open(from);
-        if (!passesEnd(portion, bible.positionOf(id))) return false;
-        save({ ...from, portion: { ...portion, reached: portion.to, done: true } });
+      record: id => { const from = open(); if (from && bible.find(id)) save(readVerse(from, bible.positionOf(id), total)); },
+      addTime: seconds => {
+        const from = open();
+        if (!from || isDone(from)) return false;
+        const next = addSeconds(from, seconds);
+        save(next);
+        return isDone(next);
+      },
+      left: () => { const from = open(); return from ? Math.max(0, (from.goal ?? defaultGoal).minutes * 60 - from.today.seconds) : 0; },
+      cheer: () => {
+        const from = open();
+        if (!from || !isDone(from) || from.today.cheered) return false;
+        save({ ...from, today: { ...from.today, cheered: true } });
         return true;
       },
-      more: () => {
-        const from = current();
-        if (!from) return firstVerse;
-        const portion = portionFrom(bible.verses, open(from).reached + 1, now());
-        save({ ...from, portion });
-        return portion.from;
-      },
-      chooseBook: index => { const from = current(); if (from) save({ ...from, portion: portionFrom(bible.verses, index, now()) }); },
+      chooseBook: index => { const from = open(); if (from) save(startAt(from, index)); },
+      chooseGoal: goal => { const from = open(); if (from) save(setGoal(from, goal)); },
     };
   }, [save]);
-  const value = useMemo<Value>(() => ({ ...actions, ready: Boolean(state), days: state?.days ?? [],
-    portionFor: date => portionOn(state ?? { portion: null, days: [] }, bible.verses, firstVerse, date),
+  const value = useMemo<Value>(() => ({ ...actions, ready: Boolean(state), goal: state?.goal ?? null,
+    on: date => onDate(state ?? emptyDaily, firstVerse, date),
   }), [state, actions]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

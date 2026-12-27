@@ -10,6 +10,7 @@ import { colors, serif } from '../theme';
 import { AppText as Text } from './AppText';
 import { LineIcon } from './LineIcon';
 import { Appear, ProgressArc } from './Motion';
+import { BigButton } from './Raised';
 import { Segmented } from './Segmented';
 import { Pressable } from './Touch';
 
@@ -25,12 +26,8 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
   const first = bible.verses[0];
   const start = (id: string) => { startPlan(id); setRestarting(false); onRead(id); };
   const startButtons = <View style={styles.buttons}>
-    <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={!ready} onPress={() => start(first.id)} style={[styles.button, styles.primary]}>
-      <Text style={[styles.buttonText, styles.primaryText]}>처음부터 시작하기</Text>
-    </Pressable>
-    {current.id !== first.id && <Pressable feel="firm" haptic="light" accessibilityRole="button" disabled={!ready} accessibilityLabel={`읽던 곳부터 시작하기, ${reference(current)}`} onPress={() => start(current.id)} style={styles.button}>
-      <Text style={styles.buttonText}>읽던 곳부터 시작하기</Text>
-    </Pressable>}
+    <BigButton label="처음부터 시작하기" disabled={!ready} onPress={() => start(first.id)} />
+    {current.id !== first.id && <BigButton quiet label="읽던 곳부터 시작하기" disabled={!ready} accessibilityLabel={`읽던 곳부터 시작하기, ${reference(current)}`} onPress={() => start(current.id)} />}
   </View>;
 
   if (!plan) return <View style={styles.card}>
@@ -54,10 +51,8 @@ export function YearPlanCard({ today, onRead }: { today: string; onRead: (id: st
       {status.phase === 'active' && <Text style={styles.body}>오늘 <Text style={styles.strong}>{status.todayRead}/{status.todayGoal}절</Text></Text>}
     </View>
 
-    {next !== null && <Pressable feel="firm" haptic="light" accessibilityRole="button" accessibilityLabel={`이어서 읽기, ${reference(bible.verses[next])}`}
-      onPress={() => onRead(bible.verses[next].id)} style={[styles.button, styles.primary]}>
-      <Text style={[styles.buttonText, styles.primaryText]}>이어서 읽기</Text>
-    </Pressable>}
+    {next !== null && <BigButton label="이어서 읽기" accessibilityLabel={`이어서 읽기, ${reference(bible.verses[next])}`}
+      onPress={() => onRead(bible.verses[next].id)} />}
     {status.behind > 0 && <Pressable haptic="success" accessibilityRole="button" onPress={catchUpPlan} style={styles.textButton}>
       <Text style={styles.small}>밀린 {number(status.behind)}절 남은 날에 나누기</Text>
     </Pressable>}
@@ -164,10 +159,6 @@ const styles = StyleSheet.create({
   small: { color: colors.muted, fontSize: 12 },
   notice: { gap: 8, marginTop: 8, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   buttons: { gap: 8 },
-  button: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: colors.fillStrong },
-  primary: { backgroundColor: colors.navy },
-  buttonText: { color: colors.navy, fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  primaryText: { color: colors.paper },
   textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   row: { minHeight: 54, marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   rowLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },

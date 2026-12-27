@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AppText as Text } from '../components/AppText';
-import { frame, MainButton, ScreenFrame } from '../components/ScreenFrame';
+import { BigButton } from '../components/Raised';
+import { frame, ScreenFrame } from '../components/ScreenFrame';
 import { canUseEmergency, openMinutes, versesLeft, versesToOpen } from '../domain/app-lock';
 import { AppPicker } from '../services/app-lock';
 import { useAppLock } from '../state/AppLock';
@@ -29,15 +30,15 @@ export default function Lock() {
     </View>
     {/* 잠긴 동안 목록에서 앱을 빼면 잠금이 무의미해지므로, 바꾸려면 먼저 잠금을 끕니다. */}
     {!enabled && <>
-      {!premium.active ? <MainButton label="플러스로 시작하기" onPress={() => router.push('/plus')} /> : <>
-        <MainButton quiet={lock.appCount > 0} label={lock.appCount ? '잠글 앱 바꾸기' : '잠글 앱 고르기'} onPress={() => { void pick(); }} />
-        {lock.appCount > 0 && <MainButton label="잠금 켜기" onPress={lock.turnOn} />}
+      {!premium.active ? <BigButton label="플러스로 시작하기" onPress={() => router.push('/plus')} /> : <>
+        <BigButton quiet={lock.appCount > 0} label={lock.appCount ? '잠글 앱 바꾸기' : '잠글 앱 고르기'} onPress={() => { void pick(); }} />
+        {lock.appCount > 0 && <BigButton label="잠금 켜기" onPress={lock.turnOn} />}
       </>}
     </>}
     {enabled && <>
-      {!lock.open && <MainButton label="말씀 읽으러 가기" onPress={() => router.navigate('/read')} />}
-      {!lock.open && canUseEmergency(lock.state, today) && <MainButton quiet label={`급할 때 바로 열기 (하루 한 번)`} onPress={lock.emergency} />}
-      <MainButton quiet label="잠금 끄기" onPress={lock.turnOff} />
+      {!lock.open && <BigButton label="말씀 읽으러 가기" onPress={() => router.navigate('/read')} />}
+      {!lock.open && canUseEmergency(lock.state, today) && <BigButton quiet label={`급할 때 바로 열기 (하루 한 번)`} onPress={lock.emergency} />}
+      <BigButton quiet label="잠금 끄기" onPress={lock.turnOff} />
     </>}
     {lock.message ? <Text role="alert" style={frame.notice}>{lock.message}</Text> : null}
     <Text style={frame.small}>어떤 앱을 골랐는지, 얼마나 썼는지는 업바이블이 볼 수 없습니다. 고른 앱은 이 아이폰 안에만 저장됩니다. 업바이블을 지우면 잠금도 풀립니다.</Text>

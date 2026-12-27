@@ -10,7 +10,6 @@ import { LineIcon } from '../components/LineIcon';
 import { Segmented } from '../components/Segmented';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { Appear } from '../components/Motion';
-import { DailyCard } from '../components/DailyCard';
 import { YearPlanCard } from '../components/YearPlanCard';
 import { features } from '../config/features';
 import { bible } from '../data/bible';
@@ -85,8 +84,7 @@ export default function MyScreen() {
   const tabSpace = useTabSpace() ?? 0;
 
   const listHeader = <View>
-    <Appear order={0}><DailyCard today={today} onRead={openId} /></Appear>
-    <Appear order={1}><View style={styles.group}>
+    <Appear order={0}><View style={styles.group}>
       {/* 1년 통독은 원하는 사람만 펼쳐서 씁니다. */}
       <Pressable feel="firm" haptic="select" accessibilityRole="button" accessibilityState={{ expanded: yearOpen }} onPress={() => setYearOpen(!yearOpen)} style={styles.extra}>
         <Text style={styles.extraLabel}>1년 통독</Text>

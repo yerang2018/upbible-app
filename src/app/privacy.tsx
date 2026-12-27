@@ -12,7 +12,7 @@ export default function Privacy() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>개인정보 안내</Text>
       <Text style={styles.heading}>기기에 저장하는 정보</Text>
-      <Text style={styles.paragraph}>읽던 위치, 글자 크기, 좋아요와 저장한 구절, 구절별 메모, 1년 통독 진도와 날짜별 읽은 절 수를 이 기기에 저장합니다. 메모는 다른 사용자에게 공개되지 않습니다.</Text>
+      <Text style={styles.paragraph}>읽던 위치, 글자 크기, 좋아요와 저장한 구절, 구절별 메모, 1년 통독 진도와 날짜별 읽은 절 수, 읽기 목표와 길 지도의 기록을 이 기기에 저장합니다. 메모는 다른 사용자에게 공개되지 않습니다.</Text>
       <Text style={styles.heading}>로그인과 계정 기록</Text>
       <Text style={styles.paragraph}>네이버·카카오 로그인에서 동의한 이용자 식별자를 Supabase 인증 서비스로 전달하여 업바이블 계정을 구분합니다. iPhone의 Apple 로그인을 사용하는 경우 Apple 이용자 식별자와 동의한 이메일(이메일 가리기 주소 포함)을 인증 서비스에 전달합니다. 서비스 자체 비밀번호는 받지 않습니다. 웹의 로그인 상태는 현재 브라우저 탭에 보관하며 탭을 닫으면 다시 로그인해야 할 수 있습니다.</Text>
       <Text style={styles.paragraph}>내 계정에서 기록 동기화를 누르면 읽던 위치, 좋아요, 저장한 구절, 개인 메모, 글자 크기, 1년 통독 진도(읽은 절과 날짜별 절 수)를 Supabase의 계정별 저장소에 전송합니다. 로그인만으로 기존 비로그인 기록을 올리지는 않습니다. 메모는 다른 사용자에게 공개되지 않습니다. 계정별로 기록을 분리하며 서버에 보관된 기록은 다른 기기에서 같은 계정으로 불러올 수 있습니다.</Text>

@@ -1,0 +1,63 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppText as Text } from '../components/AppText';
+import { Appear } from '../components/Motion';
+import { BigButton } from '../components/Raised';
+import { Ruler } from '../components/Ruler';
+import { BackBar } from '../components/ScreenFrame';
+import { bible } from '../data/bible';
+import { dayChoices, daysToRead, defaultGoal, minuteChoices } from '../domain/daily-reading';
+import { useAppearance } from '../state/Appearance';
+import { useDailyReading } from '../state/DailyReading';
+import { colors, serif } from '../theme';
+
+const mark = bible.verses.findIndex(verse => verse.bookName === '마가복음');
+const markText = bible.verses.slice(mark, bible.verses.findIndex(verse => verse.bookName === '누가복음'));
+
+// 처음 가입하면 하루에 읽을 시간과 연속 일수 목표를 스스로 정합니다. 나중에는 설정과 길에서 다시 엽니다.
+export default function GoalScreen() {
+  const { background } = useAppearance();
+  const { goal, chooseGoal } = useDailyReading();
+  const [first] = useState(goal === null);
+  const [page, setPage] = useState<'minutes' | 'days'>('minutes');
+  const [minutes, setMinutes] = useState(goal?.minutes ?? defaultGoal.minutes);
+  const [days, setDays] = useState(goal?.days ?? defaultGoal.days);
+  const leave = () => router.canGoBack() ? router.back() : router.replace('/path');
+  const save = () => { chooseGoal({ minutes, days }); if (first) router.replace('/path'); else leave(); };
+  const inMinutes = page === 'minutes';
+  return <SafeAreaView style={[styles.screen, { backgroundColor: background }]}>
+    <View style={styles.bar}>{(!first || !inMinutes) && <BackBar onPress={() => inMinutes ? leave() : setPage('minutes')} />}</View>
+    <Appear key={page} order={0}>
+      <Text accessibilityRole="header" style={styles.title}>{inMinutes ? '하루에 몇 분\n읽을까요?' : '며칠 연속에\n도전할까요?'}</Text>
+    </Appear>
+    <View style={styles.middle}>
+      <View style={styles.value}>
+        <Text style={styles.number}>{inMinutes ? minutes : days}</Text>
+        <Text style={styles.unit}>{inMinutes ? '분' : '일'}</Text>
+      </View>
+      {inMinutes
+        ? <Ruler key="minutes" label="하루에 읽을 시간, 분" values={minuteChoices} value={minutes} onChange={setMinutes} gap={16} labelOf={item => item % 5 === 0 ? String(item) : null} />
+        : <Ruler key="days" label="연속 일수 목표, 일" values={dayChoices} value={days} onChange={setDays} gap={64} labelOf={String} />}
+      <Text style={styles.hint}>{inMinutes ? `마가복음을 ${daysToRead(markText, minutes)}일쯤이면 다 읽습니다.` : '하루를 빠뜨려도 한 번은 이어 드립니다.'}</Text>
+    </View>
+    <View style={styles.bottom}>
+      {inMinutes ? <BigButton label="다음" onPress={() => setPage('days')} />
+        : <BigButton label={first ? '시작하기' : '저장하기'} onPress={save} />}
+    </View>
+  </SafeAreaView>;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  bar: { height: 60 },
+  title: { color: colors.navy, fontFamily: serif, fontSize: 30, lineHeight: 42, paddingHorizontal: 24 },
+  middle: { flex: 1, justifyContent: 'center', gap: 24 },
+  value: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8 },
+  number: { color: colors.navy, fontFamily: serif, fontSize: 104, lineHeight: 120 },
+  unit: { color: colors.navy, fontSize: 22, fontWeight: '700' },
+  hint: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 24 },
+  bottom: { paddingHorizontal: 24, paddingBottom: 24 },
+});

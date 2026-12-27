@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
 import { AppText as Text } from '../components/AppText';
-import { frame, MainButton, ScreenFrame } from '../components/ScreenFrame';
+import { BigButton } from '../components/Raised';
+import { frame, ScreenFrame } from '../components/ScreenFrame';
 import { Pressable } from '../components/Touch';
 import { features } from '../config/features';
 import { openMinutes, versesToOpen } from '../domain/app-lock';
@@ -33,7 +34,7 @@ export default function Plus() {
 
     {premium.active ? <>
       <Text style={frame.notice}>플러스를 이용하고 있습니다. 고맙습니다.</Text>
-      <MainButton quiet label="구독 관리하기" onPress={() => { manageSubscription().catch(() => {}); }} />
+      <BigButton quiet label="구독 관리하기" onPress={() => { manageSubscription().catch(() => {}); }} />
     </> : premium.loading ? <ActivityIndicator color={colors.navy} accessibilityLabel="상품 불러오는 중" />
       : !plan ? <Text style={frame.notice}>지금은 구독 상품을 불러올 수 없습니다. 인터넷 연결을 확인하고 다시 열어 주세요.</Text> : <>
         {premium.plans.map(item => <Pressable key={item.id} accessibilityRole="radio" accessibilityState={{ checked: item.id === plan.id }}
@@ -41,12 +42,12 @@ export default function Plus() {
           <Text style={styles.planName}>{planNames[item.id].name}</Text>
           <Text style={styles.price}>{item.price} / {planNames[item.id].unit}</Text>
         </Pressable>)}
-        <MainButton disabled={premium.busy} label={premium.busy ? '확인 중…' : plan.trial ? '7일 무료로 시작하기' : '구독 시작하기'} onPress={() => premium.buy(plan.id)} />
+        <BigButton disabled={premium.busy} label={premium.busy ? '확인 중…' : plan.trial ? '7일 무료로 시작하기' : '구독 시작하기'} onPress={() => premium.buy(plan.id)} />
         <Text style={frame.small}>{plan.trial ? `처음 구독하는 분은 7일 동안 무료이고, 그 뒤 ${planNames[plan.id].unit} ${plan.price}이 결제됩니다. ` : `${planNames[plan.id].unit} ${plan.price}이 결제됩니다. `}
           끝나기 24시간 전까지 해지하지 않으면 자동으로 이어집니다. 해지는 아이폰 설정의 Apple 계정에서 언제든 할 수 있습니다.</Text>
       </>}
     {premium.message ? <Text role="alert" style={frame.notice}>{premium.message}</Text> : null}
-    {!premium.active && <MainButton quiet disabled={premium.busy} label="구매 복원" onPress={premium.restore} />}
+    {!premium.active && <BigButton quiet disabled={premium.busy} label="구매 복원" onPress={premium.restore} />}
     <View style={styles.links}>
       <Pressable accessibilityRole="link" style={styles.link} onPress={() => { void Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'); }}><Text style={frame.small}>이용 약관</Text></Pressable>
       <Pressable accessibilityRole="link" style={styles.link} onPress={() => { void Linking.openURL('https://yerang2018.github.io/upbible-site/privacy/'); }}><Text style={frame.small}>개인정보 처리방침</Text></Pressable>

@@ -1,69 +1,95 @@
 import { dateKeyOf, isDateKey } from './reading-log.ts';
 
-// 하루 3분씩 책 한 권을 읽는 기록입니다(2026-12-27 예랑님 요청). 화면·저장과 떨어진 계산만 둡니다.
-export type Portion = { date: string; from: number; to: number; reached: number; done: boolean };
-export type DailyReading = { portion: Portion | null; days: string[] }; // days: '읽기'에서 한 절이라도 읽은 날
-type Text = { bookId: string; text: string };
+// 하루에 읽을 시간과 이어 갈 날 수를 스스로 정하고, 그 시간을 채운 날마다 길에 한 칸이 채워지는 기록입니다(2026-12-28 예랑님 요청).
+// 화면·저장과 떨어진 계산만 둡니다.
+export type Goal = { minutes: number; days: number };
+export type Step = { date: string; from: number; to: number }; // 채운 칸. 그날 읽은 첫 절과 마지막 절
+export type DailyReading = {
+  goal: Goal | null; // 아직 정하지 않았으면 null. 처음 가입하면 이것부터 정합니다.
+  at: number | null; // 다음에 읽을 절. null이면 마가복음 처음
+  today: { date: string; from: number; seconds: number; cheered: boolean } | null;
+  trail: Step[];
+  kept: string[]; // 채우지 못했지만 기회를 써서 이어 준 날
+  chance: boolean; // 하루 빠져도 이어 주는 기회가 남았는지
+};
+export type Today = DailyReading & { at: number; today: NonNullable<DailyReading['today']> };
 
-export const dailyMinutes = 3;
-// 듣기 녹음 66권의 길이를 글자 수로 나눈 값입니다. 절 사이에 쉬는 시간도 들어 있습니다.
+export const minuteChoices = Array.from({ length: 56 }, (_, index) => index + 5); // 5분부터 60분까지
+export const dayChoices = [3, 5, 7, 10, 14, 21, 30, 40, 50, 60, 80, 100, 150, 200, 300, 365];
+export const defaultGoal: Goal = { minutes: 5, days: 7 };
+export const emptyDaily: DailyReading = { goal: null, at: null, today: null, trail: [], kept: [], chance: true };
+
+// 듣기 녹음 66권의 길이를 글자 수로 나눈 값입니다. 책 한 권을 며칠에 읽을지 어림할 때만 씁니다.
 const secondsPerLetter = 0.2146;
-const shortTail = 60; // 책 끝이 1분도 안 남으면 그날 함께 읽습니다.
-export const secondsOf = (text: string) => text.replace(/\s/g, '').length * secondsPerLetter;
-
-export function bookRange(verses: readonly Text[], index: number): [number, number] {
-  const { bookId } = verses[index];
-  let start = index, end = index;
-  while (verses[start - 1]?.bookId === bookId) start -= 1;
-  while (verses[end + 1]?.bookId === bookId) end += 1;
-  return [start, end];
+export function daysToRead(verses: readonly { text: string }[], minutes: number) {
+  const letters = verses.reduce((sum, verse) => sum + verse.text.replace(/\s/g, '').length, 0);
+  return Math.max(1, Math.round(letters * secondsPerLetter / (minutes * 60)));
 }
 
-export function portionFrom(verses: readonly Text[], index: number, date: string): Portion {
-  const from = index < verses.length ? index : 0;
-  const end = bookRange(verses, from)[1];
-  let to = from, seconds = secondsOf(verses[from].text);
-  while (to < end && seconds < dailyMinutes * 60) seconds += secondsOf(verses[++to].text);
-  let tail = 0;
-  for (let next = to + 1; next <= end && tail < shortTail; next += 1) tail += secondsOf(verses[next].text);
-  if (tail < shortTail) to = end;
-  return { date, from, to, reached: from - 1, done: false };
-}
-
-// 날이 바뀌면 어제 멈춘 다음 절부터 새 3분을 정합니다. 밀린 분량은 쌓이지 않습니다.
-export function portionOn(state: DailyReading, verses: readonly Text[], first: number, date: string): Portion {
-  const { portion } = state;
-  if (portion?.date === date) return portion;
-  return portionFrom(verses, portion ? portion.reached + 1 : first, date);
-}
-export const isFinished = (portion: Portion) => portion.done || portion.reached >= portion.to;
-
-export function readVerse(state: DailyReading, portion: Portion, index: number): DailyReading {
-  const inside = index >= portion.from && index <= portion.to;
-  const next = inside && index > portion.reached ? { ...portion, reached: index } : portion;
-  const days = state.days.includes(portion.date) ? state.days : [...state.days, portion.date];
-  return next === state.portion && days === state.days ? state : { portion: next, days };
-}
-
-// 마지막 절을 읽고 다음으로 넘긴 순간이 오늘의 끝입니다. 마지막 절을 읽는 도중에 끊지 않기 위해서입니다.
-export function passesEnd(portion: Portion, index: number) {
-  return !portion.done && portion.reached >= portion.from && index === portion.to + 1;
-}
-
-export function streakOf(days: readonly string[], date: string) {
-  const read = new Set(days);
+const dayBefore = (date: string, back: number) => {
   const [year, month, day] = date.split('-').map(Number);
-  const key = (back: number) => dateKeyOf(new Date(year, month - 1, day - back));
-  let back = read.has(date) ? 0 : 1, count = 0;
-  while (read.has(key(back))) { count += 1; back += 1; }
-  return count;
+  return dateKeyOf(new Date(year, month - 1, day - back));
+};
+const goalOf = (state: DailyReading) => state.goal ?? defaultGoal;
+export const isDone = ({ trail, today }: Today) => trail[trail.length - 1]?.date === today.date;
+
+// 날이 바뀌면 시간을 0부터 다시 재고, 말씀은 어제 멈춘 다음 절부터 이어집니다. 밀린 시간은 쌓이지 않습니다.
+// 딱 하루만 빠졌고 기회가 남아 있으면 그 하루를 이어 줍니다.
+export function onDate(state: DailyReading, first: number, date: string): Today {
+  if (state.today?.date === date && state.at !== null) return state as Today;
+  const at = state.at ?? first;
+  const next: Today = { ...state, at, today: { date, from: at, seconds: 0, cheered: false } };
+  const missed = dayBefore(date, 1), before = dayBefore(date, 2);
+  const has = (day: string) => state.kept.includes(day) || state.trail.some(step => step.date === day);
+  return state.chance && !has(date) && !has(missed) && has(before) ? { ...next, kept: [...state.kept, missed], chance: false } : next;
 }
+
+// 목표 시간을 이어서 채운 날 수입니다. 기회로 이어 준 날은 끊지 않고, 세지도 않습니다.
+export function streakOf({ trail, kept }: Pick<DailyReading, 'trail' | 'kept'>, date: string) {
+  const read = new Set(trail.map(step => step.date)), rest = new Set(kept);
+  let count = 0;
+  for (let back = read.has(date) ? 0 : 1; ; back += 1) {
+    const day = dayBefore(date, back);
+    if (read.has(day)) count += 1;
+    else if (!rest.has(day)) return count;
+  }
+}
+
+function fillWhenFull(state: Today): Today {
+  const { today, at } = state, goal = goalOf(state);
+  if (isDone(state) || today.seconds < goal.minutes * 60) return state;
+  const streak = streakOf(state, today.date) + 1;
+  // 처음부터 다시 세거나 목표 일수를 이루면 기회가 다시 생깁니다.
+  return { ...state, trail: [...state.trail, { date: today.date, from: today.from, to: Math.max(today.from, at - 1) }],
+    chance: state.chance || streak === 1 || streak === goal.days };
+}
+export const addSeconds = (state: Today, seconds: number) =>
+  fillWhenFull({ ...state, today: { ...state.today, seconds: state.today.seconds + seconds } });
+// 시간을 바꾸면 오늘 목표도 바로 바뀝니다. 이미 채운 칸은 그대로 둡니다.
+export const setGoal = (state: Today, goal: Goal) => fillWhenFull({ ...state, goal });
+
+// 이어 읽던 자리의 다음 절을 읽으면 자리가 옮겨 갑니다. 저장한 말씀을 열어 보는 등 다른 곳을 읽으면 그대로 둡니다.
+const reach = 30;
+export function readVerse(state: Today, index: number, total: number): Today {
+  if (index < state.at || index >= state.at + reach) return state;
+  const at = (index + 1) % total;
+  const trail = isDone(state) ? [...state.trail.slice(0, -1), { ...state.trail[state.trail.length - 1], to: index }] : state.trail;
+  return { ...state, at, trail };
+}
+export const startAt = (state: Today, index: number): Today =>
+  ({ ...state, at: index, today: isDone(state) ? state.today : { ...state.today, from: index } });
 
 export function restoreDaily(value: unknown, total: number): DailyReading {
   const saved = (value && typeof value === 'object' ? value : {}) as Partial<DailyReading>;
-  const days = Array.isArray(saved.days) ? [...new Set(saved.days.filter(isDateKey))] : [];
-  const p = saved.portion;
-  const valid = p && isDateKey(p.date) && [p.from, p.to, p.reached].every(Number.isSafeInteger)
-    && p.from >= 0 && p.from <= p.to && p.to < total && p.reached >= p.from - 1 && p.reached <= p.to;
-  return { days, portion: valid ? { date: p.date, from: p.from, to: p.to, reached: p.reached, done: p.done === true } : null };
+  const isPlace = (index: unknown): index is number => Number.isSafeInteger(index) && (index as number) >= 0 && (index as number) < total;
+  const { goal, today } = saved;
+  return {
+    goal: goal && minuteChoices.includes(goal.minutes) && dayChoices.includes(goal.days) ? { minutes: goal.minutes, days: goal.days } : null,
+    at: isPlace(saved.at) ? saved.at : null,
+    today: today && isDateKey(today.date) && isPlace(today.from) && Number.isFinite(today.seconds) && today.seconds >= 0
+      ? { date: today.date, from: today.from, seconds: today.seconds, cheered: today.cheered === true } : null,
+    trail: Array.isArray(saved.trail) ? saved.trail.filter(step => step && isDateKey(step.date) && isPlace(step.from) && isPlace(step.to))
+      .map(({ date, from, to }) => ({ date, from, to })) : [],
+    kept: Array.isArray(saved.kept) ? saved.kept.filter(isDateKey) : [], chance: saved.chance !== false,
+  };
 }

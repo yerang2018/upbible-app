@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Share, StyleSheet, View } from 'react-native';
 
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
-import { frame, MainButton, ScreenFrame } from '../components/ScreenFrame';
+import { BigButton } from '../components/Raised';
+import { frame, ScreenFrame } from '../components/ScreenFrame';
 import { Pressable } from '../components/Touch';
 import { features } from '../config/features';
 import { accountClient } from '../services/account';
@@ -71,7 +72,7 @@ export default function Groups() {
           onPress={() => setLeaving({ group: group.id, member })}><Text style={frame.small}>내보내기</Text></Pressable>}
       </View>)}
       <Text style={frame.small}>초대 코드 {group.code}</Text>
-      <MainButton quiet label="초대 코드 보내기" onPress={() => { Share.share({ message: `업바이블에서 성경을 함께 읽어요.\n${group.name}\n초대 코드: ${group.code}\nhttps://apps.apple.com/kr/app/id6837369014` }).catch(() => {}); }} />
+      <BigButton quiet label="초대 코드 보내기" onPress={() => { Share.share({ message: `업바이블에서 성경을 함께 읽어요.\n${group.name}\n초대 코드: ${group.code}\nhttps://apps.apple.com/kr/app/id6837369014` }).catch(() => {}); }} />
       {leaving?.group === group.id ? <View style={styles.line}>
         <Text style={frame.notice}>{leaving.member ? `${leaving.member.nickname} 님을 내보낼까요? 이 방에 다시 들어올 수 없습니다.` : '이 방에서 나갈까요?'}</Text>
         <View style={styles.pair}>
@@ -88,14 +89,14 @@ export default function Groups() {
         autoCapitalize={form === 'join' ? 'characters' : 'none'} autoCorrect={false} style={frame.input} />
       <TextInput accessibilityLabel="방에서 쓸 별명" placeholder="방에서 쓸 별명 (12자까지)" placeholderTextColor={colors.faint}
         value={nickname} onChangeText={setNickname} maxLength={12} autoCorrect={false} style={frame.input} />
-      <MainButton disabled={busy || !value.trim() || !nickname.trim()} label={busy ? '확인 중…' : form === 'create' ? '만들기' : '들어가기'} onPress={() => { void submit(); }} />
-      <MainButton quiet label="취소" onPress={() => setForm(null)} />
+      <BigButton disabled={busy || !value.trim() || !nickname.trim()} label={busy ? '확인 중…' : form === 'create' ? '만들기' : '들어가기'} onPress={() => { void submit(); }} />
+      <BigButton quiet label="취소" onPress={() => setForm(null)} />
     </View> : groups && <>
-      <MainButton label="새 방 만들기" onPress={() => open('create')} />
-      <MainButton quiet label="초대 코드로 들어가기" onPress={() => open('join')} />
+      <BigButton label="새 방 만들기" onPress={() => open('create')} />
+      <BigButton quiet label="초대 코드로 들어가기" onPress={() => open('join')} />
     </>}
     {message ? <Text role="alert" style={frame.notice}>{message}</Text> : null}
-    {groups === null && !busy && <MainButton quiet label="다시 불러오기" onPress={() => { void run(async () => {}); }} />}
+    {groups === null && !busy && <BigButton quiet label="다시 불러오기" onPress={() => { void run(async () => {}); }} />}
     <Link href="/support" asChild><Pressable accessibilityRole="link" style={styles.textButton}><Text style={frame.small}>불쾌한 별명이나 방 이름 신고하기</Text></Pressable></Link>
   </ScreenFrame>;
 }
