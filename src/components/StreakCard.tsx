@@ -6,7 +6,7 @@ import { stretchOf } from '../domain/praise';
 import { useAppearance } from '../state/Appearance';
 import { useTint } from '../state/Tint';
 import type { DailyPath } from '../state/useDailyPath';
-import { colors, motion, serif } from '../theme';
+import { colors, motion } from '../theme';
 import { AppText as Text } from './AppText';
 import { Raised } from './Raised';
 
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   card: { alignItems: 'stretch', overflow: 'hidden', paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 8 },
   top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   count: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  number: { fontFamily: serif, fontSize: 72, lineHeight: 84 },
+  number: { fontSize: 68, lineHeight: 84, fontWeight: '800' },
   unit: { fontSize: 22, lineHeight: 30, fontWeight: '800' },
   goal: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   message: { fontSize: 15, lineHeight: 22, fontWeight: '600' },

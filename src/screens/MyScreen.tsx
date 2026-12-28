@@ -17,6 +17,7 @@ import { reference } from '../domain/bible-model';
 import type { Verse } from '../domain/bible-model';
 import type { VerseComment } from '../domain/reader-preferences';
 import { dateKeyOf } from '../domain/reading-log';
+import { MyReading } from '../components/MyReading';
 import { useAppLock } from '../state/AppLock';
 import { useReader } from '../state/ReaderState';
 import { colors } from '../theme';
@@ -79,6 +80,7 @@ export default function MyScreen() {
   const tabSpace = useTabSpace() ?? 0;
 
   const listHeader = <View>
+    <MyReading onOpen={open} />
     {extras.length > 0 && <Appear order={0}><View style={styles.group}>
       {extras.map(item => <Link key={item.href} href={item.href} asChild>
         <Pressable feel="firm" accessibilityRole="button" style={styles.extra}>
@@ -134,7 +136,7 @@ export default function MyScreen() {
                 <Text style={styles.commentTime}>{timeLabel(item.comment.createdAt)}</Text>
               </View>
               <Text style={styles.commentText}>{item.comment.text}</Text>
-              <Text style={styles.verse} numberOfLines={2}>{item.verse.text}</Text>
+              <Text style={styles.verse} numberOfLines={2}>“{item.verse.text}”</Text>
             </Pressable>
             <Pressable style={styles.remove} accessibilityRole="button"
               accessibilityLabel={`${reference(item.verse)} 메모 삭제`}
@@ -146,7 +148,7 @@ export default function MyScreen() {
             <Pressable feel="firm" style={styles.rowBody} accessibilityRole="button" accessibilityLabel={`${reference(item.verse)} 읽기`}
               onPress={() => open(item.verse)}>
               <Text style={styles.reference}>{reference(item.verse)}</Text>
-              <Text style={styles.verse}>{item.verse.text}</Text>
+              <Text style={styles.verse}>“{item.verse.text}”</Text>
             </Pressable>
             <Pressable style={styles.remove} accessibilityRole="button"
               accessibilityLabel={`${reference(item.verse)} ${category === 'saved' ? '저장' : '좋아요'} 취소`}

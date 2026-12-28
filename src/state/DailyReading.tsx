@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 
-import { bible } from '../data/bible';
-import { addSeconds, defaultGoal, emptyDaily, finishQuiz, isDone, onDate, readVerse, restoreDaily, setGoal, solve, startAt } from '../domain/daily-reading';
+import { bible, bookAt } from '../data/bible';
+import { addSeconds, amountOf, emptyDaily, finishQuiz, isDone, leftOf, onDate, openBook, readVerse, restoreDaily, setGoal, solve } from '../domain/daily-reading';
 import type { DailyReading, Goal, Today } from '../domain/daily-reading';
 import { dateKeyOf } from '../domain/reading-log';
 import { refreshReminder } from './DailyReminder';
@@ -20,14 +20,14 @@ type Value = {
   ready: boolean; goal: Goal | null;
   round: number; // 지금까지 이룬 목표 수. 앱의 색을 정합니다.
   on: (date: string) => Today;
-  record: (id: string) => void;
+  record: (id: string) => boolean; // 이 절로 오늘 분량을 막 채운 순간에만 true
   addTime: (seconds: number) => boolean; // 오늘 목표 시간을 막 채운 순간에만 true
-  left: () => number; // 오늘 목표까지 남은 초
+  left: () => { left: number; part: number }; // 오늘 분량까지 남은 초나 절 수와, 읽은 몫
   ask: () => boolean; // 시간을 채운 뒤 칭찬 화면을 저절로 열 때 한 번만 true
   // 지난 날의 퀴즈도 풀 수 있도록 날짜를 받습니다.
   solve: (date: string, question: number) => void;
   finish: (date: string) => void;
-  chooseBook: (index: number) => void;
+  chooseBook: (index: number) => number | null; // 그 책의 아무 절이나 받아 길을 그 책으로 바꾸고, 그 책에서 다음에 읽을 절을 돌려줍니다.
   chooseGoal: (goal: Goal) => void;
 };
 const Context = createContext<Value | null>(null);
@@ -64,16 +64,22 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
 
   const ready = readerReady && loaded?.key === key;
   const state = ready ? loaded.state : null;
-  // 시간이나 칸을 채우거나 목표를 바꾸면 알림을 다시 맞춥니다. 채운 날에는 오늘 알림이 울리지 않습니다.
+  // 칸을 채우거나 하루 분량을 바꾸면 알림을 다시 맞춥니다. 채운 날에는 오늘 알림이 울리지 않습니다.
   const lastDay = state?.trail.at(-1)?.date ?? null;
-  const minutes = state?.goal?.minutes;
-  useEffect(() => { if (ready && latest.current) void refreshReminder(latest.current.state, firstVerse); }, [ready, lastDay, minutes]);
+  const amount = state?.goal ? amountOf(state.goal) : null;
+  useEffect(() => { if (ready && latest.current) void refreshReminder(latest.current.state, firstVerse); }, [ready, lastDay, amount]);
 
   // 읽기 화면의 넘김과 듣기가 끊기지 않도록, 기록이 바뀌어도 같은 함수를 씁니다.
   const actions = useMemo<Omit<Value, 'ready' | 'goal' | 'round' | 'on'>>(() => {
     const open = (date = now()) => latest.current && onDate(latest.current.state, firstVerse, date);
     return {
-      record: id => { const from = open(); if (from && bible.find(id)) save(readVerse(from, bible.positionOf(id), total)); },
+      record: id => {
+        const from = open();
+        if (!from || !bible.find(id)) return false;
+        const index = bible.positionOf(id), next = readVerse(from, index, total, bookAt(index));
+        save(next);
+        return isDone(next) && !isDone(from);
+      },
       addTime: seconds => {
         const from = open();
         if (!from || (isDone(from) && from.today.asked)) return false;
@@ -82,7 +88,7 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
         save(next);
         return isDone(next) && !isDone(from);
       },
-      left: () => { const from = open(); return from ? Math.max(0, (from.goal ?? defaultGoal).minutes * 60 - from.today.seconds) : 0; },
+      left: () => { const from = open(); return from ? leftOf(from) : { left: 0, part: 1 }; },
       ask: () => {
         const from = open();
         if (!from || !isDone(from) || from.today.asked) return false;
@@ -92,7 +98,13 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
       // 지난 날의 퀴즈는 처음부터 다시 푸는 것이라 어디까지 풀었는지 적지 않습니다.
       solve: (date, question) => { const from = latest.current?.state; if (from?.today?.date === date) save(solve(from as Today, question)); },
       finish: date => { const from = latest.current?.state; if (from) save(finishQuiz(from, date)); },
-      chooseBook: index => { const from = open(); if (from) save(startAt(from, index)); },
+      chooseBook: index => {
+        const from = open();
+        if (!from) return null;
+        const next = openBook(from, bookAt(index));
+        save(next);
+        return next.at;
+      },
       chooseGoal: goal => { const from = open(); if (from) save(setGoal(from, goal)); },
     };
   }, [save]);

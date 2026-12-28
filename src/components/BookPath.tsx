@@ -7,7 +7,7 @@ import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { Tinted, useTint } from '../state/Tint';
 import type { DailyPath } from '../state/useDailyPath';
-import { colors, motion, serif } from '../theme';
+import { colors, motion } from '../theme';
 import { AppText as Text } from './AppText';
 import { Laurel, leafSteps } from './Laurel';
 import { Raised } from './Raised';
@@ -27,32 +27,36 @@ const around = Math.PI * (ring - line);
 
 // 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 채웠던 때의 색으로 남고, 남은 길은 아주 옅은 회색빛입니다.
 // 월계관은 스스로 정한 목표를 이루는 칸에만 두릅니다. 그다음 칸은 띄우고 새 색으로 시작합니다. fresh는 방금 채운 칸입니다.
+// 숫자는 이 책을 읽기 시작한 지 며칠째인지이고, 마지막 칸에서 책을 다 읽습니다.
 // 복습 퀴즈까지 푼 칸은 테두리가 하나 더 둘러집니다(2026-12-29 예랑님 확인).
 type StepProps = { index: number; path: DailyPath; fresh: boolean; onPick: (index: number) => void };
 export function PathStep(props: StepProps) {
-  return <Tinted round={props.path.roundAt(props.index)}><View style={props.path.starts(props.index) && { paddingTop: pathGap }}><Step {...props} /></View></Tinted>;
+  const { round, starts } = props.path.tiles[props.index];
+  return <Tinted round={round}><View style={starts && { paddingTop: pathGap }}><Step {...props} /></View></Tinted>;
 }
 function Step({ index, path, fresh, onPick }: StepProps) {
   const tint = useTint();
   const { background } = useAppearance();
-  const { trail, now, total, target, done, part, note, next, starts } = path;
+  const { tiles, now, target, done, part, note, goal, book } = path;
+  const tile = tiles[index], after = tiles[index + 1];
   const isNow = index === now, passed = index < now;
   const filled = (at: number) => at < now || (at === now && !done), open = filled(index); // 오늘 칸을 채웠으면 다음 칸은 내일까지 회색입니다.
-  const verse = isNow ? next : passed ? bible.verses[trail[index].from] : null;
-  const before = index > 0 && passed ? bible.verses[trail[index - 1].from] : null;
-  const crowned = path.isGoal(index), ahead = crowned && index > now;
-  const solved = passed && trail[index].quiz === true, asks = path.quizLeft && index === now - 1; // 오늘 칸에 퀴즈가 남았는지
+  const verse = bible.verses[tile.from], end = bible.verses[tile.to];
+  const crowned = tile.goal, ahead = crowned && index > now;
+  const solved = tile.step?.quiz === true, asks = path.quizLeft && index === now - 1; // 오늘 칸에 퀴즈가 남았는지
   const tone = !open ? 'stone' : crowned ? 'mark' : 'main';
   const x = xOf(index), size = crowned ? small : node;
-  const mark = passed && verse ? verse.bookId !== before?.bookId ? verse.bookName : verse.chapter !== before.chapter ? `${verse.chapter}장` : null : null;
+  // 읽을 곳을 미리 정해 보여 줍니다. 시간으로 정한 분량은 어디서 끝날지 어림이라 시작하는 곳만 씁니다.
+  const mark = !isNow && (index === 0 || verse.chapter !== bible.verses[tiles[index - 1].from].chapter) ? `${verse.chapter}장` : null;
+  const finish = index === tiles.length - 1; // 책을 다 읽는 칸
   // 글자는 길이 휜 반대쪽 빈자리에 둡니다.
   const right = x > width / 2 + 1;
   const side = right ? { right: width - x + ring / 2 + 8, alignItems: 'flex-end' as const } : { left: x + ring / 2 + 8 };
   const pop = usePop(fresh);
   return <View style={styles.row}>
     <Svg width={width} height={pathRow} style={StyleSheet.absoluteFill}>
-      {index > 0 && !starts(index) && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
-      {index < total - 1 && !starts(index + 1) && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
+      {index > 0 && !tile.starts && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
+      {after && !after.starts && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
       {(crowned || solved || (isNow && !done)) && <Circle cx={x} cy={middle} r={(crowned ? wreath : ring) / 2} fill={background} />}
       {solved && <Circle cx={x} cy={middle} r={crowned ? small / 2 + 6 : (ring - line) / 2} fill="none" stroke={tint.mainStrong} strokeWidth={crowned ? 3 : line} />}
       {isNow && !done && !crowned && <>
@@ -69,18 +73,19 @@ function Step({ index, path, fresh, onPick }: StepProps) {
     {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2, borderColor: tint.mainStrong }, pop.ripple]} />}
     <Animated.View style={[styles.node, { left: x - size / 2, top: middle - (size + depth) / 2, width: size }, pop.node]}>
       <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onPick(index)}
-        accessibilityLabel={`${index + 1}번째 칸, ${isNow ? note : passed ? `${crowned ? '목표를 이룬 칸' : '채움'}${solved ? ', 퀴즈까지 풂' : asks ? ', 퀴즈를 풀 수 있음' : ''}` : crowned ? `${target}일 목표` : '아직 채우지 않음'}${verse ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
+        accessibilityLabel={`${index + 1}일차, ${isNow ? note : passed ? `${crowned ? '목표를 이룬 칸' : '채움'}${solved ? ', 퀴즈까지 풂' : asks ? ', 퀴즈를 풀 수 있음' : ''}` : crowned ? `${target}일 목표` : '아직 채우지 않음'}, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터${finish ? ', 마지막 칸' : ''}`}
         faceStyle={{ width: size, height: size }}>
         <Text style={[styles.number, { color: open ? tint.mainDeep : colors.muted }]}>{index + 1}</Text>
       </Raised>
     </Animated.View>
     <View pointerEvents="none" style={[styles.side, side]}>
       {isNow && (done ? <Text style={styles.note}>{note}</Text> : <Bubble text={note} right={right} />)}
-      {isNow && <Text style={styles.place}>{next.chapter}장 {next.verse}절부터</Text>}
+      {isNow && <Text style={styles.place}>{verse.chapter}장 {verse.verse}절부터{goal.by === 'verses' ? `\n${end.chapter}장 ${end.verse}절까지` : ''}</Text>}
       {asks && <Bubble text="퀴즈" right={right} />}
       {mark !== null && <Text style={styles.place}>{mark}</Text>}
       {ahead && <Text style={styles.note}>{target}일 목표</Text>}
       {ahead && <Text style={styles.place}>{index + 1 - now}칸 남음</Text>}
+      {finish && <Text style={styles.note}>{book.name} 완독</Text>}
     </View>
   </View>;
 }
@@ -128,7 +133,7 @@ const styles = StyleSheet.create({
   node: { position: 'absolute' },
   wreath: { position: 'absolute', top: middle - wreath / 2, width: wreath, height: wreath },
   ripple: { position: 'absolute', top: middle - ring / 2, width: ring, height: ring, borderRadius: ring / 2, borderWidth: 4 },
-  number: { fontFamily: serif, fontSize: 21, lineHeight: 28 },
+  number: { fontSize: 20, lineHeight: 28, fontWeight: '800' },
   side: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   note: { color: colors.navy, fontSize: 15, lineHeight: 22, fontWeight: '700' },
   place: { color: colors.muted, fontSize: 13, lineHeight: 19 },

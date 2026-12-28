@@ -57,10 +57,12 @@ export function BibleLocationSheet({ current, verses, searchable = false, onSele
     <View style={styles.testaments}>
       <Segmented options={testaments} value={testament} onChange={id => { setTestament(id); setQuery(''); setStep('book'); }} />
     </View>
+    {/* 책, 장, 절의 개수가 달라도 창이 오르내리지 않게 이 자리의 높이를 고정합니다(2026-12-29 예랑님 요청). */}
+    <View style={{ height: height * 0.34 + 136, flexShrink: 1 }}>
     {!searchingBooks && <View style={styles.testaments}>
       <Segmented options={steps} value={step} onChange={id => { setStep(id); if (id === 'book') setTestament(testamentOf(bookId)); }} />
     </View>}
-    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" key={`${step}:${testament}:${query}`} style={[styles.plate, { maxHeight: height * (searchingBooks ? 0.42 : 0.34) }]} contentContainerStyle={styles.options}
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" key={`${step}:${testament}:${query}`} style={styles.plate} contentContainerStyle={styles.options}
       showsVerticalScrollIndicator={false}>
       {step === 'book' && visibleBooks.length === 0 && <Text style={styles.hint}>일치하는 성경이 없습니다. 책 이름이나 초성을 확인해 주세요.</Text>}
       {step === 'book' && visibleBooks.map(item => <Pressable key={item.id} accessibilityRole="button"
@@ -91,6 +93,7 @@ export function BibleLocationSheet({ current, verses, searchable = false, onSele
       <BigButton label={`${bookName} ${chapter}:${verse}로 이동`} accessibilityLabel={`${bookName} ${chapter}장 ${verse}절로 이동`}
         disabled={!selected || (searchable && step === 'book')} onPress={() => selected && onSelect(selected.id)} />
     </View>}
+    </View>
   </BottomSheet>;
 }
 
@@ -102,7 +105,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, fontSize: 16, minHeight: 50, paddingVertical: 8, color: colors.navy },
   testaments: { marginBottom: 16 },
   hint: { color: colors.muted, fontSize: 13, marginVertical: 16 },
-  plate,
+  plate: { ...plate, flex: 1 },
   options: { flexDirection: 'row', flexWrap: 'wrap', padding: 8 },
   bookCell: { width: '50%', minHeight: 46, alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 16 },
   numberCell: { width: '20%', minHeight: 46, alignItems: 'center', justifyContent: 'center' },

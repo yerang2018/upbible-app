@@ -28,7 +28,7 @@ export function ShareVerseSheet({ verse, onClose }: { verse: Verse | null; onClo
     let uri: string | null = null;
     try {
       if (Platform.OS === 'web') {
-        await Share.share({ message: `${verse.text}\n\n${reference(verse)}\n${attribution}\n업바이블` });
+        await Share.share({ message: `“${verse.text}”\n\n${reference(verse)}\n${attribution}\n업바이블` });
       } else {
         if (!(await Sharing.isAvailableAsync())) throw new Error('공유 기능을 사용할 수 없습니다.');
         // 본문과 출처가 전부 담긴 카드만 촬영하여 휴대폰 기본 공유 창에 전달합니다.

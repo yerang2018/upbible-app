@@ -16,12 +16,13 @@ import { LineIcon } from '../components/LineIcon';
 import { ListeningSheet } from '../components/ListeningOptions';
 import { SoundBars } from '../components/Motion';
 import { Pill } from '../components/Pill';
+import { ReadingLookSheet } from '../components/ReadingLook';
 import { ReadingClock } from '../components/ReadingClock';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { StackedCell, TurningPage, besideLook, covers, overlaps, stageOf, travelOf, wordLook } from '../components/TurningPage';
 import { VerseStory } from '../components/VerseStory';
-import { bible } from '../data/bible';
+import { bible, bookAt } from '../data/bible';
 import { feedPositionOf, feedVerses } from '../data/reading-scope';
 import { versesLeft } from '../domain/app-lock';
 import { reference } from '../domain/bible-model';
@@ -29,8 +30,9 @@ import type { Verse } from '../domain/bible-model';
 import { nextSpeed, speedLabel, voiceOf } from '../domain/listening';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
-import { isDone } from '../domain/daily-reading';
+import { amountOf, defaultGoal, isDone } from '../domain/daily-reading';
 import { tapped, tapsAt } from '../domain/page-turn';
+import { withObject } from '../domain/praise';
 import type { Turn } from '../domain/page-turn';
 import { useAppLock } from '../state/AppLock';
 import { usePremium } from '../state/Premium';
@@ -46,7 +48,7 @@ import { colors, motion } from '../theme';
 const viewabilityConfig = { itemVisiblePercentThreshold: 70, minimumViewTime: 120 };
 type ViewabilityEvent = Parameters<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>[0];
 // 이만큼 머문 절만 읽은 것으로 셉니다. 빠르게 넘긴 절은 세지 않습니다.
-const readDelay = 600;
+const readDelay = 1000;
 type PageProps = {
   item: Verse; width: number; height: number; fontLevel: FontLevel; liked: boolean; saved: boolean; commentCount: number;
   onLike: (id: string) => void; onSave: (id: string) => void;
@@ -155,7 +157,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   </View>;
 });
 
-type Sheet = 'location' | 'search' | 'listening' | null;
+type Sheet = 'location' | 'search' | 'listening' | 'look' | null;
 
 // 성경을 순서대로 한 절씩 읽는 '읽기' 탭입니다.
 export default function VerseFeedScreen() {
@@ -188,7 +190,7 @@ export default function VerseFeedScreen() {
   const currentId = current.id;
   const activeVerse = sheetVerse ?? current;
 
-  // 오늘 목표 시간을 채우는 중이면 맨 위에 남은 시간을, 다 채웠으면 아래에 장 진도를 보여 줍니다.
+  // 오늘 분량을 채우는 중이면 맨 위에 읽은 만큼을, 다 채웠으면 아래에 장 진도를 보여 줍니다.
   const day = daily.ready && daily.goal !== null ? daily.on(today) : null;
   // 시간을 막 채웠고 아직 칭찬 화면을 열기 전입니다. 읽던 절을 마저 읽고 넘기면 열립니다. 그때까지 읽은 시간도 셉니다.
   const waiting = day !== null && isDone(day) && !day.today.asked, timing = day !== null && (!isDone(day) || waiting);
@@ -203,7 +205,7 @@ export default function VerseFeedScreen() {
     readTimer.current = { id, timer: setTimeout(() => {
       readTimer.current = null;
       recordRead(id);
-      recordDaily(id);
+      if (recordDaily(id)) haptic('success');
       countForLock(id);
     }, readDelay) };
   }, [cancelRead, recordRead, recordDaily, countForLock]);
@@ -350,8 +352,8 @@ export default function VerseFeedScreen() {
             onScrollToIndexFailed={({ index }) => list.current?.scrollToOffset({ offset: index * size.height, animated: false })}
           />}
         </ScrollValue>}
-      {timing && <ReadingClock verseId={currentId} today={today} pillTop={pillTop} />}
-      {waiting && <Pill text={`${daily.goal?.minutes}분을 채웠어요! 오늘 칸이 채워졌어요`} top={pillTop} />}
+      {timing && <ReadingClock verseId={currentId} today={today} read={day.today.seen.length} pillTop={pillTop} />}
+      {waiting && <Pill text={`${day.today.ended ? `${withObject(bookAt(day.trail[day.trail.length - 1].from).name)} 다 읽었어요!` : `${amountOf(day.goal ?? defaultGoal)}을 채웠어요!`} 오늘 칸이 채워졌어요`} top={pillTop} />}
       {!timing && ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
         accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
         accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>
@@ -359,10 +361,16 @@ export default function VerseFeedScreen() {
       </View>}
       <View style={styles.feedHeader}>
         <FontSizeControl />
-        <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel="성경 검색"
-          onPress={() => setSheet('search')}>
-          <Glass interactive style={styles.searchControl}><LineIcon name="search" size={20} /></Glass>
-        </Pressable>
+        <View style={styles.headerRight}>
+          <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel="읽기 배경과 넘기는 효과 바꾸기"
+            onPress={() => setSheet('look')}>
+            <Glass interactive style={styles.searchControl}><LineIcon name="look" size={20} /></Glass>
+          </Pressable>
+          <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel="성경 검색"
+            onPress={() => setSheet('search')}>
+            <Glass interactive style={styles.searchControl}><LineIcon name="search" size={20} /></Glass>
+          </Pressable>
+        </View>
       </View>
       {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={[styles.lockNote, { bottom: bottomInset + 112 }]}>
         <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
@@ -394,6 +402,8 @@ export default function VerseFeedScreen() {
     {sheet === 'listening' && <ListeningSheet voice={listening.voice} speed={listening.speed}
       onVoice={listening.setVoice} onSpeed={listening.setSpeed} onClose={() => setSheet(null)} />}
 
+    {sheet === 'look' && <ReadingLookSheet onClose={() => setSheet(null)} />}
+
     <ShareVerseSheet verse={shareVerse} onClose={() => setShareVerse(null)} />
     <CommentsSheet verse={commentVerse} onClose={() => setCommentVerse(null)} />
   </View>;
@@ -407,6 +417,7 @@ const styles = StyleSheet.create({
   // 왼쪽은 아래 장·절과 같은 24에서 시작하고, 오른쪽 검색은 아래 세로 버튼들과 가운데를 맞춥니다.
   feedHeader: { position: 'absolute', top: 8, left: 24, right: 16, zIndex: 5,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  headerRight: { flexDirection: 'row', gap: 8 },
   searchControl: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   lockNote: { position: 'absolute', left: 24, zIndex: 5, minHeight: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.navy },
   lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },

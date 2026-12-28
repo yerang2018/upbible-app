@@ -13,7 +13,7 @@ import { BigButton } from '../components/Raised';
 import { Stretch } from '../components/StreakCard';
 import { bible } from '../data/bible';
 import { isMark, quizMinutes } from '../domain/daily-reading';
-import { aheadOf, cheerFor, markTitle, stretchOf } from '../domain/praise';
+import { aheadOf, cheerFor, markTitle, stretchOf, withObject } from '../domain/praise';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
@@ -21,17 +21,17 @@ import { placeOf } from '../state/dayQuiz';
 import { Tinted, useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
-import { colors, serif, tints } from '../theme';
+import { colors, tints } from '../theme';
 
 const native = Platform.OS !== 'web';
-type Page = 'today' | 'streak' | 'mark' | 'remind' | 'quiz';
+type Page = 'today' | 'book' | 'streak' | 'mark' | 'remind' | 'quiz';
 
-// 목표 시간을 읽어 오늘 칸을 채우면 나오는 칭찬 화면입니다. 오늘 읽은 것, 이어 온 날, 중간 목표를 한 장씩 넘기며 크게 축하합니다.
+// 오늘 분량을 읽어 오늘 칸을 채우면 나오는 칭찬 화면입니다. 오늘 읽은 것, 다 읽은 책, 이어 온 날, 중간 목표를 한 장씩 넘기며 크게 축하합니다.
 // 축하가 끝나면 복습 퀴즈를 풀지 묻습니다. 풀지 않아도 칸은 이미 채워져 있습니다.
 export default function DoneScreen() {
   const today = useToday();
   const path = useDailyPath(today);
-  const { trail, streak, left, won, round, roundAt } = path;
+  const { trail, streak, left, won, round, lastRound } = path;
   const { background } = useAppearance();
   const reminder = useDailyReminder();
   const [page, setPage] = useState<Page>('today');
@@ -43,19 +43,21 @@ export default function DoneScreen() {
 
   const close = () => { router.back(); router.navigate('/'); };
   const after = (from: Page) => {
-    if (from === 'today') setPage('streak');
+    if (from === 'today') setPage(path.finished ? 'book' : 'streak');
+    else if (from === 'book') setPage('streak');
     else if (from === 'streak' && crowned) setPage('mark');
     else if (from !== 'remind' && offers) setPage('remind');
     else if (path.quizLeft) setPage('quiz');
     else close();
   };
-  const step = trail[trail.length - 1], questions = path.quizCount(trail.length - 1);
+  const step = trail[trail.length - 1], questions = path.quizCount(step);
   const accept = () => { setAsked(true); reminder.setEnabled(true); };
   const promised = asked && !reminder.busy && reminder.setting.enabled;
   // 스스로 정한 목표를 이룬 날에는 마지막 장에서 다음 색으로 넘어갑니다. 그 앞 장까지는 오늘 채운 칸의 색입니다.
-  const marked = page === 'mark', shade = marked ? round : roundAt(trail.length - 1);
-  return <Tinted round={shade}><SafeAreaView style={[styles.screen, { backgroundColor: marked ? tints[shade % tints.length].main : background }]}>
+  const marked = page === 'mark', shade = marked ? round : lastRound;
+  return <Tinted round={shade}><SafeAreaView style={[styles.screen, { backgroundColor: marked || page === 'book' ? tints[shade % tints.length].main : background }]}>
     {page === 'today' && <TodayPage path={path} onNext={() => after('today')} />}
+    {page === 'book' && <BookPage path={path} onNext={() => after('book')} />}
     {page === 'streak' && <StreakPage path={path} onNext={() => after('streak')} />}
     {page === 'mark' && <MarkPage path={path} onNext={() => after('mark')}
       onGoal={left <= 0 ? () => router.replace({ pathname: '/goal', params: { next: 'path' } }) : undefined} />}
@@ -139,7 +141,6 @@ function TodayPage({ path, onNext }: PageProps) {
   const spoken = Math.floor(daily.on(step.date).today.seconds), verses = step.to - step.from + 1;
   const seconds = useCount(0, spoken, timeAt, timeLength), count = useCount(1, verses, versesAt, versesLength);
   const first = bible.verses[step.from];
-  const ended = bible.verses.slice(step.from, step.to + 1).findLast((verse, at) => bible.verses[step.from + at + 1]?.bookId !== verse.bookId);
   const words = usePops(cheer.length, 250, 70, 'select'), facts = usePops(2, timeAt, versesAt - timeAt);
   const burst = useBurst(300, `${cheer} 오늘 ${Math.floor(spoken / 60)}분 ${spoken % 60}초 동안 ${verses}절을 읽었습니다.`);
   // 정해 둔 자리에서만 줄을 바꾸고, 낱말 가운데에서 바뀌지 않게 낱말마다 묶습니다. start는 전체에서 몇 번째 글자인지입니다.
@@ -155,22 +156,41 @@ function TodayPage({ path, onNext }: PageProps) {
             <Animated.View key={index} style={words[start + index]}><Text style={[styles.cheer, { color: tint.mainStrong }]}>{letter}</Text></Animated.View>)}</View>)}
         </View>)}
       </View>
-      <Text style={styles.line}>{ended ? `${ended.bookName}${hasFinal(ended.bookName) ? '을' : '를'} 끝까지 읽었습니다` : `${first.bookName} ${first.chapter}장, 오늘 목표를 채웠습니다`}</Text>
+      <Text style={styles.line}>{path.ended ? `${withObject(first.bookName)} 끝까지 읽었습니다` : `${first.bookName} ${first.chapter}장, 오늘 목표를 채웠습니다`}</Text>
       <View style={styles.facts}>
         <Animated.View style={[styles.fact, { backgroundColor: tint.main }, facts[0]]}>
-          <Text style={[styles.factNumber, deep]}>{Math.floor(seconds / 60)}</Text><Text style={[styles.factUnit, deep]}>분</Text>
-          <Text style={[styles.factNumber, deep]}>{String(seconds % 60).padStart(2, '0')}</Text><Text style={[styles.factUnit, deep]}>초 동안</Text>
+          <Text style={[styles.factNumber, deep, seconds < spoken && styles.rolling]}>{Math.floor(seconds / 60)}</Text><Text style={[styles.factUnit, deep]}>분</Text>
+          <Text style={[styles.factNumber, deep, seconds < spoken && styles.rolling]}>{String(seconds % 60).padStart(2, '0')}</Text><Text style={[styles.factUnit, deep]}>초 동안</Text>
         </Animated.View>
         <Animated.View style={[styles.fact, { backgroundColor: tint.mainPale }, facts[1]]}>
-          <Text style={[styles.factNumber, deep]}>{count}</Text><Text style={[styles.factUnit, deep]}>절 읽었습니다</Text>
+          <Text style={[styles.factNumber, deep, count < verses && styles.rolling]}>{count}</Text><Text style={[styles.factUnit, deep]}>절 읽었습니다</Text>
         </Animated.View>
       </View>
     </View>
     <Buttons delay={versesAt + versesLength}><BigButton label="계속" onPress={onNext} /></Buttons>
   </>;
 }
-// 마지막 글자에 받침이 있는지
-const hasFinal = (word: string) => (word.charCodeAt(word.length - 1) - 0xAC00) % 28 > 0;
+
+// 책 한 권을 다 읽은 날에만 나옵니다. 책 이름이 크게 튀어나오고 다음에 읽을 책을 알려 줍니다.
+function BookPage({ path, onNext }: PageProps) {
+  const { book, now, next } = path;
+  const tint = useTint(), deep = { color: tint.mainDeep };
+  const verses = book.last - book.first + 1, count = useCount(1, verses, 900, 1400);
+  const [name, words] = usePops(2, 300, 500);
+  const burst = useBurst(400, `${book.name} 완독! ${verses}절을 모두 읽었습니다.`);
+  return <>
+    {burst && <Confetti light count={90} />}
+    {burst && <Confetti light delay={800} />}
+    <View style={styles.body}>
+      <Animated.View style={name}><Text accessibilityRole="header" style={[styles.finished, deep]}>{book.name}{'\n'}완독!</Text></Animated.View>
+      <Animated.View style={[styles.words, words]}>
+        <Text style={[styles.ahead, deep]}>{now}일 동안 {count}절을 모두 읽었습니다</Text>
+        <Text style={[styles.onTint, deep]}>다음 책은 {next.bookName}입니다</Text>
+      </Animated.View>
+    </View>
+    <Buttons delay={1900}><BigButton tone="paper" label="계속" onPress={onNext} /></Buttons>
+  </>;
+}
 
 // 2장. 어제까지의 날 수가 밀려 올라가고 오늘의 날 수가 튀어나옵니다.
 function StreakPage({ path, onNext }: PageProps) {
@@ -297,17 +317,19 @@ const styles = StyleSheet.create({
   line: { color: colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center' },
   facts: { gap: 8, alignSelf: 'stretch' },
   fact: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8, paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous' },
-  factNumber: { fontFamily: serif, fontSize: 56, lineHeight: 66, fontVariant: ['tabular-nums'] },
+  factNumber: { fontSize: 52, lineHeight: 66, fontWeight: '800' },
+  rolling: { fontVariant: ['tabular-nums'] }, // 올라가는 동안에만 숫자 폭을 같게 해 흔들리지 않게 합니다.
   factUnit: { fontSize: 20, lineHeight: 28, fontWeight: '800' },
   streak: { alignItems: 'center' },
   old: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  number: { fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
+  number: { fontSize: 180, lineHeight: 220, fontWeight: '800', textAlign: 'center' },
   unit: { fontSize: 34, lineHeight: 46, fontWeight: '800' },
   next: { alignSelf: 'stretch', alignItems: 'center', gap: 16 },
   ahead: { color: colors.navy, fontSize: 17, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
   crowned: { alignItems: 'center' },
-  markNumber: { fontFamily: serif, fontSize: 104, lineHeight: 118 },
+  markNumber: { fontSize: 96, lineHeight: 118, fontWeight: '800' },
+  finished: { fontSize: 48, lineHeight: 64, fontWeight: '800', textAlign: 'center' },
   markLong: { fontSize: 76, lineHeight: 90 },
   markUnit: { fontSize: 18, lineHeight: 26, fontWeight: '700' },
   words: { alignItems: 'center', gap: 8 },

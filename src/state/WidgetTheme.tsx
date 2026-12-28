@@ -43,7 +43,7 @@ export function WidgetProvider({ children }: PropsWithChildren) {
       const verse = bible.find(dailyVerseId(widgetVerses, date));
       if (!verse) return [];
       const [year, month, day] = date.split('-').map(Number);
-      return [{ date: new Date(year, month - 1, day), props: { text: verse.text, reference: reference(verse), plan: lines[index],
+      return [{ date: new Date(year, month - 1, day), props: { text: `“${verse.text}”`, reference: reference(verse), plan: lines[index],
         background: theme.background, color: theme.text, sub: theme.sub } }];
     })), 1500);
     return () => clearTimeout(timer);

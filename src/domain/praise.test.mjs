@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSeconds, emptyDaily, isMark, nextMark, onDate } from './daily-reading.ts';
-import { aheadOf, cheerFor, markTitle, nextStop, nudgeFor, stretchOf, targetOf, welcomeBack, widgetLine } from './praise.ts';
+import { addSeconds, defaultGoal, emptyDaily, isMark, nextMark, onDate } from './daily-reading.ts';
+import { aheadOf, cheerFor, markTitle, nextStop, nudgeFor, stretchOf, targetOf, welcomeBack, widgetLine, withObject } from './praise.ts';
 
 const first = 100;
 const fill = (state, date) => addSeconds(onDate(state, first, date), 300);
-const days = (...list) => list.reduce((state, day) => fill(state, `2027-01-${day}`), { ...emptyDaily, goal: { minutes: 5, days: 7, quiz: 3 } });
+const days = (...list) => list.reduce((state, day) => fill(state, `2027-01-${day}`), { ...emptyDaily, goal: defaultGoal });
 
 test('중간 목표는 3, 7, 14일에서 시작하고 일 년 뒤에도 이어집니다', () => {
   assert.deepEqual([0, 3, 6, 7, 365, 400, 449].map(nextMark), [3, 7, 7, 14, 400, 450, 450]);
@@ -52,3 +52,11 @@ test('위젯은 앱을 열지 않은 날에도 그날에 맞는 말을 보여 �
     ['2일 연속', '2일 연속 · 오늘 5분', '2일 연속 · 오늘 5분', '0일 연속 · 오늘 5분']);
   assert.equal(widgetLine(emptyDaily, first, '2027-01-01'), '');
 });
+
+test('분량을 절 수로 정했으면 알림과 위젯도 절 수로 말합니다', () => {
+  const state = { ...days('01', '02'), goal: { ...defaultGoal, by: 'verses', verses: 20 } };
+  assert.equal(nudgeFor(state, first, '2027-01-03', false).body, '오늘 20절이면 3일 연속이 됩니다.');
+  assert.equal(widgetLine(state, first, '2027-01-03'), '2일 연속 · 오늘 20절');
+});
+
+test('받침에 맞는 말을 붙입니다', () => assert.deepEqual(['마가복음', '창세기'].map(withObject), ['마가복음을', '창세기를']));

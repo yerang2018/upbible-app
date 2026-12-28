@@ -3,7 +3,6 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useTint } from '../state/Tint';
-import { serif } from '../theme';
 import { AppText as Text } from './AppText';
 
 const native = Platform.OS !== 'web';
@@ -56,5 +55,5 @@ const styles = StyleSheet.create({
   area: { flex: 1, minHeight: 250, width: '100%', maxWidth: 320, alignSelf: 'center' },
   step: { position: 'absolute', width: step, height: step + lip },
   disc: { position: 'absolute', width: step, height: step, borderRadius: step / 2, alignItems: 'center', justifyContent: 'center' },
-  number: { fontFamily: serif, fontSize: 22, lineHeight: 28 },
+  number: { fontSize: 21, lineHeight: 28, fontWeight: '800' },
 });

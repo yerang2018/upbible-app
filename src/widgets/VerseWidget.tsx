@@ -27,6 +27,6 @@ const VerseWidget = (props: VerseWidgetProps, environment: WidgetEnvironment) =>
 
 // 앱을 한 번도 열지 않았을 때 보이는 첫 모습입니다. 본문은 krv.json의 시편 119:105와 같습니다.
 export default createWidget('VerseWidget', VerseWidget, {
-  text: '주의 말씀은 내 발에 등이요 내 길에 빛이니이다', reference: '시편 119:105', plan: '',
+  text: '“주의 말씀은 내 발에 등이요 내 길에 빛이니이다”', reference: '시편 119:105', plan: '',
   background: '#FFFFFF', color: '#1F2A44', sub: '#6B7280',
 });
