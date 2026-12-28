@@ -21,7 +21,7 @@ const markText = bible.verses.slice(mark, bible.verses.findIndex(verse => verse.
 
 type Page = 'minutes' | 'quiz' | 'days';
 const pages: Page[] = ['minutes', 'quiz', 'days'];
-const titles: Record<Page, string> = { minutes: '하루에 몇 분\n읽을까요?', quiz: '읽고 나서 퀴즈를\n몇 문제 풀까요?', days: '며칠 연속에\n도전할까요?' };
+const titles: Record<Page, string> = { minutes: '하루에 몇 분\n읽을까요?', quiz: '복습 퀴즈는\n몇 문제가 좋을까요?', days: '며칠 연속에\n도전할까요?' };
 const units: Record<Page, string> = { minutes: '분', quiz: '문제', days: '일' };
 
 // 처음 가입하면 하루에 읽을 시간, 복습 퀴즈 문제 수, 연속 일수 목표를 스스로 정합니다. 나중에는 설정과 길에서 다시 엽니다.
@@ -57,11 +57,11 @@ export default function GoalScreen() {
         <Text style={styles.number}>{picked[page]}</Text>
         <Text style={styles.unit}>{units[page]}</Text>
       </View>
-      {page === 'minutes' && <Ruler key={page} label="하루에 읽을 시간, 분" values={minuteChoices} value={minutes} onChange={pick(page)} gap={16} labelOf={item => item % 5 === 0 ? String(item) : null} />}
+      {page === 'minutes' && <Ruler key={page} label="하루에 읽을 시간, 분" values={minuteChoices} value={minutes} onChange={pick(page)} gap={16} labelOf={item => item % 5 === 0 || item === minuteChoices[0] ? String(item) : null} />}
       {page === 'quiz' && <Ruler key={page} label="복습 퀴즈 문제 수" values={quizChoices} value={quiz} onChange={pick(page)} gap={48} labelOf={String} />}
       {page === 'days' && <Ruler key={page} label="연속 일수 목표, 일" values={dayChoices} value={days} onChange={pick(page)} gap={64} labelOf={String} />}
       <Text style={styles.hint}>{page === 'minutes' ? `마가복음을 ${daysToRead(markText, minutes)}일쯤이면 다 읽습니다.`
-        : page === 'quiz' ? `오늘 읽은 말씀에서 나오고, ${quizMinutes(quiz)}분쯤 걸립니다.` : '하루를 빠뜨려도 한 번은 이어 드립니다.'}</Text>
+        : page === 'quiz' ? `읽고 나서 원할 때만 풉니다. ${quizMinutes(quiz)}분쯤 걸립니다.` : '하루를 빠뜨려도 한 번은 이어 드립니다.'}</Text>
     </View>
     <View style={styles.bottom}>
       {page !== 'days' ? <BigButton label="다음" onPress={() => setPage(pages[at + 1])} />

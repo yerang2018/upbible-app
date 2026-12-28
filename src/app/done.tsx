@@ -12,20 +12,22 @@ import { Laurel, leafSteps } from '../components/Laurel';
 import { BigButton } from '../components/Raised';
 import { Stretch } from '../components/StreakCard';
 import { bible } from '../data/bible';
-import { isMark } from '../domain/daily-reading';
+import { isMark, quizMinutes } from '../domain/daily-reading';
 import { aheadOf, cheerFor, markTitle, stretchOf } from '../domain/praise';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
+import { placeOf } from '../state/dayQuiz';
 import { Tinted, useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
 import { colors, serif, tints } from '../theme';
 
 const native = Platform.OS !== 'web';
-type Page = 'today' | 'streak' | 'mark' | 'remind';
+type Page = 'today' | 'streak' | 'mark' | 'remind' | 'quiz';
 
-// 복습 퀴즈를 끝까지 풀어 오늘 칸을 채우면 나오는 칭찬 화면입니다. 오늘 읽은 것, 이어 온 날, 중간 목표를 한 장씩 넘기며 크게 축하합니다.
+// 목표 시간을 읽어 오늘 칸을 채우면 나오는 칭찬 화면입니다. 오늘 읽은 것, 이어 온 날, 중간 목표를 한 장씩 넘기며 크게 축하합니다.
+// 축하가 끝나면 복습 퀴즈를 풀지 묻습니다. 풀지 않아도 칸은 이미 채워져 있습니다.
 export default function DoneScreen() {
   const today = useToday();
   const path = useDailyPath(today);
@@ -44,8 +46,10 @@ export default function DoneScreen() {
     if (from === 'today') setPage('streak');
     else if (from === 'streak' && crowned) setPage('mark');
     else if (from !== 'remind' && offers) setPage('remind');
+    else if (path.quizLeft) setPage('quiz');
     else close();
   };
+  const step = trail[trail.length - 1], questions = path.quizCount(trail.length - 1);
   const accept = () => { setAsked(true); reminder.setEnabled(true); };
   const promised = asked && !reminder.busy && reminder.setting.enabled;
   // 스스로 정한 목표를 이룬 날에는 마지막 장에서 다음 색으로 넘어갑니다. 그 앞 장까지는 오늘 채운 칸의 색입니다.
@@ -63,10 +67,20 @@ export default function DoneScreen() {
             : <Text style={styles.line}>매일 {reminderLabel(reminder.setting)}에 한 번 알려 드리고,{'\n'}연속이 끊길 것 같은 날에는{'\n'}밤 9시에 한 번 더 알려 드립니다.</Text>}
       </View>
       <View style={styles.buttons}>
-        {asked && !reminder.busy ? <BigButton label="마치기" onPress={close} /> : <>
+        {asked && !reminder.busy ? <BigButton label={path.quizLeft ? '계속' : '마치기'} onPress={() => after('remind')} /> : <>
           <BigButton label="알림 받기" disabled={reminder.busy} onPress={accept} />
-          <BigButton quiet label="나중에" disabled={reminder.busy} onPress={close} />
+          <BigButton quiet label="나중에" disabled={reminder.busy} onPress={() => after('remind')} />
         </>}
+      </View>
+    </>}
+    {page === 'quiz' && <>
+      <View style={styles.body}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.navy }]}>읽은 말씀으로{'\n'}퀴즈도 풀어 볼까요?</Text>
+        <Text style={styles.line}>{placeOf(step)}에서 {questions}문제, {quizMinutes(questions)}분쯤 걸립니다.{'\n'}나중에 길에서 오늘 칸을 눌러 풀 수도 있습니다.</Text>
+      </View>
+      <View style={styles.buttons}>
+        <BigButton label="퀴즈 풀기" onPress={() => router.replace({ pathname: '/quiz', params: { date: step.date } })} />
+        <BigButton quiet label="나중에" onPress={close} />
       </View>
     </>}
   </SafeAreaView></Tinted>;
@@ -121,22 +135,25 @@ const timeAt = 1100, timeLength = 1300, versesAt = timeAt + timeLength + 200, ve
 function TodayPage({ path, onNext }: PageProps) {
   const { trail, daily } = path;
   const tint = useTint(), deep = { color: tint.mainDeep };
-  const step = trail[trail.length - 1], cheer = cheerFor(trail.length), letters = [...cheer];
+  const step = trail[trail.length - 1], lines = cheerFor(trail.length).split('\n'), cheer = lines.join(' ');
   const spoken = Math.floor(daily.on(step.date).today.seconds), verses = step.to - step.from + 1;
   const seconds = useCount(0, spoken, timeAt, timeLength), count = useCount(1, verses, versesAt, versesLength);
   const first = bible.verses[step.from];
   const ended = bible.verses.slice(step.from, step.to + 1).findLast((verse, at) => bible.verses[step.from + at + 1]?.bookId !== verse.bookId);
-  const words = usePops(letters.length, 250, 70, 'select'), facts = usePops(2, timeAt, versesAt - timeAt);
+  const words = usePops(cheer.length, 250, 70, 'select'), facts = usePops(2, timeAt, versesAt - timeAt);
   const burst = useBurst(300, `${cheer} 오늘 ${Math.floor(spoken / 60)}분 ${spoken % 60}초 동안 ${verses}절을 읽었습니다.`);
-  // 낱말 가운데에서 줄이 바뀌지 않게 낱말마다 묶습니다.
-  const groups = cheer.split(' ').map((word, index, all) => ({ word, start: all.slice(0, index).join(' ').length + (index > 0 ? 1 : 0) }));
+  // 정해 둔 자리에서만 줄을 바꾸고, 낱말 가운데에서 바뀌지 않게 낱말마다 묶습니다. start는 전체에서 몇 번째 글자인지입니다.
+  const startOf = (parts: string[], index: number) => parts.slice(0, index).reduce((sum, part) => sum + part.length + 1, 0);
+  const groups = lines.map((text, at) => text.split(' ').map((word, index, all) => ({ word, start: startOf(lines, at) + startOf(all, index) })));
   return <>
     {burst && <Confetti />}
     {burst && <Confetti delay={800} count={40} />}
     <View style={styles.body}>
-      <View accessible accessibilityRole="header" accessibilityLabel={cheer} style={styles.letters}>
-        {groups.map(({ word, start }) => <View key={start} style={styles.word}>{[...word].map((letter, index) =>
-          <Animated.View key={index} style={words[start + index]}><Text style={[styles.cheer, { color: tint.mainStrong }]}>{letter}</Text></Animated.View>)}</View>)}
+      <View accessible accessibilityRole="header" accessibilityLabel={cheer}>
+        {groups.map((group, at) => <View key={at} style={styles.letters}>
+          {group.map(({ word, start }) => <View key={start} style={styles.word}>{[...word].map((letter, index) =>
+            <Animated.View key={index} style={words[start + index]}><Text style={[styles.cheer, { color: tint.mainStrong }]}>{letter}</Text></Animated.View>)}</View>)}
+        </View>)}
       </View>
       <Text style={styles.line}>{ended ? `${ended.bookName}${hasFinal(ended.bookName) ? '을' : '를'} 끝까지 읽었습니다` : `${first.bookName} ${first.chapter}장, 오늘 목표를 채웠습니다`}</Text>
       <View style={styles.facts}>

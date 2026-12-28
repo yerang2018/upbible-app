@@ -5,11 +5,13 @@ import { AppText as Text } from '../components/AppText';
 import { Pressable } from '../components/Touch';
 import { LineIcon } from '../components/LineIcon';
 import { ListeningOptions } from '../components/ListeningOptions';
+import { chosen, plate } from '../components/Segmented';
 import { BackBar } from '../components/ScreenFrame';
 import { backgrounds, useAppearance } from '../state/Appearance';
 import { useDailyReading } from '../state/DailyReading';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
 import { defaultGoal } from '../domain/daily-reading';
+import { turns } from '../domain/page-turn';
 import { widgetThemes } from '../domain/widget-themes';
 import { haptic } from '../services/haptics';
 import { widgetSupported } from '../services/widget';
@@ -18,7 +20,7 @@ import { usePremium } from '../state/Premium';
 import { useWidgetTheme } from '../state/WidgetTheme';
 import { colors } from '../theme';
 export default function Settings() {
-  const { background, setBackground, ready, error } = useAppearance();
+  const { background, setBackground, ready, error, turn, setTurn, reduceMotion } = useAppearance();
   const reminder = useDailyReminder();
   const goal = useDailyReading().goal ?? defaultGoal;
   const premium = usePremium();
@@ -43,12 +45,23 @@ export default function Settings() {
         </View>
         <Text style={[styles.swatchName, background === item.color && styles.selectedName]}>{item.name}</Text>
       </Pressable>)}</View>
-      {error && <Text role="alert">배경 설정을 저장하지 못했습니다. 저장 공간을 확인해 주세요.</Text>}
+      {error && <Text role="alert">고른 것을 저장하지 못했습니다. 저장 공간을 확인해 주세요.</Text>}
       <Text style={styles.heading}>성경 본문 크기</Text>
       <Text style={styles.body}>성경 읽기 화면 왼쪽 위의 ‘가가가’에서 본문을 보며 바로 조절하세요. 버튼과 메뉴 크기는 유지됩니다.</Text>
       <Pressable feel="firm" accessibilityRole="button" onPress={() => router.navigate('/read')} style={styles.readButton}>
         <Text style={styles.settingLabel}>성경 읽으며 크기 조절하기</Text><LineIcon name="forward" size={12} color={colors.faint} />
       </Pressable>
+
+      <Text style={styles.heading}>말씀 넘기는 효과</Text>
+      <Text style={styles.body}>{reduceMotion ? '아이폰 설정에서 ‘동작 줄이기’를 켜 두셔서 지금은 효과 없이 넘어갑니다.' : '고른 뒤 읽기 화면에서 말씀을 위로 넘겨 보세요.'}</Text>
+      <View accessibilityRole="radiogroup" style={styles.list}>
+        {turns.map(item => <Pressable key={item.id} feel="firm" haptic="select" disabled={!ready} accessibilityRole="radio"
+          accessibilityLabel={`${item.name}. ${item.note}`} accessibilityState={{ checked: turn === item.id }}
+          onPress={() => setTurn(item.id)} style={[styles.choice, turn === item.id && chosen]}>
+          <Text style={[styles.choiceName, turn === item.id && styles.selectedName]}>{item.name}</Text>
+          <Text style={styles.choiceNote}>{item.note}</Text>
+        </Pressable>)}
+      </View>
 
       <Text style={styles.heading}>읽기 목표</Text>
       <Pressable feel="firm" accessibilityRole="button" onPress={() => router.push('/goal')} style={styles.readButton}>
@@ -113,6 +126,10 @@ const styles = StyleSheet.create({
   heading: { fontSize: 17, color: colors.navy, fontWeight: '700', marginTop: 16 },
   body: { fontSize: 14, lineHeight: 22, color: colors.muted },
   readButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: colors.fill, borderRadius: 16, borderCurve: 'continuous' },
+  list: { ...plate, padding: 3 },
+  choice: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingHorizontal: 16 },
+  choiceName: { color: colors.muted, fontSize: 15, fontWeight: '500' },
+  choiceNote: { flexShrink: 1, color: colors.muted, fontSize: 13, lineHeight: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16, paddingVertical: 8 },
   swatchOption: { width: '31%', minHeight: 64, justifyContent: 'center', gap: 8 },
   swatch: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },

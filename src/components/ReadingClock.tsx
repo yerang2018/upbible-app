@@ -11,6 +11,7 @@ import { Pill } from './Pill';
 const restAfter = 120_000; // 한 절에 이만큼 머물면 화면만 켜 둔 것으로 보고 다음 절로 넘길 때까지 멈춥니다.
 const saveEvery = 15_000;
 const cheerFor = 2400;
+const afterFull = 1000; // 목표를 채운 뒤 칭찬 화면이 열릴 때까지는 1초마다 더합니다.
 
 // '읽기'에서 말씀을 읽은 시간을 잽니다. 맨 위 가는 선이 다 차면 오늘 목표를 채운 것입니다.
 // 다른 화면으로 가거나 앱을 나가면 멈춥니다.
@@ -47,10 +48,12 @@ export function ReadingClock({ verseId, today, pillTop }: { verseId: string; tod
     };
     fill.setValue(1 - rest / 1000 / seconds);
     Animated.timing(fill, { toValue: 1, duration: rest, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }).start();
-    const save = setInterval(count, saveEvery), full = setTimeout(count, rest + 50);
+    let after: ReturnType<typeof setInterval> | undefined;
+    const save = setInterval(count, saveEvery), full = setTimeout(() => { count(); clearInterval(save); after = setInterval(count, afterFull); }, rest + 50);
     const cheers = ([[seconds / 2, '벌써 절반을 읽었어요'], [60, '1분 남았어요. 거의 다 왔어요']] as const)
-      .filter(([at]) => rest / 1000 > at).map(([at, text]) => setTimeout(() => { haptic('select'); setSay(text); }, rest - at * 1000));
-    return () => { clearInterval(save); clearTimeout(full); cheers.forEach(clearTimeout); fill.stopAnimation(); count(); };
+      .filter(([at]) => rest / 1000 > at && (at === 60 || at > 120)) // 짧은 목표에서는 두 응원이 붙어 나오지 않게 하나만 합니다.
+      .map(([at, text]) => setTimeout(() => { haptic('select'); setSay(text); }, rest - at * 1000));
+    return () => { clearInterval(save); clearTimeout(full); clearInterval(after); cheers.forEach(clearTimeout); fill.stopAnimation(); count(); };
   }, [running, seconds, today, left, addTime, fill]);
 
   return <>

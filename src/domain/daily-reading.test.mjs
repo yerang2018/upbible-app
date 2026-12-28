@@ -1,28 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSeconds, daysToRead, emptyDaily, fillToday, isDone, isDue, minuteChoices, onDate, readVerse, restoreDaily, roundOn, savedYesterday, setGoal, solve, startAt, streakOf } from './daily-reading.ts';
+import { addSeconds, daysToRead, emptyDaily, finishQuiz, isDone, minuteChoices, onDate, readVerse, restoreDaily, roundOn, savedYesterday, setGoal, solve, startAt, streakOf } from './daily-reading.ts';
 
 const total = 1000, first = 100;
 const on = (state, date) => onDate(state, first, date);
 const begin = goal => ({ ...emptyDaily, goal: { minutes: 5, days: 7, quiz: 3, ...goal } });
-const fill = (state, date) => fillToday(addSeconds(on(state, date), 300));
+const fill = (state, date) => addSeconds(on(state, date), 300);
 
-test('고를 수 있는 시간은 5분부터입니다', () => assert.equal(Math.min(...minuteChoices), 5));
+test('고를 수 있는 시간은 3분부터 60분까지입니다', () => assert.deepEqual([minuteChoices[0], minuteChoices.at(-1)], [3, 60]));
 
-test('목표 시간을 읽고 복습 퀴즈까지 풀어야 한 칸이 채워집니다', () => {
+test('목표 시간을 읽으면 퀴즈를 풀지 않아도 바로 한 칸이 채워집니다', () => {
   let state = on(begin(), '2027-01-01');
   assert.equal(state.at, first);
   for (let index = first; index < first + 10; index += 1) state = readVerse(state, index, total);
   state = addSeconds(state, 299);
-  assert.equal(isDue(state), false);
-  assert.equal(fillToday(state), state); // 시간을 다 읽기 전에는 채워지지 않습니다.
-  state = addSeconds(state, 1);
-  assert.equal(isDue(state), true);
   assert.equal(isDone(state), false);
   assert.equal(streakOf(state, '2027-01-01'), 0);
-  state = fillToday(state);
+  state = addSeconds(state, 1);
   assert.equal(isDone(state), true);
-  assert.equal(isDue(state), false);
+  assert.equal(streakOf(state, '2027-01-01'), 1);
   assert.deepEqual(state.trail, [{ date: '2027-01-01', from: first, to: first + 9 }]);
   // 더 읽으면 오늘 칸에 담기고, 칸이 또 늘지는 않습니다.
   state = addSeconds(readVerse(state, first + 10, total), 400);
@@ -103,19 +99,19 @@ test('스스로 정한 목표를 이룰 때마다 색이 하나씩 넘어가고,
   assert.deepEqual(restoreDaily(JSON.parse(JSON.stringify(state)), total).wins, state.wins);
 });
 
-test('시간이나 책을 바꿔도 채운 칸은 그대로이고, 이미 읽은 시간으로 줄이면 바로 퀴즈로 넘어갑니다', () => {
+test('시간이나 책을 바꿔도 채운 칸은 그대로이고, 이미 읽은 만큼으로 줄이면 오늘 칸이 바로 채워집니다', () => {
   const done = fill(begin(), '2027-01-01');
   assert.deepEqual(startAt(setGoal(done, { minutes: 30, days: 30 }), 0).trail, done.trail);
   const long = addSeconds(on(begin({ minutes: 30 }), '2027-01-01'), 400);
-  assert.equal(isDue(long), false);
-  assert.equal(isDue(setGoal(long, { minutes: 5, days: 7 })), true);
+  assert.equal(isDone(long), false);
+  assert.equal(isDone(setGoal(long, { minutes: 5, days: 7 })), true);
 });
 
 test('퀴즈는 시간을 채울 때까지 읽은 절에서만 냅니다', () => {
   let state = on(begin(), '2027-01-01');
   for (const index of [first, first + 1, first + 1, 700]) state = readVerse(state, index, total);
   assert.deepEqual(state.today.seen, [first, first + 1, 700]);
-  state = readVerse(addSeconds(state, 300), first + 2, total); // 퀴즈를 미루고 더 읽어도 문제는 그대로입니다.
+  state = readVerse(addSeconds(state, 300), first + 2, total); // 칸을 채운 뒤 더 읽어도 문제는 그대로입니다.
   assert.deepEqual(state.today.seen, [first, first + 1, 700]);
   assert.equal(state.today.to, first + 2);
 });
@@ -127,14 +123,27 @@ test('푼 문제는 남아, 나갔다 와도 이어서 풉니다', () => {
   assert.deepEqual(on(state, '2027-01-02').today.solved, []);
 });
 
+test('퀴즈까지 푼 날은 그 칸에 적히고, 지난 날의 칸에도 적을 수 있습니다', () => {
+  const state = fill(fill(begin(), '2027-01-01'), '2027-01-02');
+  const solved = finishQuiz(state, '2027-01-01');
+  assert.deepEqual(solved.trail.map(step => step.quiz), [true, undefined]);
+  assert.deepEqual(finishQuiz(state, '2027-02-01').trail, state.trail); // 채우지 않은 날에는 적지 않습니다.
+  assert.equal(streakOf(solved, '2027-01-02'), 2);
+  assert.deepEqual(restoreDaily(JSON.parse(JSON.stringify(solved)), total).trail, solved.trail);
+  assert.equal('quiz' in restoreDaily({ ...solved, trail: [{ ...solved.trail[0], quiz: 'x' }] }, total).trail[0], false);
+});
+
 test('시간을 채운 뒤 다른 책을 골라도 오늘 읽은 만큼만 칸에 담깁니다', () => {
   let state = on(begin(), '2027-01-01');
   for (let index = first; index < first + 5; index += 1) state = readVerse(state, index, total);
-  const due = readVerse(startAt(addSeconds(state, 300), 0), 0, total);
-  assert.deepEqual(fillToday(due).trail, [{ date: '2027-01-01', from: first, to: first + 4 }]);
-  const done = readVerse(startAt(fillToday(addSeconds(state, 300)), 0), 0, total);
+  const done = readVerse(startAt(addSeconds(state, 300), 0), 0, total);
   assert.deepEqual(done.trail, [{ date: '2027-01-01', from: first, to: first + 4 }]);
   assert.equal(done.at, 1);
+});
+
+test('퀴즈까지 풀어야 채워지던 때에 시간만 채워 둔 기록은 채운 날로 엽니다', () => {
+  const state = on(begin(), '2027-01-01'), old = { ...state, today: { ...state.today, seconds: 320, to: first + 3 } };
+  assert.deepEqual(restoreDaily(old, total).trail, [{ date: '2027-01-01', from: first, to: first + 3 }]);
 });
 
 test('읽은 절을 적지 않던 때의 기록은 이어 읽은 자리로 대신합니다', () => {
@@ -143,7 +152,7 @@ test('읽은 절을 적지 않던 때의 기록은 이어 읽은 자리로 대�
 });
 
 test('깨진 기록은 버리고, 책을 며칠에 읽을지 어림합니다', () => {
-  assert.deepEqual(restoreDaily({ goal: { minutes: 3, days: 7 }, at: -1, trail: [{ date: 'x' }], kept: [1] }, total), emptyDaily);
+  assert.deepEqual(restoreDaily({ goal: { minutes: 2, days: 7 }, at: -1, trail: [{ date: 'x' }], kept: [1] }, total), emptyDaily);
   assert.deepEqual(restoreDaily(null, total), emptyDaily);
   const state = fill(begin(), '2027-01-01');
   assert.deepEqual(restoreDaily(JSON.parse(JSON.stringify(state)), total), state);

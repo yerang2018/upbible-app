@@ -1,22 +1,22 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '../components/AppText';
+import { Confetti } from '../components/Confetti';
 import { LineIcon } from '../components/LineIcon';
 import { BigButton, Raised } from '../components/Raised';
 import type { Tone } from '../components/Raised';
 import { Pressable } from '../components/Touch';
 import { bible } from '../data/bible';
-import { readyQuestions } from '../data/quiz';
-import { defaultGoal, isDue } from '../domain/daily-reading';
-import { makeQuiz } from '../domain/quiz';
+import { defaultGoal, roundOn } from '../domain/daily-reading';
 import type { Question } from '../domain/quiz';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { useDailyReading } from '../state/DailyReading';
+import { placeOf, quizOf } from '../state/dayQuiz';
 import { Tinted, useTint } from '../state/Tint';
 import { useToday } from '../state/useToday';
 import { colors, motion, serif } from '../theme';
@@ -25,63 +25,57 @@ const native = Platform.OS !== 'web';
 const counts = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const addressOf = ({ bookName, chapter, verse }: { bookName: string; chapter: number; verse: number }) => `${bookName} ${chapter}장 ${verse}절`;
 
-// 오늘 목표 시간을 읽고 나면 이어지는 복습 퀴즈입니다. 끝까지 풀면 길에 오늘 칸이 채워지고 칭찬 화면으로 넘어갑니다.
+// 채운 칸에서 원할 때 푸는 복습 퀴즈입니다. 칭찬 화면 끝에서 권하고, 길에서 칸을 누르면 며칠 뒤에도 풀 수 있습니다.
 export default function QuizScreen() {
+  const { date } = useLocalSearchParams<{ date?: string }>();
   const daily = useDailyReading();
   const { background } = useAppearance();
-  return daily.ready ? <Quiz /> : <View style={[styles.screen, { backgroundColor: background }]}><ActivityIndicator color={colors.navy} style={styles.loading} /></View>;
+  if (!daily.ready) return <View style={[styles.screen, { backgroundColor: background }]}><ActivityIndicator color={colors.navy} style={styles.loading} /></View>;
+  return <Quiz date={date ?? ''} />;
 }
 
-function Quiz() {
+function Quiz({ date }: { date: string }) {
   const daily = useDailyReading();
   const { solve, finish } = daily;
   const { background } = useAppearance();
-  const [date] = useState(useToday());
+  const today = useToday();
   // 푸는 동안 문제와 색이 바뀌지 않도록 처음 열 때의 기록으로 정해 둡니다.
   const [start] = useState(() => {
-    const day = daily.on(date), seen = day.today.seen.length > 0 ? day.today.seen : [day.today.from];
-    const quiz = makeQuiz(seen, date, bible.verses, readyQuestions, (day.goal ?? defaultGoal).quiz);
-    return { due: isDue(day), quiz, round: daily.round, minutes: (day.goal ?? defaultGoal).minutes, place: placeOf(seen),
-      left: quiz.map((_, index) => index).filter(index => !day.today.solved.includes(index)) };
+    const day = daily.on(today), at = day.trail.findIndex(step => step.date === date), step = day.trail[at];
+    const quiz = step ? quizOf(step, day, (day.goal ?? defaultGoal).quiz) : [], all = quiz.map((_, index) => index);
+    // 오늘 풀다가 나갔으면 남은 문제부터, 이미 다 푼 날은 처음부터 다시 풉니다.
+    const left = step && !step.quiz && day.today.date === date ? all.filter(index => !day.today.solved.includes(index)) : all;
+    return { quiz, left: left.length > 0 ? left : all, round: step ? roundOn(day, date) : daily.round, number: at + 1, place: step ? placeOf(step) : '' };
   });
-  const { quiz, due } = start;
-  const [begun, setBegun] = useState(start.left.length < quiz.length && start.left.length > 0);
+  const { quiz } = start, none = quiz.length === 0;
   // again은 한 번 틀려서 끝에 다시 내는 문제입니다.
   const [queue, setQueue] = useState(() => start.left.map(index => ({ index, again: false })));
   const [turn, setTurn] = useState(0);
   const now = queue[0] as typeof queue[number] | undefined;
   const cleared = quiz.length - new Set(queue.map(({ index }) => index)).size;
 
-  useEffect(() => { if (!due) router.replace('/'); }, [due]);
-  // 나가도 푼 문제는 남습니다. 길에서 이어서 풀 수 있습니다.
+  useEffect(() => { if (none) router.replace('/'); }, [none]);
+  // 나가도 오늘 푼 문제는 남습니다. 길에서 이어서 풀 수 있습니다.
   const leave = () => { router.back(); router.navigate('/'); };
-  const end = () => { finish(date); router.replace('/done'); };
   const next = (right: boolean) => {
     if (!now) return;
     const rest = queue.slice(1), over = right || now.again;
     if (over) solve(date, now.index);
-    if (over && rest.length === 0) { end(); return; }
+    if (over && rest.length === 0) finish(date);
     setQueue(over ? rest : [...rest, { index: now.index, again: true }]);
     setTurn(turn + 1);
   };
-  if (!due) return null;
+  if (none) return null;
   return <Tinted round={start.round}><SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: background }]}>
     <View style={styles.head}>
-      <Pressable haptic="light" accessibilityRole="button" accessibilityLabel="나가기. 길에서 이어서 풀 수 있습니다" onPress={leave} style={styles.close}>
+      <Pressable haptic="light" accessibilityRole="button" accessibilityLabel="퀴즈 닫기" onPress={leave} style={styles.close}>
         <LineIcon name="close" size={18} color={colors.muted} />
       </Pressable>
-      {begun && <Progress count={cleared} size={quiz.length} />}
+      <Progress count={cleared} size={quiz.length} />
     </View>
-    {begun && now ? <Ask key={turn} question={quiz[now.index]} again={now.again} turn={turn} onNext={next} />
-      : <Intro minutes={start.minutes} place={start.place} count={queue.length} onStart={() => queue.length > 0 ? setBegun(true) : end()} />}
+    {now ? <Ask key={turn} question={quiz[now.index]} again={now.again} turn={turn} onNext={next} />
+      : <Finish number={start.number} count={quiz.length} place={start.place} onClose={leave} />}
   </SafeAreaView></Tinted>;
-}
-
-// 오늘 읽은 곳을 짧게 부릅니다. 여러 책을 읽었으면 묶어서 부릅니다.
-function placeOf(seen: readonly number[]) {
-  const verses = [...seen].sort((left, right) => left - right).map(index => bible.verses[index]), first = verses[0], last = verses[verses.length - 1];
-  if (first.bookId !== last.bookId) return '오늘 읽은 말씀에서';
-  return `방금 읽은 ${first.bookName} ${first.chapter === last.chapter ? `${first.chapter}장` : `${first.chapter}~${last.chapter}장`}에서`;
 }
 
 function Progress({ count, size }: { count: number; size: number }) {
@@ -104,18 +98,34 @@ function Enter({ children, style, from = 'right' }: { children: ReactNode; style
   return <Animated.View style={[style, { opacity: show, transform: [from === 'right' ? { translateX: move } : { translateY: move }] }]}>{children}</Animated.View>;
 }
 
-function Intro({ minutes, place, count, onStart }: { minutes: number; place: string; count: number; onStart: () => void }) {
+// 다 풀면 길의 그 칸에 테두리가 하나 더 둘러집니다. 여기서 둘러지는 모습을 먼저 보여 줍니다.
+const disc = 132, hoop = 184, hoopLine = 9;
+function Finish({ number, count, place, onClose }: { number: number; count: number; place: string; onClose: () => void }) {
   const tint = useTint(), insets = useSafeAreaInsets();
-  return <Enter style={styles.body}>
+  const { reduceMotion } = useAppearance();
+  const [grow] = useState(() => new Animated.Value(0));
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(`${counts[count - 1]} 문제를 모두 풀었습니다`);
+    const animation = Animated.sequence([Animated.delay(250), Animated.spring(grow, { toValue: 1, stiffness: 260, damping: 11, mass: 0.9, useNativeDriver: native })]);
+    animation.start();
+    const timer = setTimeout(() => { haptic('finish'); setBurst(true); }, 380);
+    return () => { clearTimeout(timer); animation.stop(); };
+  }, [grow, count]);
+  return <View style={styles.body}>
+    {burst && !reduceMotion && <Confetti />}
     <View style={styles.intro}>
-      <View accessible accessibilityRole="header" accessibilityLabel={`${minutes}분을 채웠습니다`} style={styles.filled}>
-        <Text style={[styles.minutes, { color: tint.mainStrong }]}>{minutes}</Text>
-        <Text style={[styles.unit, { color: tint.mainDeep }]}>분을 채웠습니다</Text>
+      <View style={styles.medal}>
+        <Animated.View style={[styles.hoop, { borderColor: tint.mainStrong, opacity: grow.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }),
+          transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [reduceMotion ? 1 : 1.7, 1] }) }] }]} />
+        <View style={[styles.disc, { top: (hoop - disc) / 2 + 5, backgroundColor: tint.mainEdge }]} />
+        <View style={[styles.disc, { top: (hoop - disc) / 2 - 4, backgroundColor: tint.main }]}><Text style={[styles.discNumber, { color: tint.mainDeep }]}>{number}</Text></View>
       </View>
-      <Text style={styles.line}>{count > 0 ? `${place}\n${counts[count - 1]} 문제만 풀면 오늘 칸이 채워집니다` : '오늘 칸을 채울 수 있습니다'}</Text>
+      <Text accessibilityRole="header" style={[styles.unit, { color: tint.mainDeep }]}>{counts[count - 1]} 문제를 모두 풀었어요!</Text>
+      <Text style={styles.line}>{place}, 읽고 복습까지 마쳤습니다</Text>
     </View>
-    <View style={{ paddingHorizontal: 24, paddingBottom: Math.max(24, insets.bottom) }}><BigButton label={count > 0 ? '복습 시작' : '오늘 칸 채우기'} onPress={onStart} /></View>
-  </Enter>;
+    <View style={{ paddingHorizontal: 24, paddingBottom: Math.max(24, insets.bottom) }}><BigButton label="마치기" onPress={onClose} /></View>
+  </View>;
 }
 
 const heads = { choice: '읽은 내용', truth: '맞을까요, 아닐까요?', blank: '빈칸에 들어갈 말을 골라 주세요', match: '서로 어울리는 것끼리 이어 주세요' };
@@ -237,9 +247,11 @@ const styles = StyleSheet.create({
   pieces: { flex: 1, flexDirection: 'row', gap: 8 },
   piece: { flex: 1, height: 8, borderRadius: 4 },
   intro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24 },
-  filled: { alignItems: 'center' },
-  minutes: { fontFamily: serif, fontSize: 160, lineHeight: 180 },
-  unit: { fontSize: 28, lineHeight: 40, fontWeight: '800' },
+  medal: { width: hoop, height: hoop, alignItems: 'center', justifyContent: 'center' },
+  hoop: { ...StyleSheet.absoluteFill, borderRadius: hoop / 2, borderWidth: hoopLine },
+  disc: { position: 'absolute', width: disc, height: disc, borderRadius: disc / 2, alignItems: 'center', justifyContent: 'center' }, // 두 겹을 살짝 어긋나게 놓아 길의 칸처럼 두께를 냅니다.
+  discNumber: { fontFamily: serif, fontSize: 56, lineHeight: 68 },
+  unit: { fontSize: 28, lineHeight: 40, fontWeight: '800', textAlign: 'center' },
   line: { color: colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center' },
   ask: { flex: 1 },
   askInside: { paddingHorizontal: 24, paddingVertical: 16, gap: 16 },

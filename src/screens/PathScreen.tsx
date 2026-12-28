@@ -14,9 +14,12 @@ import { StreakCard } from '../components/StreakCard';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { Pressable } from '../components/Touch';
 import { bible, books } from '../data/bible';
+import { quizMinutes } from '../domain/daily-reading';
 import { useAppearance } from '../state/Appearance';
+import { placeOf } from '../state/dayQuiz';
 import { useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
+import type { DailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
 import { colors } from '../theme';
 
@@ -30,6 +33,8 @@ export default function PathScreen() {
   const { daily, now, total, starts, roundAt, next: { bookId, bookName } } = path;
   const { ask } = daily;
   const [choosing, setChoosing] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null); // 눌러 본 채운 칸
+  const pick = (index: number) => { if (index >= now) path.read(); else setPicked(index); };
   const list = useRef<FlatList<number>>(null);
   const seen = useRef(false);
   const counted = useRef<number | null>(null);
@@ -39,8 +44,8 @@ export default function PathScreen() {
   const topOf = (index: number) => pathRow * index + pathGap * (roundAt(index) - roundAt(0) - (starts(index) ? 1 : 0));
   const place = Math.max(0, topOf(now) - above * pathRow);
   const steps = useMemo(() => Array.from({ length: total }, (_, index) => index), [total]);
-  // 시간을 채우고 말씀을 넘기지 않은 채 돌아왔으면 복습 퀴즈를 여기서 엽니다.
-  useFocusEffect(useCallback(() => { if (ask()) router.push('/quiz'); }, [ask]));
+  // 시간을 채우고 말씀을 넘기지 않은 채 돌아왔으면 칭찬 화면을 여기서 엽니다.
+  useFocusEffect(useCallback(() => { if (ask()) router.push('/done'); }, [ask]));
   // 칸을 채우고 돌아온 순간에만 그 칸이 튀어나옵니다.
   useFocusEffect(useCallback(() => {
     if (!daily.ready) return;
@@ -66,7 +71,7 @@ export default function PathScreen() {
     {daily.ready && <View style={styles.card}><StreakCard path={path} fresh={fresh !== null} onPress={() => router.push('/goal')} /></View>}
     <View style={{ flex: 1 }}>
       {!daily.ready ? <ActivityIndicator color={colors.navy} style={{ flex: 1 }} /> : <FlatList ref={list} data={steps}
-        keyExtractor={String} extraData={[path, fresh]} renderItem={({ item: index }) => <PathStep index={index} path={path} fresh={index === fresh} />}
+        keyExtractor={String} extraData={[path, fresh]} renderItem={({ item: index }) => <PathStep index={index} path={path} fresh={index === fresh} onPick={pick} />}
         getItemLayout={(_, index) => ({ index, length: pathRow + (starts(index) ? pathGap : 0), offset: fade + topOf(index) })} initialNumToRender={12} windowSize={7}
         initialScrollIndex={Math.min(total - 1, Math.floor(place / pathRow))} showsVerticalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingTop: fade, paddingBottom: tabSpace + floor + fade }} />}
@@ -76,6 +81,7 @@ export default function PathScreen() {
         <BigButton label={path.label} disabled={!daily.ready} onPress={path.read} />
       </View>
     </View>
+    {picked !== null && picked < now && <DaySheet path={path} index={picked} onClose={() => setPicked(null)} />}
     {choosing && <BookSheet current={bookId} onClose={() => setChoosing(false)}
       onChoose={index => { daily.chooseBook(index); setChoosing(false); }} />}
   </SafeAreaView>;
@@ -90,6 +96,20 @@ function Fade({ top, up = false, color }: { top: number; up?: boolean; color: st
     </LinearGradient></Defs>
     <Rect width="100%" height={fade} fill={`url(#${id})`} />
   </Svg></View>;
+}
+
+// 채운 칸을 누르면 그날 읽은 말씀을 다시 읽거나 그날의 복습 퀴즈를 풉니다(2026-12-29 예랑님 요청).
+function DaySheet({ path, index, onClose }: { path: DailyPath; index: number; onClose: () => void }) {
+  const step = path.trail[index], count = path.quizCount(index), [, month, day] = step.date.split('-').map(Number);
+  const again = () => { onClose(); path.again(index); };
+  const solve = () => { onClose(); router.push({ pathname: '/quiz', params: { date: step.date } }); };
+  return <BottomSheet visible title={`${index + 1}번째 칸`} onClose={onClose}>
+    <Text style={styles.day}>{month}월 {day}일에 읽은 말씀입니다.{'\n'}{placeOf(step)}, 모두 {step.to - step.from + 1}절</Text>
+    <View style={styles.choices}>
+      <BigButton label="다시 읽기" quiet={count > 0 && !step.quiz} onPress={again} />
+      {count > 0 && <BigButton label={step.quiz ? '퀴즈 다시 풀기' : `퀴즈 풀기 (${count}문제, ${quizMinutes(count)}분쯤)`} quiet={step.quiz === true} onPress={solve} />}
+    </View>
+  </BottomSheet>;
 }
 
 const testaments = [{ id: 'old', label: '구약', hint: '구약 성경 선택' }, { id: 'new', label: '신약', hint: '신약 성경 선택' }] as const;
@@ -121,4 +141,6 @@ const styles = StyleSheet.create({
   choice: { width: '48%', minHeight: 48, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 16 },
   choiceText: { color: colors.navy, fontSize: 16 },
   chosenText: { fontWeight: '600' },
+  day: { color: colors.muted, fontSize: 15, lineHeight: 24 },
+  choices: { gap: 8, paddingVertical: 16 },
 });

@@ -4,14 +4,16 @@ import type { ComponentRef } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppearance } from '../state/Appearance';
-import { layoutVerseLines } from '../domain/verse-lines';
+import { layoutVerseLines, verseLineWidth } from '../domain/verse-lines';
 import fontMetrics from '../data/verse-font-metrics.json';
 import { colors, serif } from '../theme';
+import type { WordLook } from './TurningPage';
 
 type Props = {
   text: string; label: string; width: number; height: number; fontSize: number; onDoubleTap: () => void;
   bottomInset?: number; // 화면 위에 떠 있는 아래 탭이 가리는 높이
   hideHint?: boolean; // 듣는 동안에는 같은 자리에 목소리와 속도가 나옵니다
+  word?: WordLook; // 어절마다 따로 떠오르는 효과에서 어절 하나의 움직임
 };
 
 // 긴 구절 안내는 한 번 가로로 넘긴 뒤에는 다시 띄우지 않습니다(앱을 다시 켜면 한 번 더).
@@ -22,7 +24,7 @@ export function VerseStory(props: Props) {
   return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize, props.bottomInset])} {...props} />;
 }
 
-function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, bottomInset = 0, hideHint = false }: Props) {
+function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, bottomInset = 0, hideHint = false, word }: Props) {
   const { reduceMotion } = useAppearance();
   const [page, setPage] = useState(0);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -44,6 +46,15 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
     () => layoutVerseLines(text, bodyWidth, bodyHeight, fontSize, fontMetrics),
     [text, bodyWidth, bodyHeight, fontSize],
   );
+  const letter = { fontSize, lineHeight: rowHeight, height: rowHeight + 8 };
+  // 어절을 따로 그릴 때도 한 줄로 그릴 때와 같은 자리에 놓이도록, 글꼴에서 잰 빈칸 너비를 그대로 씁니다.
+  const wordLine = (lines: string[], lineIndex: number, look: WordLook) => {
+    const all = lines.map(line => line.trim().split(/\s+/)), before = all.slice(0, lineIndex).flat().length, total = all.flat().length;
+    return <View style={[styles.words, { width: bodyWidth, columnGap: verseLineWidth(' ', fontSize, fontMetrics) }]}>
+      {all[lineIndex].map((part, index) => <Animated.Text key={index} style={[styles.text, letter, look((before + index) / total)]} numberOfLines={1}
+        allowFontScaling={false} maxFontSizeMultiplier={1}>{part}</Animated.Text>)}
+    </View>;
+  };
   const [showHint, setShowHint] = useState(() => pages.length > 1 && !swipeHintSeen);
   const [hintOpacity] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -93,9 +104,9 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
               {/* 한 줄마다 독립된 Text를 배치해 여러 줄 자동 줄바꿈과 높이 측정에 의존하지 않습니다. */}
               <View accessible={false} style={{ width: bodyWidth, paddingBottom: 8 }}>
                 {lines.map((line, lineIndex) => <View key={lineIndex} style={{ height: rowHeight }}>
-                  <Text style={[styles.text, { width: bodyWidth, height: rowHeight + 8,
-                    fontSize, lineHeight: rowHeight }]} numberOfLines={1} ellipsizeMode="clip"
-                    allowFontScaling={false} maxFontSizeMultiplier={1}>{line.trim()}</Text>
+                  {word ? wordLine(lines, lineIndex, word)
+                    : <Text style={[styles.text, letter, { width: bodyWidth }]} numberOfLines={1} ellipsizeMode="clip"
+                      allowFontScaling={false} maxFontSizeMultiplier={1}>{line.trim()}</Text>}
                 </View>)}
               </View>
             </Pressable>
@@ -107,6 +118,7 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
 
 const styles = StyleSheet.create({
   text: { fontFamily: serif, color: colors.navy, textAlign: 'center' },
+  words: { flexDirection: 'row', justifyContent: 'center' },
   body: { position: 'absolute', left: 0, right: 0, justifyContent: 'center', alignItems: 'center' },
   pager: { width: '100%' },
   part: { justifyContent: 'center', alignItems: 'center' },

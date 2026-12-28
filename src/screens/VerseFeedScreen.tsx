@@ -19,6 +19,7 @@ import { Pill } from '../components/Pill';
 import { ReadingClock } from '../components/ReadingClock';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
+import { StackedCell, TurningPage, besideLook, covers, overlaps, stageOf, travelOf, wordLook } from '../components/TurningPage';
 import { VerseStory } from '../components/VerseStory';
 import { bible } from '../data/bible';
 import { feedPositionOf, feedVerses } from '../data/reading-scope';
@@ -28,7 +29,9 @@ import type { Verse } from '../domain/bible-model';
 import { nextSpeed, speedLabel, voiceOf } from '../domain/listening';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
-import { isDone, isDue } from '../domain/daily-reading';
+import { isDone } from '../domain/daily-reading';
+import { tapped, tapsAt } from '../domain/page-turn';
+import type { Turn } from '../domain/page-turn';
 import { useAppLock } from '../state/AppLock';
 import { usePremium } from '../state/Premium';
 import { useReader } from '../state/ReaderState';
@@ -50,7 +53,8 @@ type PageProps = {
   onChapters: (verse: Verse) => void; onShare: (verse: Verse) => void;
   onComments: (verse: Verse) => void;
   listening: boolean; onListen: (verse: Verse) => void;
-  bottomInset: number; index: number; scrollY: Animated.Value | null;
+  bottomInset: number; index: number; scrollY: Animated.Value; turn: Turn;
+  asleep: boolean; // 지금 말씀과 같은 자리에 겹쳐 기다리는 앞뒤 말씀. 눌리거나 읽히지 않게 합니다.
 };
 
 const native = Platform.OS !== 'web';
@@ -61,7 +65,7 @@ function ScrollValue({ start, children }: { start: number; children: (value: Ani
 }
 
 const VersePage = memo(function VersePage({ item, width, height, fontLevel, liked, saved, commentCount,
-  onLike, onSave, onChapters, onShare, onComments, listening, onListen, bottomInset, index, scrollY }: PageProps) {
+  onLike, onSave, onChapters, onShare, onComments, listening, onListen, bottomInset, index, scrollY, turn, asleep }: PageProps) {
   const { background, reduceMotion } = useAppearance();
   const [pop] = useState(() => new Animated.Value(0));
   const [keep] = useState(() => new Animated.Value(0));
@@ -91,21 +95,16 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   };
   const save = () => { onSave(item.id); haptic('light'); bounce(keep); };
   const popScale = (value: Animated.Value) => ({ transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }] });
-  // 넘기는 동안 말씀이 둥근 카드로 작아지고, 다음 카드가 화면을 가득 채우며 펼쳐집니다(애플 도서 앱의 책 카드 참고).
-  // 손가락을 따라 움직이므로 중간에 멈춰도 자연스럽습니다.
-  const travel = scrollY && height > 0 && !reduceMotion ? scrollY.interpolate({
-    inputRange: [(index - 1) * height, index * height, (index + 1) * height], outputRange: [-1, 0, 1], extrapolate: 'clamp' }) : null;
-  const pageFade = travel?.interpolate({ inputRange: [-1, -0.8, 0, 0.8, 1], outputRange: [0, 0.1, 1, 0.1, 0] });
-  const cardScale = travel?.interpolate({ inputRange: [-1, -0.4, 0, 0.4, 1], outputRange: [0.88, 0.9, 1, 0.9, 0.88] });
-  const cardRadius = travel?.interpolate({ inputRange: [-0.4, 0, 0.4], outputRange: [36, 0, 36], extrapolate: 'clamp' });
+  const travel = height > 0 && !reduceMotion ? travelOf(scrollY, index, height) : null;
+  const beside = besideLook(turn, travel);
   const circleSize = 44;
   // 구절 길이나 화면 크기에 따라 선택한 글자 크기를 변경하지 않습니다.
   const fontSize = fontSizes[fontLevel];
 
-  return <View style={{ width, height, backgroundColor: background }}><View style={styles.behind}>
-    <Animated.View style={[styles.card, { backgroundColor: background }, travel && { borderRadius: cardRadius, transform: [{ scale: cardScale! }] }]}>
-    <Animated.View style={[StyleSheet.absoluteFill, travel && { opacity: pageFade }]}>
-      <VerseStory text={item.text} label={reference(item)} width={width} height={height}
+  return <View pointerEvents={asleep ? 'none' : 'auto'} accessibilityElementsHidden={asleep} importantForAccessibility={asleep ? 'no-hide-descendants' : 'auto'}>
+    <TurningPage turn={turn} travel={travel} width={width} height={height} background={background}>
+    <Animated.View style={[StyleSheet.absoluteFill, turn === 'shrink' && beside]}>
+      <VerseStory word={wordLook(turn, travel)} text={item.text} label={reference(item)} width={width} height={height}
         fontSize={fontSize} onDoubleTap={() => like(true)} bottomInset={bottomInset} hideHint={listening} />
     </Animated.View>
     <Animated.View pointerEvents="none" style={[styles.burst, { bottom: bottomInset,
@@ -114,7 +113,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       <LineIcon name="heart" size={92} filled />
     </Animated.View>
 
-    <Animated.View style={[styles.actionRail, { bottom: bottomInset + 18 }, travel && { opacity: pageFade }]}>
+    <Animated.View style={[styles.actionRail, { bottom: bottomInset + 18 }, beside]}>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={listening ? '듣기 멈추기' : `${reference(item)}부터 듣기`}
         accessibilityState={{ selected: listening }} haptic="light" onPress={() => onListen(item)}>
@@ -145,15 +144,15 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       </Pressable>
     </Animated.View>
 
-    <Animated.View style={[styles.metadata, { bottom: bottomInset + 20 }, travel && { opacity: pageFade }]}>
+    <Animated.View style={[styles.metadata, { bottom: bottomInset + 20 }, beside]}>
       <Pressable feel="firm" style={styles.bookRow} accessibilityRole="button"
         accessibilityLabel={`${item.bookName} ${item.chapter}장. 책·장·절 선택`} onPress={() => onChapters(item)}>
         <Text style={styles.bookName}>{item.bookName} <Text style={styles.verseAddress}>{item.chapter}장 {item.verse}절</Text></Text>
         <LineIcon name="chevron" size={13} color={colors.muted} />
       </Pressable>
     </Animated.View>
-    </Animated.View>
-  </View></View>;
+    </TurningPage>
+  </View>;
 });
 
 type Sheet = 'location' | 'search' | 'listening' | null;
@@ -161,12 +160,12 @@ type Sheet = 'location' | 'search' | 'listening' | null;
 // 성경을 순서대로 한 절씩 읽는 '읽기' 탭입니다.
 export default function VerseFeedScreen() {
   const reader = useReader();
-  const { background } = useAppearance();
+  const { background, turn, reduceMotion } = useAppearance();
   const tint = useTint();
   const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead } = reader;
   const today = useToday();
   const daily = useDailyReading();
-  const { record: recordDaily, ask: askQuiz } = daily;
+  const { record: recordDaily, ask: askPraise } = daily;
   const premium = usePremium();
   const lock = useAppLock();
   const { count: countForLock } = lock;
@@ -191,9 +190,8 @@ export default function VerseFeedScreen() {
 
   // 오늘 목표 시간을 채우는 중이면 맨 위에 남은 시간을, 다 채웠으면 아래에 장 진도를 보여 줍니다.
   const day = daily.ready && daily.goal !== null ? daily.on(today) : null;
-  const due = day !== null && isDue(day), timing = day !== null && !isDone(day) && !due;
-  // 시간을 막 채웠고 아직 복습 퀴즈를 열기 전입니다. 넘기면 열린다고 알려 줍니다.
-  const waiting = due && !day.today.asked;
+  // 시간을 막 채웠고 아직 칭찬 화면을 열기 전입니다. 읽던 절을 마저 읽고 넘기면 열립니다. 그때까지 읽은 시간도 셉니다.
+  const waiting = day !== null && isDone(day) && !day.today.asked, timing = day !== null && (!isDone(day) || waiting);
 
   const cancelRead = useCallback(() => {
     if (readTimer.current) clearTimeout(readTimer.current.timer);
@@ -210,26 +208,36 @@ export default function VerseFeedScreen() {
     }, readDelay) };
   }, [cancelRead, recordRead, recordDaily, countForLock]);
 
-  // 복습 퀴즈는 넘기던 말씀이 제자리에 멈춘 뒤에 엽니다. 넘기는 도중에 열면 말씀이 어긋난 채로 남습니다.
-  const quizzing = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const openQuiz = useCallback(() => {
-    if (!quizzing.current) return;
-    clearTimeout(quizzing.current);
-    quizzing.current = null;
-    router.push('/quiz');
+  // 칭찬 화면은 넘기던 말씀이 제자리에 멈춘 뒤에 엽니다. 넘기는 도중에 열면 말씀이 어긋난 채로 남습니다.
+  const praising = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openPraise = useCallback(() => {
+    if (!praising.current) return;
+    clearTimeout(praising.current);
+    praising.current = null;
+    router.push('/done');
   }, []);
 
   const applyVisible = useCallback((verse: Verse) => {
-    // 손으로 넘겨 다음 말씀이 자리 잡을 때만 아주 약하게 톡 울립니다. 듣는 중에 저절로 넘어갈 때는 울리지 않습니다.
-    if (dragging.current && visibleId.current !== verse.id) haptic('select');
     visibleId.current = verse.id;
     setPosition(verse.id);
     scheduleRead(verse.id);
-    // 절을 읽는 도중에 끊지 않으려고, 시간을 채운 뒤 다음 절로 넘길 때 복습 퀴즈를 엽니다.
-    if (!askQuiz()) return false;
-    quizzing.current = setTimeout(openQuiz, 900);
+    // 절을 읽는 도중에 끊지 않으려고, 시간을 채운 뒤 다음 절로 넘길 때 칭찬 화면을 엽니다.
+    if (!askPraise()) return false;
+    praising.current = setTimeout(openPraise, 900);
     return true;
-  }, [setPosition, askQuiz, openQuiz, scheduleRead]);
+  }, [setPosition, askPraise, openPraise, scheduleRead]);
+
+  // 손으로 넘길 때만 톡 울립니다. 다이얼은 절반을 넘는 순간 딸깍, 카드는 자리 잡는 순간 착. 듣는 중에 저절로 넘어갈 때는 울리지 않습니다.
+  const lastTap = useRef(-1);
+  const tap = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!size.height) return;
+    const place = event.nativeEvent.contentOffset.y / size.height;
+    if (!dragging.current) { lastTap.current = Math.round(place); return; }
+    const near = tapped(turn, place, lastTap.current);
+    if (near === null) return;
+    lastTap.current = near;
+    haptic(tapsAt(turn) === 'half' ? 'select' : 'light');
+  };
 
   const listening = useListening(useCallback(id => {
     const index = feedPositionOf(id) + 1;
@@ -286,8 +294,8 @@ export default function VerseFeedScreen() {
     const verse = feedVerses[index];
     if (verse) { applyVisible(verse); follow(verse); }
     dragging.current = false;
-    openQuiz();
-  }, [applyVisible, follow, openQuiz, size.height]);
+    openPraise();
+  }, [applyVisible, follow, openPraise, size.height]);
 
   // 목록이 유지되는 동안 같은 콜백을 사용하여 개발 중 새로고침에도 넘김을 유지합니다.
   const [onVisibleChanged] = useState<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>(() =>
@@ -307,13 +315,13 @@ export default function VerseFeedScreen() {
     const renderItem: NonNullable<FlatListProps<Verse>['renderItem']> = ({ item, index }) => <VersePage
       key={`${item.id}:${fontLevel}`} item={item} width={size.width} height={size.height}
       fontLevel={fontLevel} liked={likes.includes(item.id)} saved={bookmarks.includes(item.id)}
-      listening={playing} bottomInset={bottomInset} index={index} scrollY={scrollY}
+      listening={playing} bottomInset={bottomInset} index={index} scrollY={scrollY} turn={turn} asleep={overlaps(turn) && !reduceMotion && index !== position}
       onListen={onListen}
       commentCount={reader.comments.filter(comment => comment.verseId === item.id).length} onComments={setCommentVerse}
       onLike={toggleLike} onSave={toggleBookmark}
       onChapters={openChapters} onShare={setShareVerse} />;
     return renderItem;
-  }, [playing, onListen, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, bottomInset, toggleLike, toggleBookmark, openChapters]);
+  }, [playing, onListen, fontLevel, likes, bookmarks, reader.comments, size.width, size.height, bottomInset, toggleLike, toggleBookmark, openChapters, turn, reduceMotion, position]);
 
   // 장 안에서 얼마나 읽었는지 보여 주는 막대는 절이 바뀔 때 부드럽게 늘어납니다.
   const chapterPart = current.verse / current.chapterLength;
@@ -329,20 +337,21 @@ export default function VerseFeedScreen() {
     }}>
       <TabBarSpace />
       {!ready || size.height === 0 || tabSpace === null ? <ActivityIndicator color={colors.navy} style={styles.loading} />
-        : <ScrollValue key={`${size.width}:${size.height}`} start={position * size.height}>
+        : <ScrollValue key={`${size.width}:${size.height}:${turn}`} start={position * size.height}>
           {scrollY => <Animated.FlatList ref={list} data={feedVerses}
             keyExtractor={item => item.id} renderItem={renderPage(scrollY)} initialScrollIndex={position}
             getItemLayout={(_, index) => ({ index, length: size.height, offset: size.height * index })}
             pagingEnabled snapToInterval={size.height} disableIntervalMomentum decelerationRate="fast"
+            CellRendererComponent={covers(turn) ? StackedCell : undefined} style={{ backgroundColor: reduceMotion ? background : stageOf(turn, tint, background) }}
             showsVerticalScrollIndicator={false} initialNumToRender={2} windowSize={3} maxToRenderPerBatch={3}
             scrollEventThrottle={16} contentInsetAdjustmentBehavior="never"
-            onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: native })}
+            onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: native, listener: tap })}
             onScrollBeginDrag={() => { dragging.current = true; }} onMomentumScrollEnd={onPageSettled} viewabilityConfig={viewabilityConfig} onViewableItemsChanged={onVisibleChanged}
             onScrollToIndexFailed={({ index }) => list.current?.scrollToOffset({ offset: index * size.height, animated: false })}
           />}
         </ScrollValue>}
       {timing && <ReadingClock verseId={currentId} today={today} pillTop={pillTop} />}
-      {waiting && <Pill text={`${daily.goal?.minutes}분을 채웠어요! 넘기면 복습 퀴즈가 나와요`} top={pillTop} />}
+      {waiting && <Pill text={`${daily.goal?.minutes}분을 채웠어요! 오늘 칸이 채워졌어요`} top={pillTop} />}
       {!timing && ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
         accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
         accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>
@@ -394,8 +403,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   feed: { flex: 1 },
   loading: { flex: 1 },
-  behind: { flex: 1, backgroundColor: colors.fillStrong },
-  card: { ...StyleSheet.absoluteFill, borderCurve: 'continuous', overflow: 'hidden' },
   // 위쪽 조작부: 글자 크기와 검색. 말씀 위에 떠 있으므로 유리로 만듭니다.
   // 왼쪽은 아래 장·절과 같은 24에서 시작하고, 오른쪽 검색은 아래 세로 버튼들과 가운데를 맞춥니다.
   feedHeader: { position: 'absolute', top: 8, left: 24, right: 16, zIndex: 5,

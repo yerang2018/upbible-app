@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { PropsWithChildren } from 'react';
 
 import { bible } from '../data/bible';
-import { addSeconds, defaultGoal, emptyDaily, fillToday, isDone, isDue, onDate, readVerse, restoreDaily, setGoal, solve, startAt } from '../domain/daily-reading';
+import { addSeconds, defaultGoal, emptyDaily, finishQuiz, isDone, onDate, readVerse, restoreDaily, setGoal, solve, startAt } from '../domain/daily-reading';
 import type { DailyReading, Goal, Today } from '../domain/daily-reading';
 import { dateKeyOf } from '../domain/reading-log';
 import { refreshReminder } from './DailyReminder';
@@ -23,8 +23,8 @@ type Value = {
   record: (id: string) => void;
   addTime: (seconds: number) => boolean; // 오늘 목표 시간을 막 채운 순간에만 true
   left: () => number; // 오늘 목표까지 남은 초
-  ask: () => boolean; // 시간을 채운 뒤 복습 퀴즈를 저절로 열 때 한 번만 true
-  // 퀴즈를 풀다가 자정을 넘겨도 시작한 날의 칸이 채워지도록 날짜를 받습니다.
+  ask: () => boolean; // 시간을 채운 뒤 칭찬 화면을 저절로 열 때 한 번만 true
+  // 지난 날의 퀴즈도 풀 수 있도록 날짜를 받습니다.
   solve: (date: string, question: number) => void;
   finish: (date: string) => void;
   chooseBook: (index: number) => void;
@@ -66,8 +66,8 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
   const state = ready ? loaded.state : null;
   // 시간이나 칸을 채우거나 목표를 바꾸면 알림을 다시 맞춥니다. 채운 날에는 오늘 알림이 울리지 않습니다.
   const lastDay = state?.trail.at(-1)?.date ?? null;
-  const minutes = state?.goal?.minutes, due = state?.today ? isDue(state as Today) : false;
-  useEffect(() => { if (ready && latest.current) void refreshReminder(latest.current.state, firstVerse); }, [ready, lastDay, minutes, due]);
+  const minutes = state?.goal?.minutes;
+  useEffect(() => { if (ready && latest.current) void refreshReminder(latest.current.state, firstVerse); }, [ready, lastDay, minutes]);
 
   // 읽기 화면의 넘김과 듣기가 끊기지 않도록, 기록이 바뀌어도 같은 함수를 씁니다.
   const actions = useMemo<Omit<Value, 'ready' | 'goal' | 'round' | 'on'>>(() => {
@@ -76,21 +76,22 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
       record: id => { const from = open(); if (from && bible.find(id)) save(readVerse(from, bible.positionOf(id), total)); },
       addTime: seconds => {
         const from = open();
-        if (!from || isDone(from)) return false;
-        // 목표를 채운 뒤에도 퀴즈로 넘어갈 때까지 읽은 시간을 마저 셉니다. 칭찬 화면에서 몇 분 몇 초를 읽었는지 보여 줍니다.
+        if (!from || (isDone(from) && from.today.asked)) return false;
+        // 목표를 채운 뒤에도 칭찬 화면이 열릴 때까지 읽은 시간을 마저 셉니다. 거기서 몇 분 몇 초를 읽었는지 보여 줍니다.
         const next = addSeconds(from, seconds);
         save(next);
-        return isDue(next) && !isDue(from);
+        return isDone(next) && !isDone(from);
       },
       left: () => { const from = open(); return from ? Math.max(0, (from.goal ?? defaultGoal).minutes * 60 - from.today.seconds) : 0; },
       ask: () => {
         const from = open();
-        if (!from || !isDue(from) || from.today.asked) return false;
+        if (!from || !isDone(from) || from.today.asked) return false;
         save({ ...from, today: { ...from.today, asked: true } });
         return true;
       },
-      solve: (date, question) => { const from = open(date); if (from) save(solve(from, question)); },
-      finish: date => { const from = open(date); if (from) save(fillToday(from)); },
+      // 지난 날의 퀴즈는 처음부터 다시 푸는 것이라 어디까지 풀었는지 적지 않습니다.
+      solve: (date, question) => { const from = latest.current?.state; if (from?.today?.date === date) save(solve(from as Today, question)); },
+      finish: date => { const from = latest.current?.state; if (from) save(finishQuiz(from, date)); },
       chooseBook: index => { const from = open(); if (from) save(startAt(from, index)); },
       chooseGoal: goal => { const from = open(); if (from) save(setGoal(from, goal)); },
     };

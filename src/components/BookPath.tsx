@@ -3,7 +3,6 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { bible } from '../data/bible';
-import { quizMinutes } from '../domain/daily-reading';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { Tinted, useTint } from '../state/Tint';
@@ -28,19 +27,21 @@ const around = Math.PI * (ring - line);
 
 // 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 채웠던 때의 색으로 남고, 남은 길은 아주 옅은 회색빛입니다.
 // 월계관은 스스로 정한 목표를 이루는 칸에만 두릅니다. 그다음 칸은 띄우고 새 색으로 시작합니다. fresh는 방금 채운 칸입니다.
-type StepProps = { index: number; path: DailyPath; fresh: boolean };
+// 복습 퀴즈까지 푼 칸은 테두리가 하나 더 둘러집니다(2026-12-29 예랑님 확인).
+type StepProps = { index: number; path: DailyPath; fresh: boolean; onPick: (index: number) => void };
 export function PathStep(props: StepProps) {
   return <Tinted round={props.path.roundAt(props.index)}><View style={props.path.starts(props.index) && { paddingTop: pathGap }}><Step {...props} /></View></Tinted>;
 }
-function Step({ index, path, fresh }: StepProps) {
+function Step({ index, path, fresh, onPick }: StepProps) {
   const tint = useTint();
   const { background } = useAppearance();
-  const { trail, now, total, target, done, due, part, note, next, goal, starts, onStep } = path;
+  const { trail, now, total, target, done, part, note, next, starts } = path;
   const isNow = index === now, passed = index < now;
   const filled = (at: number) => at < now || (at === now && !done), open = filled(index); // 오늘 칸을 채웠으면 다음 칸은 내일까지 회색입니다.
   const verse = isNow ? next : passed ? bible.verses[trail[index].from] : null;
   const before = index > 0 && passed ? bible.verses[trail[index - 1].from] : null;
   const crowned = path.isGoal(index), ahead = crowned && index > now;
+  const solved = passed && trail[index].quiz === true, asks = path.quizLeft && index === now - 1; // 오늘 칸에 퀴즈가 남았는지
   const tone = !open ? 'stone' : crowned ? 'mark' : 'main';
   const x = xOf(index), size = crowned ? small : node;
   const mark = passed && verse ? verse.bookId !== before?.bookId ? verse.bookName : verse.chapter !== before.chapter ? `${verse.chapter}장` : null : null;
@@ -52,7 +53,8 @@ function Step({ index, path, fresh }: StepProps) {
     <Svg width={width} height={pathRow} style={StyleSheet.absoluteFill}>
       {index > 0 && !starts(index) && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
       {index < total - 1 && !starts(index + 1) && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
-      {(crowned || (isNow && !done)) && <Circle cx={x} cy={middle} r={(crowned ? wreath : ring) / 2} fill={background} />}
+      {(crowned || solved || (isNow && !done)) && <Circle cx={x} cy={middle} r={(crowned ? wreath : ring) / 2} fill={background} />}
+      {solved && <Circle cx={x} cy={middle} r={crowned ? small / 2 + 6 : (ring - line) / 2} fill="none" stroke={tint.mainStrong} strokeWidth={crowned ? 3 : line} />}
       {isNow && !done && !crowned && <>
         <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={tint.stoneEdge} strokeWidth={line} />
         {part > 0 && <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={tint.mainStrong} strokeWidth={line} strokeLinecap="round"
@@ -66,15 +68,16 @@ function Step({ index, path, fresh }: StepProps) {
     </Animated.View>}
     {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2, borderColor: tint.mainStrong }, pop.ripple]} />}
     <Animated.View style={[styles.node, { left: x - size / 2, top: middle - (size + depth) / 2, width: size }, pop.node]}>
-      <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onStep(index)}
-        accessibilityLabel={`${index + 1}번째 칸, ${isNow ? due ? '복습 퀴즈가 남음' : note : passed ? crowned ? '목표를 이룬 칸' : '채움' : crowned ? `${target}일 목표` : '아직 채우지 않음'}${verse && !(isNow && due) ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
+      <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onPick(index)}
+        accessibilityLabel={`${index + 1}번째 칸, ${isNow ? note : passed ? `${crowned ? '목표를 이룬 칸' : '채움'}${solved ? ', 퀴즈까지 풂' : asks ? ', 퀴즈를 풀 수 있음' : ''}` : crowned ? `${target}일 목표` : '아직 채우지 않음'}${verse ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
         faceStyle={{ width: size, height: size }}>
         <Text style={[styles.number, { color: open ? tint.mainDeep : colors.muted }]}>{index + 1}</Text>
       </Raised>
     </Animated.View>
     <View pointerEvents="none" style={[styles.side, side]}>
       {isNow && (done ? <Text style={styles.note}>{note}</Text> : <Bubble text={note} right={right} />)}
-      {isNow && <Text style={styles.place}>{due ? `약 ${quizMinutes(goal.quiz)}분` : `${next.chapter}장 ${next.verse}절부터`}</Text>}
+      {isNow && <Text style={styles.place}>{next.chapter}장 {next.verse}절부터</Text>}
+      {asks && <Bubble text="퀴즈" right={right} />}
       {mark !== null && <Text style={styles.place}>{mark}</Text>}
       {ahead && <Text style={styles.note}>{target}일 목표</Text>}
       {ahead && <Text style={styles.place}>{index + 1 - now}칸 남음</Text>}
