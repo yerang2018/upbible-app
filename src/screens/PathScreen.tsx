@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   choice: { width: '48%', minHeight: 48, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 16 },
   chosen: { backgroundColor: colors.main },
   choiceText: { color: colors.navy, fontSize: 16 },
-  chosenText: { color: colors.paper, fontWeight: '600' },
+  chosenText: { color: colors.mainDeep, fontWeight: '600' },
 });

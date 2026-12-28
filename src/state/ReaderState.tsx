@@ -10,7 +10,7 @@ import { bible } from '../data/bible';
 import { restoreReaderRecord, preferredFontLevel } from '../domain/reader-preferences';
 import type { FontLevel, ReaderRecord } from '../domain/reader-preferences';
 import {
-  dateKeyOf, emptyReadingLog, homeEntry, logVerseRead, restoreReadingLog,
+  dateKeyOf, emptyReadingLog, logVerseRead, restoreReadingLog,
 } from '../domain/reading-log';
 import type { ReadingLog } from '../domain/reading-log';
 import { catchUp, createPlan, markRead } from '../domain/year-plan';
@@ -36,7 +36,6 @@ type ReaderState = ReaderRecord & {
   addComment: (verseId: string, text: string) => void;
   deleteComment: (id: string) => void;
   recordRead: (id: string) => void;
-  recordHome: (id: string) => void;
   startPlan: (id: string) => void;
   catchUpPlan: () => void;
 };
@@ -224,12 +223,6 @@ export function ReaderProvider({ children }: PropsWithChildren) {
       return plan === current.plan ? current : { ...current, plan };
     });
   }, []);
-  const recordHome = useCallback((id: string) => {
-    if (!writable.current || busyRef.current) return;
-    if (!bible.find(id)) return;
-    const date = dateKeyOf(new Date());
-    setReadingLog(current => logVerseRead(current, homeEntry(id), date));
-  }, []);
   const startPlan = useCallback((id: string) => {
     if (!writable.current || busyRef.current) return;
     if (!bible.find(id)) return;
@@ -278,7 +271,7 @@ export function ReaderProvider({ children }: PropsWithChildren) {
     setState(current => ({ ...current, comments: current.comments.filter(comment => comment.id !== id) }));
   }, []);
 
-  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, recordRead, recordHome, startPlan, catchUpPlan }}>
+  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, recordRead, startPlan, catchUpPlan }}>
     {children}
   </Context.Provider>;
 }

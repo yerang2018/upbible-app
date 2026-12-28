@@ -1,4 +1,4 @@
-import { Stack, router } from 'expo-router';
+import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentRef, ReactNode } from 'react';
@@ -47,9 +47,8 @@ export default function DoneScreen() {
   };
   const accept = () => { setAsked(true); reminder.setEnabled(true); };
   const promised = asked && !reminder.busy && reminder.setting.enabled;
-  const dark = page === 'mark';
-  return <SafeAreaView style={[styles.screen, { backgroundColor: dark ? colors.main : background }]}>
-    <Stack.Screen options={{ statusBarStyle: dark ? 'light' : 'dark' }} />
+  const green = page === 'mark';
+  return <SafeAreaView style={[styles.screen, { backgroundColor: green ? colors.main : background }]}>
     {page === 'today' && <TodayPage path={path} onNext={() => after('today')} />}
     {page === 'streak' && <StreakPage path={path} onNext={() => after('streak')} />}
     {page === 'mark' && <MarkPage path={path} reached={reached} onNext={() => after('mark')}
@@ -185,7 +184,7 @@ function StreakPage({ path, onNext }: PageProps) {
   </>;
 }
 
-// 3장. 중간 목표를 이룬 날에만 나옵니다. 화면이 초록으로 바뀌고 금색 월계관 잎이 하나씩 자랍니다.
+// 3장. 중간 목표를 이룬 날에만 나옵니다. 화면이 초록으로 바뀌고 흰 월계관 잎이 하나씩 자랍니다.
 function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: boolean; onGoal?: () => void }) {
   const { streak, trail, goal } = path;
   const { reduceMotion } = useAppearance();
@@ -218,8 +217,8 @@ function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: bool
     setSharing(false);
   };
   return <>
-    <View ref={card} collapsable={false} style={[styles.body, styles.dark]}>
-      <Laurel size={300} color={colors.gold} grown={grown}>
+    <View ref={card} collapsable={false} style={[styles.body, styles.green]}>
+      <Laurel size={300} color={colors.paper} grown={grown}>
         <Animated.View style={[styles.crowned, number]}>
           <Text style={[styles.markNumber, days > 99 && styles.markLong]}>{days}</Text>
           <Text style={styles.markUnit}>{linked ? '일 연속' : '칸'}</Text>
@@ -227,7 +226,7 @@ function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: bool
       </Laurel>
       <Animated.View style={[styles.words, words]}>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-        <Text style={styles.onDark}>지금까지 말씀 {total}절을 읽었습니다</Text>
+        <Text style={styles.onGreen}>지금까지 말씀 {total}절을 읽었습니다</Text>
         <Text style={styles.brand}>업바이블</Text>
       </Animated.View>
     </View>
@@ -235,8 +234,8 @@ function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: bool
     {burst && <Confetti light delay={700} />}
     {burst && <Confetti light delay={1500} />}
     <Buttons delay={1900}>
-      <BigButton quiet label={onGoal ? '다음 목표 정하기' : '계속'} onPress={onGoal ?? onNext} />
-      <BigButton tone="gold" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={colors.navy} /> : undefined} onPress={share} />
+      <BigButton tone="pale" label={onGoal ? '다음 목표 정하기' : '계속'} onPress={onGoal ?? onNext} />
+      <BigButton tone="paper" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={colors.mainDeep} /> : undefined} onPress={share} />
     </Buttons>
   </>;
 }
@@ -257,32 +256,32 @@ function Buttons({ delay, children }: { delay: number; children: ReactNode }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24 },
-  dark: { backgroundColor: colors.main },
+  green: { backgroundColor: colors.main },
   letters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
   word: { flexDirection: 'row' },
-  cheer: { color: colors.main, fontFamily: serif, fontSize: 56, lineHeight: 74 },
+  cheer: { color: colors.mainStrong, fontFamily: serif, fontSize: 56, lineHeight: 74 },
   line: { color: colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center' },
   ask: { color: colors.navy, fontFamily: serif, fontSize: 32, lineHeight: 46, textAlign: 'center' },
   facts: { flexDirection: 'row', gap: 16, alignSelf: 'stretch' },
   fact: { flex: 1, alignItems: 'center', paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous', backgroundColor: colors.main },
-  verses: { backgroundColor: colors.sky },
-  factNumber: { color: colors.paper, fontFamily: serif, fontSize: 52, lineHeight: 62 },
-  factUnit: { color: colors.paper, fontSize: 15, lineHeight: 22, fontWeight: '700' },
+  verses: { backgroundColor: colors.mainPale },
+  factNumber: { color: colors.mainDeep, fontFamily: serif, fontSize: 52, lineHeight: 62 },
+  factUnit: { color: colors.mainDeep, fontSize: 15, lineHeight: 22, fontWeight: '700' },
   streak: { alignItems: 'center' },
   old: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  number: { color: colors.streakEdge, fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
+  number: { color: colors.mainStrong, fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
   faint: { color: colors.stoneEdge },
-  unit: { color: colors.streakEdge, fontSize: 34, lineHeight: 46, fontWeight: '800' },
+  unit: { color: colors.mainDeep, fontSize: 34, lineHeight: 46, fontWeight: '800' },
   next: { alignSelf: 'stretch', alignItems: 'center', gap: 16 },
   ahead: { color: colors.navy, fontSize: 17, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
   crowned: { alignItems: 'center' },
-  markNumber: { color: colors.paper, fontFamily: serif, fontSize: 104, lineHeight: 118 },
+  markNumber: { color: colors.mainDeep, fontFamily: serif, fontSize: 104, lineHeight: 118 },
   markLong: { fontSize: 76, lineHeight: 90 },
-  markUnit: { color: colors.paper, fontSize: 18, lineHeight: 26, fontWeight: '700' },
+  markUnit: { color: colors.mainDeep, fontSize: 18, lineHeight: 26, fontWeight: '700' },
   words: { alignItems: 'center', gap: 8 },
-  title: { color: colors.paper, fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
-  onDark: { color: 'rgba(255, 255, 255, 0.96)', fontSize: 16, lineHeight: 25, textAlign: 'center' },
-  brand: { color: 'rgba(255, 255, 255, 0.96)', fontFamily: serif, fontSize: 14, lineHeight: 22 },
+  title: { color: colors.mainDeep, fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
+  onGreen: { color: colors.mainDeep, fontSize: 16, lineHeight: 25, textAlign: 'center' },
+  brand: { color: colors.mainDeep, fontFamily: serif, fontSize: 14, lineHeight: 22 },
   buttons: { gap: 8, paddingHorizontal: 24, paddingBottom: 24 },
 });

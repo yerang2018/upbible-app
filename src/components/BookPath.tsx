@@ -24,8 +24,8 @@ const curve = (from: number, y: number) => {
 };
 const around = Math.PI * (ring - line);
 
-// 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 초록, 남은 길은 옅은 회색입니다.
-// 3, 7, 14번째처럼 중간 목표인 칸에는 금색 월계관을 두릅니다. fresh는 방금 채워 회색에서 초록으로 바뀌는 칸입니다.
+// 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 초록, 남은 길은 아주 옅은 초록빛 회색입니다.
+// 3, 7, 14번째처럼 중간 목표인 칸에는 월계관을 두릅니다. fresh는 방금 채워 회색에서 초록으로 바뀌는 칸입니다.
 export function PathStep({ index, path, fresh }: { index: number; path: DailyPath; fresh: boolean }) {
   const { background } = useAppearance();
   const { trail, now, total, end, done, part, note, next, goal, onStep } = path;
@@ -35,7 +35,7 @@ export function PathStep({ index, path, fresh }: { index: number; path: DailyPat
   const before = index > 0 && passed ? bible.verses[trail[index - 1].from] : null;
   const isGoal = index === end - 1, crowned = isMark(index + 1) || isGoal;
   const upcoming = !isNow && index === (end > now + 1 ? Math.min(end, nextMark(now)) : nextMark(now)) - 1; // 바로 다음 중간 목표
-  const tone = !open ? 'stone' : crowned ? 'gold' : 'main';
+  const tone = !open ? 'stone' : crowned ? 'mark' : 'main';
   const x = xOf(index), size = crowned ? small : node;
   const mark = passed && verse ? verse.bookId !== before?.bookId ? verse.bookName : verse.chapter !== before.chapter ? `${verse.chapter}장` : null : null;
   // 글자는 길이 휜 반대쪽 빈자리에 둡니다.
@@ -44,26 +44,26 @@ export function PathStep({ index, path, fresh }: { index: number; path: DailyPat
   const pop = usePop(fresh);
   return <View style={styles.row}>
     <Svg width={width} height={pathRow} style={StyleSheet.absoluteFill}>
-      {index > 0 && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? colors.main : colors.stoneEdge} strokeWidth={line} />}
-      {index < total - 1 && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? colors.main : colors.stoneEdge} strokeWidth={line} />}
+      {index > 0 && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? colors.mainEdge : colors.stoneEdge} strokeWidth={line} />}
+      {index < total - 1 && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? colors.mainEdge : colors.stoneEdge} strokeWidth={line} />}
       {(crowned || (isNow && !done)) && <Circle cx={x} cy={middle} r={(crowned ? wreath : ring) / 2} fill={background} />}
       {isNow && !done && !crowned && <>
         <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={colors.stoneEdge} strokeWidth={line} />
-        {part > 0 && <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={colors.main} strokeWidth={line} strokeLinecap="round"
+        {part > 0 && <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={colors.mainStrong} strokeWidth={line} strokeLinecap="round"
           strokeDasharray={[around * part, around]} transform={`rotate(-90 ${x} ${middle})`} />}
       </>}
     </Svg>
     {crowned && <Animated.View pointerEvents="none" style={[styles.wreath, { left: x - wreath / 2 }, pop.node]}>
-      <Laurel size={wreath} color={passed ? colors.goldEdge : colors.stoneEdge} />
-      {/* 오늘 칸이 중간 목표면 읽은 시간만큼 잎이 금색으로 바뀝니다. */}
-      {isNow && part > 0 && <View style={StyleSheet.absoluteFill}><Laurel size={wreath} color={colors.goldEdge} grown={Math.floor(part * leafSteps)} /></View>}
+      <Laurel size={wreath} color={passed ? colors.mainStrong : colors.stoneEdge} />
+      {/* 오늘 칸이 중간 목표면 읽은 시간만큼 잎이 진해집니다. */}
+      {isNow && part > 0 && <View style={StyleSheet.absoluteFill}><Laurel size={wreath} color={colors.mainStrong} grown={Math.floor(part * leafSteps)} /></View>}
     </Animated.View>}
     {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2 }, pop.ripple]} />}
     <Animated.View style={[styles.node, { left: x - size / 2, top: middle - (size + depth) / 2, width: size }, pop.node]}>
       <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onStep(index)}
         accessibilityLabel={`${index + 1}번째 칸, ${isNow ? note : passed ? '채움' : isGoal ? `${goal.days}일 목표` : crowned ? '중간 목표' : '아직 채우지 않음'}${verse ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
         faceStyle={{ width: size, height: size }}>
-        <Text style={[styles.number, { color: open ? toneText(tone) : colors.faint }]}>{index + 1}</Text>
+        <Text style={[styles.number, { color: open ? toneText(tone) : colors.muted }]}>{index + 1}</Text>
       </Raised>
     </Animated.View>
     <View pointerEvents="none" style={[styles.side, side]}>
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   row: { width, height: pathRow, alignSelf: 'center' },
   node: { position: 'absolute' },
   wreath: { position: 'absolute', top: middle - wreath / 2, width: wreath, height: wreath },
-  ripple: { position: 'absolute', top: middle - ring / 2, width: ring, height: ring, borderRadius: ring / 2, borderWidth: 4, borderColor: colors.main },
+  ripple: { position: 'absolute', top: middle - ring / 2, width: ring, height: ring, borderRadius: ring / 2, borderWidth: 4, borderColor: colors.mainStrong },
   number: { fontFamily: serif, fontSize: 21, lineHeight: 28 },
   side: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   note: { color: colors.navy, fontSize: 15, lineHeight: 22, fontWeight: '700' },
@@ -125,5 +125,5 @@ const styles = StyleSheet.create({
   bubble: { alignSelf: 'flex-start', height: 36, paddingHorizontal: 16, marginBottom: 8, borderRadius: 12, borderCurve: 'continuous', justifyContent: 'center', backgroundColor: colors.main },
   tail: { position: 'absolute', top: 12, width: 12, height: 12, borderRadius: 2, backgroundColor: colors.main, transform: [{ rotate: '45deg' }] },
   bubbleRight: { alignSelf: 'flex-end' },
-  bubbleText: { color: colors.paper, fontSize: 15, fontWeight: '700' },
+  bubbleText: { color: colors.mainDeep, fontSize: 15, fontWeight: '700' },
 });

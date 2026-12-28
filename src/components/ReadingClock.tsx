@@ -61,5 +61,5 @@ export function ReadingClock({ verseId, today, pillTop }: { verseId: string; tod
 
 const styles = StyleSheet.create({
   track: { position: 'absolute', top: 0, left: 24, right: 24, height: 5, borderRadius: 2.5, overflow: 'hidden', backgroundColor: colors.line },
-  fill: { height: 5, borderRadius: 2.5, backgroundColor: colors.main, transformOrigin: 'left' },
+  fill: { height: 5, borderRadius: 2.5, backgroundColor: colors.mainStrong, transformOrigin: 'left' },
 });

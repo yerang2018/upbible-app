@@ -9,12 +9,15 @@ import { colors, motion } from '../theme';
 import { AppText as Text } from './AppText';
 
 const native = Platform.OS !== 'web';
-export type Tone = 'main' | 'stone' | 'streak' | 'gold';
+export type Tone = 'main' | 'stone' | 'mist' | 'mark' | 'pale' | 'paper';
 const tones: Record<Tone, { face: string; edge: string; text: string }> = {
-  main: { face: colors.main, edge: colors.mainEdge, text: colors.paper },
-  streak: { face: colors.streak, edge: colors.streakEdge, text: colors.navy },
-  gold: { face: colors.gold, edge: colors.goldEdge, text: colors.navy },
-  stone: { face: colors.stone, edge: colors.stoneEdge, text: colors.navy },
+  main: { face: colors.main, edge: colors.mainEdge, text: colors.mainDeep },
+  stone: { face: colors.stone, edge: colors.stoneEdge, text: colors.mainDeep },
+  mist: { face: colors.mist, edge: colors.mistEdge, text: colors.mainDeep },
+  mark: { face: colors.mark, edge: colors.markEdge, text: colors.mainDeep },
+  // 아래 둘은 초록 바탕의 축하 화면에서 씁니다.
+  pale: { face: colors.mainPale, edge: colors.mainEdge, text: colors.mainDeep },
+  paper: { face: colors.paper, edge: colors.mainEdge, text: colors.mainDeep },
 };
 export const toneText = (tone: Tone) => tones[tone].text;
 

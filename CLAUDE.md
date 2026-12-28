@@ -19,7 +19,7 @@
 ## 구조
 
 - Expo SDK 58 + React Native 0.88 + TypeScript, Expo Router.
-- `src/app/` 화면(라우트), `src/screens/` 홈·읽기(`VerseFeedScreen`)와 MY 화면 본체, `src/components/` UI 조각,
+- `src/app/` 화면(라우트), `src/screens/` 길(`PathScreen`)·읽기(`VerseFeedScreen`)·MY 화면 본체, `src/components/` UI 조각,
   `src/domain/` 순수 로직과 테스트(`*.test.mjs`), `src/services/` 로그인·동기화, `src/data/` 성경 원문(`krv.json`)과 노출 범위.
 - `supabase/` 서버(DB) 설정, `scripts/` 성경 데이터 가져오기·검사, `plugins/` 무료 Apple 개인 팀용 설정 플러그인.
 - `ios/`, `android/`는 자동 생성 폴더라서 GitHub에 올리지 않습니다. 직접 수정하지 말고 `app.json`·`app.config.ts`에서 설정합니다.
@@ -33,14 +33,14 @@
 - 지원·개인정보·계정 삭제 안내는 https://yerang2018.github.io/upbible-site/ (저장소 `yerang2018/upbible-site`).
 - 11/25에 바꾼 것(첫 로그인 문구 삭제, Apple 버튼 글자 크기, 댓글 → 메모, 진행 막대)은 main에 있음. 빌드 2보다 뒤라서 새로 빌드해야 앱에 반영됨.
 - **1.1.0 (iOS 빌드 3) 코드가 main에 있음(2026-12-25). 아직 빌드·제출 전이고 아이폰 실기기 확인도 전.**
-  - 아래 탭 3개: 홈(랜덤 말씀, 앱을 켤 때마다 새로 섞음) · 읽기(순서대로 한 절씩, 읽던 위치 저장) · MY.
+  - 아래 탭 3개: 길(하루 한 칸, 앱을 켜면 먼저 열림) · 읽기(순서대로 한 절씩, 읽던 위치 저장) · MY. 랜덤 말씀 홈은 2026-12-29에 없앰.
     아이폰은 시스템 유리 탭, 웹·안드로이드는 직접 그린 탭(`src/app/(tabs)/_layout.tsx`). 디자인 규칙은 `AGENTS.md`의 2026-12-26 항목.
-  - 1년 통독(`src/domain/year-plan.ts`, `src/components/YearPlanCard.tsx`): 시작 버튼을 누른 날부터 365일. '읽기'에서 0.6초 이상 머문 절만 진도에 셈. 홈에서 본 절은 따로 셈. 밀리면 끝나는 날은 그대로 두고 하루 분량을 다시 나눔.
+  - 1년 통독(`src/domain/year-plan.ts`, `src/components/YearPlanCard.tsx`): 시작 버튼을 누른 날부터 365일. '읽기'에서 0.6초 이상 머문 절만 진도에 셈. 밀리면 끝나는 날은 그대로 두고 하루 분량을 다시 나눔.
   - 통독 진도는 계정 기록(`ReaderRecord.plan`)에 들어가 '기록 동기화'로 함께 옮겨짐. 서버 설정은 바꾸지 않음. 예전 앱이 저장한 기록에는 `plan`이 없으며 이를 삭제로 보지 않음.
   - 하루 한 절 알림, 메모 모아보기, 긴 구절 넘김 안내도 포함. 알림은 새로 빌드한 앱에서만 동작.
   - 제출 전 할 일: 아이폰에서 확인, 공개 개인정보 안내(`yerang2018/upbible-site`)와 App Store 개인정보 항목에 통독 진도 저장을 반영.
 - **유료 기능을 모두 무료로 풀기로 함(2026-12-27 예랑님 결정: "일단 무료로 다 풀 거니까 다 넣어봐, 쇼츠 잠금만 빼고").** 듣기와 꾸민 위젯은 `UPBIBLE_PREMIUM`이 꺼져 있으면 모두에게 열리고 결제 화면은 나오지 않음. 결제 코드는 나중을 위해 남겨 둠. 준비 순서는 `docs/release/플러스_준비.md`.
-  - 항상 켜짐: 홈 주제별 말씀(`src/data/topics.ts`), 첫 화면 위젯과 색 5가지(`src/widgets/VerseWidget.tsx`), 듣기.
+  - 항상 켜짐: 첫 화면 위젯과 색 5가지(`src/widgets/VerseWidget.tsx`, 말씀은 `src/data/topics.ts`), 듣기.
   - `UPBIBLE_PREMIUM=1`: 구독 화면(`/plus`)이 나오고 듣기와 꾸민 위젯은 구독한 사람만 씀. App Store 구독 상품이 있어야 함. 지금은 켜지 않음.
   - 듣기 목소리는 5가지(휴대폰 기본 목소리 + AI 목소리 여성 1·2, 남성 1·2), 속도는 1·1.25·1.5·1.75·2배. 듣는 중에는 읽기 화면 위쪽에서, 평소에는 설정에서 바꿈(`src/components/ListeningOptions.tsx`, `src/state/useListening.ts`, `src/domain/listening.ts`).
     - AI 목소리는 성경 전체를 미리 녹음한 소리 파일. 공개 저장소 `yerang2018/upbible-audio`의 릴리스에 장마다 한 파일(약 2MB)로 있고, 녹음 프로그램과 방법도 그 저장소에 있음. 주소는 `UPBIBLE_AUDIO_URL`로 바꿀 수 있음.

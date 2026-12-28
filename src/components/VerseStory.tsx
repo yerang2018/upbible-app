@@ -10,7 +10,6 @@ import { colors, serif } from '../theme';
 
 type Props = {
   text: string; label: string; width: number; height: number; fontSize: number; onDoubleTap: () => void;
-  topInset?: number; // 위쪽 주제 버튼처럼 본문이 피해야 할 높이
   bottomInset?: number; // 화면 위에 떠 있는 아래 탭이 가리는 높이
   hideHint?: boolean; // 듣는 동안에는 같은 자리에 목소리와 속도가 나옵니다
 };
@@ -20,10 +19,10 @@ let swipeHintSeen = false;
 
 export function VerseStory(props: Props) {
   // 본문·글자 크기·화면 크기가 바뀌면 가로 페이지 위치를 초기화합니다.
-  return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize, props.topInset, props.bottomInset])} {...props} />;
+  return <PaginatedVerseStory key={JSON.stringify([props.text, props.width, props.height, props.fontSize, props.bottomInset])} {...props} />;
 }
 
-function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, topInset = 0, bottomInset = 0, hideHint = false }: Props) {
+function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap, bottomInset = 0, hideHint = false }: Props) {
   const { reduceMotion } = useAppearance();
   const [page, setPage] = useState(0);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -39,8 +38,8 @@ function PaginatedVerseStory({ text, label, width, height, fontSize, onDoubleTap
     }
   };
   const bodyWidth = Math.max(80, Math.min(width - 156, 460));
-  const bodyHeight = Math.max(fontSize * 1.4 + 8, height - 224 - topInset - bottomInset);
-  const bodyTop = (height - bottomInset - bodyHeight + topInset) / 2;
+  const bodyHeight = Math.max(fontSize * 1.4 + 8, height - 224 - bottomInset);
+  const bodyTop = (height - bottomInset - bodyHeight) / 2;
   const { pages, rowHeight } = useMemo(
     () => layoutVerseLines(text, bodyWidth, bodyHeight, fontSize, fontMetrics),
     [text, bodyWidth, bodyHeight, fontSize],

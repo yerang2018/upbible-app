@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { stretchOf } from '../domain/praise';
 import { useAppearance } from '../state/Appearance';
@@ -10,7 +11,7 @@ import { Raised, toneText } from './Raised';
 
 const native = Platform.OS !== 'web';
 
-// 이어 온 날 수를 가장 크게 보여 주는 카드입니다. 오늘 칸을 채우기 전에는 회색이고, 채우면 주황색으로 켜집니다.
+// 이어 온 날 수를 가장 크게 보여 주는 카드입니다. 오늘 칸을 채우기 전에는 아주 옅고, 채우면 초록으로 켜집니다.
 export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: boolean; onPress: () => void }) {
   const { reduceMotion } = useAppearance();
   const { streak, done, goal, message } = path;
@@ -22,17 +23,24 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
     animation.start();
     return () => animation.stop();
   }, [fresh, reduceMotion, pop]);
-  const tone = done ? 'streak' : 'stone', color = toneText(tone), soft = done ? styles.onStreak : styles.onStone;
+  const tone = done ? 'main' : 'mist', color = toneText(tone);
   const stretch = stretchOf(streak, done, goal.days);
   return <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
     <Raised tone={tone} radius={24} depth={6} faceStyle={styles.card} onPress={onPress}
       accessibilityLabel={`${streak > 0 ? `${streak}일 연속. ` : ''}${message}. 목표 ${goal.days}일. 목표 바꾸기`}>
+      {/* 카드 안쪽 여백까지 덮도록 한 번 감쌉니다. 바로 넣으면 여백만큼 덜 칠해집니다. */}
+      {done && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%">
+        <Defs><LinearGradient id="lit" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={colors.mainPale} /><Stop offset="1" stopColor={colors.main} />
+        </LinearGradient></Defs>
+        <Rect width="100%" height="100%" fill="url(#lit)" />
+      </Svg></View>}
       <View style={styles.top}>
         {streak > 0 ? <View style={styles.count}>
           <Text style={[styles.number, { color }]}>{streak}</Text>
           <Text style={[styles.unit, { color }]}>일 연속</Text>
         </View> : <Text style={[styles.begin, { color }]}>오늘부터 1일</Text>}
-        <Text style={[styles.goal, soft]}>목표 {goal.days}일</Text>
+        <Text style={[styles.goal, { color }]}>목표 {goal.days}일</Text>
       </View>
       <Text style={[styles.message, { color }]}>{message}</Text>
       <Stretch count={stretch.count} size={stretch.size} lit={done} fresh={fresh} />
@@ -52,7 +60,7 @@ export function Stretch({ count, size, lit, fresh, delay = 500 }: { count: numbe
     animation.start();
     return () => animation.stop();
   }, [fresh, reduceMotion, grow, delay]);
-  const on = lit ? colors.navy : colors.streak, off = lit ? 'rgba(22, 24, 29, 0.2)' : colors.stoneEdge;
+  const on = colors.mainStrong, off = lit ? colors.paper : colors.mistEdge;
   if (size > many) return <View accessible={false} style={[styles.piece, styles.whole, { backgroundColor: off }]}>
     <Animated.View style={[styles.full, { width: `${count / size * 100}%`, backgroundColor: on,
       transform: [{ scaleX: grow.interpolate({ inputRange: [0, 1], outputRange: [count > 1 ? (count - 1) / count : 0, 1] }) }] }]} />
@@ -63,15 +71,13 @@ export function Stretch({ count, size, lit, fresh, delay = 500 }: { count: numbe
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'stretch', paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 8 },
+  card: { alignItems: 'stretch', overflow: 'hidden', paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 8 },
   top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   count: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   number: { fontFamily: serif, fontSize: 72, lineHeight: 84 },
   unit: { fontSize: 22, lineHeight: 30, fontWeight: '800' },
   begin: { fontFamily: serif, fontSize: 38, lineHeight: 84 },
   goal: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  onStreak: { color: colors.navy },
-  onStone: { color: colors.muted },
   message: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
   pieces: { flexDirection: 'row', gap: 8, height: 8 },
   piece: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },

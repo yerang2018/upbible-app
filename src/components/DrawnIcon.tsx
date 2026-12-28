@@ -2,7 +2,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { colors } from '../theme';
 
-export type IconName = 'home' | 'search' | 'light' | 'heart' | 'comment' | 'chevron' | 'close' | 'up' | 'down' | 'back' | 'forward'
+export type IconName = 'search' | 'light' | 'heart' | 'comment' | 'chevron' | 'close' | 'up' | 'down' | 'back' | 'forward'
   | 'book' | 'bookmark' | 'share' | 'shorts' | 'person' | 'account' | 'settings' | 'sound' | 'pause' | 'check' | 'path';
 export type IconProps = { name: IconName; size?: number; color?: string; filled?: boolean };
 
@@ -23,7 +23,6 @@ export function DrawnIcon({ name, size = 22, color = colors.navy, filled = false
       <Circle cx="12" cy="12" r="3.25" />
       <Path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.2 2.2M16.8 16.8L19 19M5 19l2.2-2.2M16.8 7.2L19 5" />
     </>}
-    {name === 'home' && <Path fill={filled ? color : 'none'} d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4V15h-5v5.5h-4A1.5 1.5 0 0 1 4 19Z" />}
     {name === 'heart' && <Path fill={filled ? color : 'none'} d="M12 20s-8-4.8-8-10.2C4 4.9 9.6 3.8 12 7.5c2.4-3.7 8-2.6 8 2.3C20 15.2 12 20 12 20Z" />}
     {name === 'comment' && <Path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h7" />}
     {name === 'check' && <Path d="m5 12.5 4.5 4.5L19 7.5" strokeWidth={2.4} />}
