@@ -43,9 +43,9 @@ export function ReadingClock({ verseId, today, read, pillTop }: { verseId: strin
     if (!running || !byVerses) return;
     let last = Date.now();
     const count = () => { const now = Date.now(); addTime(Math.max(0, Math.min(now - last, saveEvery + 5000)) / 1000); last = now; };
-    const save = setInterval(count, saveEvery);
-    return () => { clearInterval(save); count(); };
-  }, [running, byVerses, today, addTime]);
+    const save = setInterval(count, read >= verses ? afterFull : saveEvery);
+    return () => { clearInterval(save); count(); }; // 한 절을 읽을 때마다 더해 칭찬 화면의 시간이 늦지 않게 합니다.
+  }, [running, byVerses, read, verses, today, addTime]);
   const told = useRef(read);
   useEffect(() => {
     if (!byVerses) return;
