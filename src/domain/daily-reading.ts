@@ -1,13 +1,18 @@
 import { dateKeyOf, isDateKey } from './reading-log.ts';
 
-// 하루에 읽을 시간과 이어 갈 날 수를 스스로 정하고, 그 시간을 채운 날마다 길에 한 칸이 채워지는 기록입니다(2026-12-28 예랑님 요청).
+// 하루에 읽을 시간과 이어 갈 날 수를 스스로 정하고, 그 시간을 읽은 뒤 복습 퀴즈까지 풀면 길에 한 칸이 채워지는 기록입니다(2026-12-28, 12-29 예랑님 요청).
 // 화면·저장과 떨어진 계산만 둡니다.
 export type Goal = { minutes: number; days: number };
 export type Step = { date: string; from: number; to: number }; // 채운 칸. 그날 읽은 첫 절과 마지막 절
 export type DailyReading = {
   goal: Goal | null; // 아직 정하지 않았으면 null. 처음 가입하면 이것부터 정합니다.
   at: number | null; // 다음에 읽을 절. null이면 마가복음 처음
-  today: { date: string; from: number; seconds: number; cheered: boolean } | null;
+  today: {
+    date: string; from: number; to: number | null; seconds: number; // to는 이어서 읽은 마지막 절
+    seen: number[]; // 시간을 채울 때까지 읽은 절. 퀴즈는 여기에서만 냅니다.
+    asked: boolean; // 퀴즈를 저절로 한 번 열었는지
+    solved: number[]; // 끝낸 문제의 번호. 중간에 나갔다 와도 이어서 풉니다.
+  } | null;
   trail: Step[];
   kept: string[]; // 채우지 못했지만 기회를 써서 이어 준 날
   chance: boolean; // 하루 빠져도 이어 주는 기회가 남았는지
@@ -33,13 +38,15 @@ const dayBefore = (date: string, back: number) => {
 };
 const goalOf = (state: DailyReading) => state.goal ?? defaultGoal;
 export const isDone = ({ trail, today }: Today) => trail[trail.length - 1]?.date === today.date;
+// 시간은 채웠고 퀴즈가 남은 때입니다.
+export const isDue = (state: Today) => !isDone(state) && state.today.seconds >= goalOf(state).minutes * 60;
 
 // 날이 바뀌면 시간을 0부터 다시 재고, 말씀은 어제 멈춘 다음 절부터 이어집니다. 밀린 시간은 쌓이지 않습니다.
 // 딱 하루만 빠졌고 기회가 남아 있으면 그 하루를 이어 줍니다.
 export function onDate(state: DailyReading, first: number, date: string): Today {
   if (state.today?.date === date && state.at !== null) return state as Today;
   const at = state.at ?? first;
-  const next: Today = { ...state, at, today: { date, from: at, seconds: 0, cheered: false } };
+  const next: Today = { ...state, at, today: { date, from: at, to: null, seconds: 0, seen: [], asked: false, solved: [] } };
   const missed = dayBefore(date, 1), before = dayBefore(date, 2);
   const has = (day: string) => state.kept.includes(day) || state.trail.some(step => step.date === day);
   return state.chance && !has(date) && !has(missed) && has(before) ? { ...next, kept: [...state.kept, missed], chance: false } : next;
@@ -67,40 +74,51 @@ const marks = [3, 7, 14, 21, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 3
 export const nextMark = (count: number) => marks.find(mark => mark > count) ?? (Math.floor(count / 50) + 1) * 50;
 export const isMark = (count: number) => count > 0 && nextMark(count - 1) === count;
 
-function fillWhenFull(state: Today): Today {
-  const { today, at } = state, goal = goalOf(state);
-  if (isDone(state) || today.seconds < goal.minutes * 60) return state;
+// 퀴즈를 끝까지 풀면 오늘 칸을 채웁니다. 틀린 문제가 있어도 채워집니다.
+export function fillToday(state: Today): Today {
+  const { today } = state, goal = goalOf(state);
+  if (!isDue(state)) return state;
   const streak = streakOf(state, today.date) + 1;
   const won = streak % goal.days === 0; // 목표를 바꾸지 않고 계속 이어 가면 그만큼 채울 때마다 다시 이룹니다.
   // 처음부터 다시 세거나 목표 일수를 이루면 기회가 다시 생깁니다.
-  return { ...state, trail: [...state.trail, { date: today.date, from: today.from, to: Math.max(today.from, at - 1) }],
+  return { ...state, trail: [...state.trail, { date: today.date, from: today.from, to: today.to ?? today.from }],
     chance: state.chance || streak === 1 || won, wins: won ? [...state.wins, today.date] : state.wins };
 }
-export const addSeconds = (state: Today, seconds: number) =>
-  fillWhenFull({ ...state, today: { ...state.today, seconds: state.today.seconds + seconds } });
+export const addSeconds = (state: Today, seconds: number): Today => ({ ...state, today: { ...state.today, seconds: state.today.seconds + seconds } });
 // 시간을 바꾸면 오늘 목표도 바로 바뀝니다. 이미 채운 칸은 그대로 둡니다.
-export const setGoal = (state: Today, goal: Goal) => fillWhenFull({ ...state, goal });
+export const setGoal = (state: Today, goal: Goal): Today => ({ ...state, goal });
+export const solve = (state: Today, question: number): Today => state.today.solved.includes(question) ? state
+  : { ...state, today: { ...state.today, solved: [...state.today.solved, question] } };
 
 // 이어 읽던 자리의 다음 절을 읽으면 자리가 옮겨 갑니다. 저장한 말씀을 열어 보는 등 다른 곳을 읽으면 그대로 둡니다.
 const reach = 30;
+const follows = (last: number, index: number) => index > last && index <= last + reach;
 export function readVerse(state: Today, index: number, total: number): Today {
-  if (index < state.at || index >= state.at + reach) return state;
-  const at = (index + 1) % total;
-  const trail = isDone(state) ? [...state.trail.slice(0, -1), { ...state.trail[state.trail.length - 1], to: index }] : state.trail;
-  return { ...state, at, trail };
+  const { today } = state, done = isDone(state);
+  const seen = done || isDue(state) || today.seen.includes(index) ? today.seen : [...today.seen, index];
+  if (index < state.at || index >= state.at + reach) return seen === today.seen ? state : { ...state, today: { ...today, seen } };
+  const last = state.trail[state.trail.length - 1];
+  const trail = done && follows(last.to, index) ? [...state.trail.slice(0, -1), { ...last, to: index }] : state.trail;
+  const to = today.to === null || follows(today.to, index) ? index : today.to;
+  return { ...state, at: (index + 1) % total, trail, today: { ...today, to, seen } };
 }
+// 다른 책을 고르면 오늘 칸도 그 책에서 시작합니다. 이미 시간을 채웠으면 채운 만큼은 그대로 둡니다.
 export const startAt = (state: Today, index: number): Today =>
-  ({ ...state, at: index, today: isDone(state) ? state.today : { ...state.today, from: index } });
+  ({ ...state, at: index, today: isDone(state) || isDue(state) ? state.today : { ...state.today, from: index, to: null } });
 
 export function restoreDaily(value: unknown, total: number): DailyReading {
   const saved = (value && typeof value === 'object' ? value : {}) as Partial<DailyReading>;
   const isPlace = (index: unknown): index is number => Number.isSafeInteger(index) && (index as number) >= 0 && (index as number) < total;
   const { goal, today } = saved;
+  // 읽은 절을 따로 적지 않던 때의 기록이면, 오늘 이어 읽은 자리로 대신합니다.
+  const earlier = (from: number, at: unknown) => isPlace(at) && at > from ? Array.from({ length: Math.min(at - from, 400) }, (_, index) => from + index) : [];
   return {
     goal: goal && minuteChoices.includes(goal.minutes) && dayChoices.includes(goal.days) ? { minutes: goal.minutes, days: goal.days } : null,
     at: isPlace(saved.at) ? saved.at : null,
     today: today && isDateKey(today.date) && isPlace(today.from) && Number.isFinite(today.seconds) && today.seconds >= 0
-      ? { date: today.date, from: today.from, seconds: today.seconds, cheered: today.cheered === true } : null,
+      ? { date: today.date, from: today.from, to: isPlace(today.to) ? today.to : earlier(today.from, saved.at).at(-1) ?? null, seconds: today.seconds, asked: today.asked === true,
+        seen: Array.isArray(today.seen) ? today.seen.filter(isPlace) : earlier(today.from, saved.at),
+        solved: Array.isArray(today.solved) ? today.solved.filter(Number.isSafeInteger) : [] } : null,
     trail: Array.isArray(saved.trail) ? saved.trail.filter(step => step && isDateKey(step.date) && isPlace(step.from) && isPlace(step.to))
       .map(({ date, from, to }) => ({ date, from, to })) : [],
     kept: Array.isArray(saved.kept) ? saved.kept.filter(isDateKey) : [], chance: saved.chance !== false,

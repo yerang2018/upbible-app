@@ -34,7 +34,7 @@ export function PathStep(props: StepProps) {
 function Step({ index, path, fresh }: StepProps) {
   const tint = useTint();
   const { background } = useAppearance();
-  const { trail, now, total, end, done, part, note, next, goal, onStep } = path;
+  const { trail, now, total, end, done, due, part, note, next, goal, onStep } = path;
   const isNow = index === now, passed = index < now;
   const filled = (at: number) => at < now || (at === now && !done), open = filled(index); // 오늘 칸을 채웠으면 다음 칸은 내일까지 회색입니다.
   const verse = isNow ? next : passed ? bible.verses[trail[index].from] : null;
@@ -68,14 +68,14 @@ function Step({ index, path, fresh }: StepProps) {
     {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2, borderColor: tint.mainStrong }, pop.ripple]} />}
     <Animated.View style={[styles.node, { left: x - size / 2, top: middle - (size + depth) / 2, width: size }, pop.node]}>
       <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onStep(index)}
-        accessibilityLabel={`${index + 1}번째 칸, ${isNow ? note : passed ? '채움' : isGoal ? `${goal.days}일 목표` : crowned ? '중간 목표' : '아직 채우지 않음'}${verse ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
+        accessibilityLabel={`${index + 1}번째 칸, ${isNow ? due ? '복습 퀴즈가 남음' : note : passed ? '채움' : isGoal ? `${goal.days}일 목표` : crowned ? '중간 목표' : '아직 채우지 않음'}${verse && !(isNow && due) ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
         faceStyle={{ width: size, height: size }}>
         <Text style={[styles.number, { color: open ? tint.mainDeep : colors.muted }]}>{index + 1}</Text>
       </Raised>
     </Animated.View>
     <View pointerEvents="none" style={[styles.side, side]}>
       {isNow && (done ? <Text style={styles.note}>{note}</Text> : <Bubble text={note} right={right} />)}
-      {isNow && <Text style={styles.place}>{next.chapter}장 {next.verse}절부터</Text>}
+      {isNow && <Text style={styles.place}>{due ? '약 1분' : `${next.chapter}장 ${next.verse}절부터`}</Text>}
       {mark !== null && <Text style={styles.place}>{mark}</Text>}
       {isGoal && !isNow && <Text style={styles.note}>{goal.days}일 목표</Text>}
       {upcoming && <Text style={styles.place}>{index + 1 - now}칸 남음</Text>}

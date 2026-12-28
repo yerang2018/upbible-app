@@ -36,6 +36,7 @@ export default function RootLayout() {
         <Stack.Screen name="account" />
         <Stack.Screen name="account-test" />
         <Stack.Screen name="goal" />
+        <Stack.Screen name="quiz" options={{ gestureEnabled: false }} />
         <Stack.Screen name="done" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="plus" />
         <Stack.Screen name="lock" />

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSeconds, emptyDaily, isMark, nextMark, onDate } from './daily-reading.ts';
+import { addSeconds, emptyDaily, fillToday, isMark, nextMark, onDate } from './daily-reading.ts';
 import { aheadOf, cheerFor, markTitle, nudgeFor, stretchOf, widgetLine } from './praise.ts';
 
 const first = 100;
-const fill = (state, date) => addSeconds(onDate(state, first, date), 300);
+const read = (state, date) => addSeconds(onDate(state, first, date), 300);
+const fill = (state, date) => fillToday(read(state, date));
 const days = (...list) => list.reduce((state, day) => fill(state, `2027-01-${day}`), { ...emptyDaily, goal: { minutes: 5, days: 7 } });
 
 test('중간 목표는 3, 7, 14일에서 시작하고 일 년 뒤에도 이어집니다', () => {
@@ -41,6 +42,14 @@ test('알림은 이어 온 날을 말하고, 정말 끊기는 날 저녁에만 �
   assert.equal(nudgeFor(state, first, '2027-01-05', false).title, '오늘부터 다시 1일');
   assert.equal(nudgeFor(state, first, '2027-01-05', true), null);
   assert.equal(nudgeFor(emptyDaily, first, '2027-01-05', false).title, '오늘 말씀');
+});
+
+test('다 읽고 퀴즈만 남은 날에는 퀴즈만 남았다고 말합니다', () => {
+  const state = read(days('01', '02'), '2027-01-03');
+  assert.equal(nudgeFor(state, first, '2027-01-03', true).body, '복습 퀴즈만 풀면 3일 연속이 됩니다.');
+  assert.equal(nudgeFor(state, first, '2027-01-03', false).title, '오늘 말씀은 다 읽었습니다');
+  assert.equal(widgetLine(state, first, '2027-01-03'), '복습 퀴즈만 남았습니다');
+  assert.equal(widgetLine(state, first, '2027-01-04'), '2일 연속 · 오늘 5분');
 });
 
 test('위젯은 앱을 열지 않은 날에도 그날에 맞는 말을 보여 줍니다', () => {

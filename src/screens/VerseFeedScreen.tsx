@@ -28,7 +28,7 @@ import type { Verse } from '../domain/bible-model';
 import { nextSpeed, speedLabel, voiceOf } from '../domain/listening';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
-import { isDone } from '../domain/daily-reading';
+import { isDone, isDue } from '../domain/daily-reading';
 import { planStatus } from '../domain/year-plan';
 import { useAppLock } from '../state/AppLock';
 import { usePremium } from '../state/Premium';
@@ -167,7 +167,7 @@ export default function VerseFeedScreen() {
   const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead, plan } = reader;
   const today = useToday();
   const daily = useDailyReading();
-  const { record: recordDaily, cheer: cheerDaily } = daily;
+  const { record: recordDaily, ask: askQuiz } = daily;
   const premium = usePremium();
   const lock = useAppLock();
   const { count: countForLock } = lock;
@@ -193,11 +193,11 @@ export default function VerseFeedScreen() {
 
   // 오늘 목표 시간을 채우는 중이면 맨 위에 남은 시간을, 다 채웠으면 아래에 장 진도를 보여 줍니다.
   const day = daily.ready && daily.goal !== null ? daily.on(today) : null;
-  const timing = day !== null && !isDone(day);
-  // 시간을 막 채웠고 아직 칭찬 화면을 보기 전입니다. 넘기면 열린다고 알려 줍니다.
-  const waiting = day !== null && isDone(day) && !day.today.cheered;
+  const due = day !== null && isDue(day), timing = day !== null && !isDone(day) && !due;
+  // 시간을 막 채웠고 아직 복습 퀴즈를 열기 전입니다. 넘기면 열린다고 알려 줍니다.
+  const waiting = due && !day.today.asked;
 
-  // 1년 통독의 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다. 오늘 목표를 채우는 중에는 칭찬 화면이 따로 있어 띄우지 않습니다.
+  // 1년 통독의 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다. 오늘 목표를 채우는 중에는 복습 퀴즈와 칭찬 화면이 따로 있어 띄우지 않습니다.
   const [cheer] = useState(() => new Animated.Value(0));
   const lastRead = useRef<{ day: string; count: number } | null>(null);
   const todayRead = status?.phase === 'active' ? status.todayRead : null;
@@ -230,13 +230,13 @@ export default function VerseFeedScreen() {
     }, readDelay) };
   }, [cancelRead, recordRead, recordDaily, countForLock]);
 
-  // 칭찬 화면은 넘기던 말씀이 제자리에 멈춘 뒤에 엽니다. 넘기는 도중에 열면 말씀이 어긋난 채로 남습니다.
-  const praising = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const praise = useCallback(() => {
-    if (!praising.current) return;
-    clearTimeout(praising.current);
-    praising.current = null;
-    router.push('/done');
+  // 복습 퀴즈는 넘기던 말씀이 제자리에 멈춘 뒤에 엽니다. 넘기는 도중에 열면 말씀이 어긋난 채로 남습니다.
+  const quizzing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openQuiz = useCallback(() => {
+    if (!quizzing.current) return;
+    clearTimeout(quizzing.current);
+    quizzing.current = null;
+    router.push('/quiz');
   }, []);
 
   const applyVisible = useCallback((verse: Verse) => {
@@ -245,11 +245,11 @@ export default function VerseFeedScreen() {
     visibleId.current = verse.id;
     setPosition(verse.id);
     scheduleRead(verse.id);
-    // 절을 읽는 도중에 끊지 않으려고, 시간을 채운 뒤 다음 절로 넘길 때 칭찬 화면을 엽니다.
-    if (!cheerDaily()) return false;
-    praising.current = setTimeout(praise, 900);
+    // 절을 읽는 도중에 끊지 않으려고, 시간을 채운 뒤 다음 절로 넘길 때 복습 퀴즈를 엽니다.
+    if (!askQuiz()) return false;
+    quizzing.current = setTimeout(openQuiz, 900);
     return true;
-  }, [setPosition, cheerDaily, praise, scheduleRead]);
+  }, [setPosition, askQuiz, openQuiz, scheduleRead]);
 
   const listening = useListening(useCallback(id => {
     const index = feedPositionOf(id) + 1;
@@ -306,8 +306,8 @@ export default function VerseFeedScreen() {
     const verse = feedVerses[index];
     if (verse) { applyVisible(verse); follow(verse); }
     dragging.current = false;
-    praise();
-  }, [applyVisible, follow, praise, size.height]);
+    openQuiz();
+  }, [applyVisible, follow, openQuiz, size.height]);
 
   // 목록이 유지되는 동안 같은 콜백을 사용하여 개발 중 새로고침에도 넘김을 유지합니다.
   const [onVisibleChanged] = useState<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>(() =>
@@ -362,7 +362,7 @@ export default function VerseFeedScreen() {
           />}
         </ScrollValue>}
       {timing && <ReadingClock verseId={currentId} today={today} pillTop={pillTop} />}
-      {waiting && <Pill text="오늘 칸을 채웠어요! 다음 절로 넘겨 보세요" top={pillTop} />}
+      {waiting && <Pill text={`${daily.goal?.minutes}분을 채웠어요! 넘기면 복습 퀴즈가 나와요`} top={pillTop} />}
       {!timing && ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
         accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
         accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>

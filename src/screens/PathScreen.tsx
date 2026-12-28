@@ -28,7 +28,7 @@ export default function PathScreen() {
   const { background, reduceMotion } = useAppearance();
   const path = useDailyPath(useToday());
   const { daily, now, total, next: { bookId, bookName } } = path;
-  const { cheer } = daily;
+  const { ask } = daily;
   const [choosing, setChoosing] = useState(false);
   const list = useRef<FlatList<number>>(null);
   const seen = useRef(false);
@@ -37,8 +37,8 @@ export default function PathScreen() {
   const tabSpace = useTabSpace() ?? 0;
   const place = Math.max(0, (now - above) * pathRow);
   const steps = useMemo(() => Array.from({ length: total }, (_, index) => index), [total]);
-  // 시간을 채우고 말씀을 넘기지 않은 채 돌아왔으면 칭찬 화면을 여기서 보여 줍니다.
-  useFocusEffect(useCallback(() => { if (cheer()) router.push('/done'); }, [cheer]));
+  // 시간을 채우고 말씀을 넘기지 않은 채 돌아왔으면 복습 퀴즈를 여기서 엽니다.
+  useFocusEffect(useCallback(() => { if (ask()) router.push('/quiz'); }, [ask]));
   // 칸을 채우고 돌아온 순간에만 그 칸이 튀어나옵니다.
   useFocusEffect(useCallback(() => {
     if (!daily.ready) return;

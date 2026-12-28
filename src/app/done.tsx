@@ -25,7 +25,7 @@ import { colors, serif, tints } from '../theme';
 const native = Platform.OS !== 'web';
 type Page = 'today' | 'streak' | 'mark' | 'remind';
 
-// 오늘 목표를 채우면 나오는 칭찬 화면입니다. 오늘 읽은 것, 이어 온 날, 중간 목표를 한 장씩 넘기며 크게 축하합니다.
+// 복습 퀴즈를 끝까지 풀어 오늘 칸을 채우면 나오는 칭찬 화면입니다. 오늘 읽은 것, 이어 온 날, 중간 목표를 한 장씩 넘기며 크게 축하합니다.
 export default function DoneScreen() {
   const today = useToday();
   const path = useDailyPath(today);

@@ -1,4 +1,4 @@
-import { isDone, nextMark, onDate, streakOf } from './daily-reading.ts';
+import { isDone, isDue, nextMark, onDate, streakOf } from './daily-reading.ts';
 import type { DailyReading } from './daily-reading.ts';
 
 // 칭찬 화면, 알림, 위젯, 길에서 쓰는 말입니다. 사실과 다른 말을 하지 않도록 기록에서 센 값만 넣습니다.
@@ -22,8 +22,9 @@ export function nudgeFor(state: DailyReading, first: number, date: string, eveni
   if (isDone(day)) return null;
   if (evening) return streak === 0 ? null : {
     title: day.chance ? '오늘 칸이 아직 비어 있습니다' : `${streak}일 연속이 오늘 끝납니다`,
-    body: `자기 전 ${minutes}분이면 ${streak + 1}일 연속이 됩니다.`,
+    body: isDue(day) ? `복습 퀴즈만 풀면 ${streak + 1}일 연속이 됩니다.` : `자기 전 ${minutes}분이면 ${streak + 1}일 연속이 됩니다.`,
   };
+  if (isDue(day)) return { title: '오늘 말씀은 다 읽었습니다', body: '복습 퀴즈만 풀면 오늘 칸이 채워집니다.' };
   if (streak === 0) return state.trail.length > 0 ? { title: '오늘부터 다시 1일', body: `${minutes}분이면 새 칸이 채워집니다.` }
     : { title: '오늘 말씀', body: `하루 ${minutes}분, 첫 칸을 채워 보세요.` };
   return day.kept.length > state.kept.length ? { title: '어제 하루는 지켜 드렸습니다', body: `오늘 ${minutes}분이면 ${streak + 1}일 연속으로 이어집니다.` }
@@ -35,6 +36,7 @@ export function widgetLine(state: DailyReading, first: number, date: string) {
   if (!state.goal) return '';
   const day = onDate(state, first, date), streak = streakOf(day, date);
   if (isDone(day)) return `${streak}일 연속`;
+  if (isDue(day)) return '복습 퀴즈만 남았습니다';
   return streak > 0 ? `${streak}일 연속 · 오늘 ${state.goal.minutes}분` : `오늘부터 1일 · ${state.goal.minutes}분`;
 }
 
