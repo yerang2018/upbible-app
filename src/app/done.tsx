@@ -38,7 +38,7 @@ export default function DoneScreen() {
   const offers = reminder.ready && !reminder.setting.enabled && (streak === 1 || isMark(streak));
   const [asked, setAsked] = useState(false);
 
-  const close = () => { router.back(); router.navigate('/path'); };
+  const close = () => { router.back(); router.navigate('/'); };
   const after = (from: Page) => {
     if (from === 'today') setPage('streak');
     else if (from === 'streak' && crowned) setPage('mark');
@@ -48,7 +48,7 @@ export default function DoneScreen() {
   const accept = () => { setAsked(true); reminder.setEnabled(true); };
   const promised = asked && !reminder.busy && reminder.setting.enabled;
   const dark = page === 'mark';
-  return <SafeAreaView style={[styles.screen, { backgroundColor: dark ? colors.navy : background }]}>
+  return <SafeAreaView style={[styles.screen, { backgroundColor: dark ? colors.main : background }]}>
     <Stack.Screen options={{ statusBarStyle: dark ? 'light' : 'dark' }} />
     {page === 'today' && <TodayPage path={path} onNext={() => after('today')} />}
     {page === 'streak' && <StreakPage path={path} onNext={() => after('streak')} />}
@@ -138,7 +138,7 @@ function TodayPage({ path, onNext }: PageProps) {
       <Text style={styles.line}>{ended ? `${ended.bookName}${hasFinal(ended.bookName) ? '을' : '를'} 끝까지 읽었습니다` : `${first.bookName} ${first.chapter}장, 오늘 목표를 채웠습니다`}</Text>
       <View style={styles.facts}>
         <Animated.View style={[styles.fact, facts[0]]}><Text style={styles.factNumber}><CountUp to={minutes} delay={1100} /></Text><Text style={styles.factUnit}>분 읽음</Text></Animated.View>
-        <Animated.View style={[styles.fact, facts[1]]}><Text style={styles.factNumber}><CountUp to={verses} delay={1320} /></Text><Text style={styles.factUnit}>절 읽음</Text></Animated.View>
+        <Animated.View style={[styles.fact, styles.verses, facts[1]]}><Text style={styles.factNumber}><CountUp to={verses} delay={1320} /></Text><Text style={styles.factUnit}>절 읽음</Text></Animated.View>
       </View>
     </View>
     <Buttons delay={1500}><BigButton label="계속" onPress={onNext} /></Buttons>
@@ -178,14 +178,14 @@ function StreakPage({ path, onNext }: PageProps) {
       </View>
       <Animated.View style={[styles.next, line]}>
         <Text style={styles.ahead}>{stretch.full ? `${streak}일을 모두 채웠습니다` : aheadOf(streak, goal.days)}</Text>
-        <View style={styles.stretch}><Stretch count={stretch.count} size={stretch.size} dark={false} fresh delay={1700} /></View>
+        <View style={styles.stretch}><Stretch count={stretch.count} size={stretch.size} lit={false} fresh delay={1700} /></View>
       </Animated.View>
     </View>
     <Buttons delay={1900}><BigButton label="계속" onPress={onNext} /></Buttons>
   </>;
 }
 
-// 3장. 중간 목표를 이룬 날에만 나옵니다. 화면이 먹색으로 바뀌고 월계관 잎이 하나씩 자랍니다.
+// 3장. 중간 목표를 이룬 날에만 나옵니다. 화면이 초록으로 바뀌고 금색 월계관 잎이 하나씩 자랍니다.
 function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: boolean; onGoal?: () => void }) {
   const { streak, trail, goal } = path;
   const { reduceMotion } = useAppearance();
@@ -219,7 +219,7 @@ function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: bool
   };
   return <>
     <View ref={card} collapsable={false} style={[styles.body, styles.dark]}>
-      <Laurel size={300} color={colors.paper} grown={grown}>
+      <Laurel size={300} color={colors.gold} grown={grown}>
         <Animated.View style={[styles.crowned, number]}>
           <Text style={[styles.markNumber, days > 99 && styles.markLong]}>{days}</Text>
           <Text style={styles.markUnit}>{linked ? '일 연속' : '칸'}</Text>
@@ -236,7 +236,7 @@ function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: bool
     {burst && <Confetti light delay={1500} />}
     <Buttons delay={1900}>
       <BigButton quiet label={onGoal ? '다음 목표 정하기' : '계속'} onPress={onGoal ?? onNext} />
-      <BigButton label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={colors.paper} /> : undefined} onPress={share} />
+      <BigButton tone="gold" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={colors.navy} /> : undefined} onPress={share} />
     </Buttons>
   </>;
 }
@@ -257,21 +257,22 @@ function Buttons({ delay, children }: { delay: number; children: ReactNode }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24 },
-  dark: { backgroundColor: colors.navy },
+  dark: { backgroundColor: colors.main },
   letters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
   word: { flexDirection: 'row' },
-  cheer: { color: colors.navy, fontFamily: serif, fontSize: 56, lineHeight: 74 },
+  cheer: { color: colors.main, fontFamily: serif, fontSize: 56, lineHeight: 74 },
   line: { color: colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center' },
   ask: { color: colors.navy, fontFamily: serif, fontSize: 32, lineHeight: 46, textAlign: 'center' },
   facts: { flexDirection: 'row', gap: 16, alignSelf: 'stretch' },
-  fact: { flex: 1, alignItems: 'center', paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous', backgroundColor: colors.navy },
+  fact: { flex: 1, alignItems: 'center', paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous', backgroundColor: colors.main },
+  verses: { backgroundColor: colors.sky },
   factNumber: { color: colors.paper, fontFamily: serif, fontSize: 52, lineHeight: 62 },
   factUnit: { color: colors.paper, fontSize: 15, lineHeight: 22, fontWeight: '700' },
   streak: { alignItems: 'center' },
   old: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  number: { color: colors.navy, fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
+  number: { color: colors.streakEdge, fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
   faint: { color: colors.stoneEdge },
-  unit: { color: colors.navy, fontSize: 34, lineHeight: 46, fontWeight: '800' },
+  unit: { color: colors.streakEdge, fontSize: 34, lineHeight: 46, fontWeight: '800' },
   next: { alignSelf: 'stretch', alignItems: 'center', gap: 16 },
   ahead: { color: colors.navy, fontSize: 17, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
   markUnit: { color: colors.paper, fontSize: 18, lineHeight: 26, fontWeight: '700' },
   words: { alignItems: 'center', gap: 8 },
   title: { color: colors.paper, fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
-  onDark: { color: 'rgba(255, 255, 255, 0.72)', fontSize: 16, lineHeight: 25, textAlign: 'center' },
-  brand: { color: 'rgba(255, 255, 255, 0.72)', fontFamily: serif, fontSize: 14, lineHeight: 22 },
+  onDark: { color: 'rgba(255, 255, 255, 0.96)', fontSize: 16, lineHeight: 25, textAlign: 'center' },
+  brand: { color: 'rgba(255, 255, 255, 0.96)', fontFamily: serif, fontSize: 14, lineHeight: 22 },
   buttons: { gap: 8, paddingHorizontal: 24, paddingBottom: 24 },
 });

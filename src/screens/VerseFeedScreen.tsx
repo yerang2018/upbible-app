@@ -398,7 +398,7 @@ export default function VerseFeedScreen({ mode }: { mode: FeedMode }) {
       <View style={styles.feedHeader}>
         <FontSizeControl />
         {streak > 0 && day && <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel={`${streak}일 연속. 길 열기`}
-          onPress={() => router.navigate('/path')} style={[styles.streak, isDone(day) && styles.streakOn]}>
+          onPress={() => router.navigate('/')} style={[styles.streak, isDone(day) && styles.streakOn]}>
           <Text style={[styles.streakText, isDone(day) && styles.streakTextOn]}>{streak}일 연속</Text>
         </Pressable>}
         <Pressable feel="glass" haptic="light" accessibilityRole="button" accessibilityLabel="성경 검색"
@@ -464,11 +464,11 @@ const styles = StyleSheet.create({
   feedHeader: { position: 'absolute', top: 8, left: 24, right: 16, zIndex: 5,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   searchControl: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  // 이어 온 날 수. 오늘 칸을 채우면 먹색으로 켜집니다.
+  // 이어 온 날 수. 오늘 칸을 채우면 주황색으로 켜집니다.
   streak: { height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.stone },
-  streakOn: { backgroundColor: colors.navy },
+  streakOn: { backgroundColor: colors.streak },
   streakText: { color: colors.navy, fontSize: 16, fontWeight: '800' },
-  streakTextOn: { color: colors.paper },
+  streakTextOn: { color: colors.navy },
   filters: { position: 'absolute', top: 60, left: 0, right: 0, zIndex: 5, flexGrow: 0 },
   filterRow: { paddingHorizontal: 24, gap: 8 },
   filter: { height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
   lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },
   listenBar: { position: 'absolute', top: 60, left: 24, right: 16, zIndex: 5, minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8 },
   cheer: { position: 'absolute', alignSelf: 'center', zIndex: 6, height: 44, paddingHorizontal: 16, borderRadius: 22,
-    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.navy },
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.main },
   cheerText: { color: colors.paper, fontSize: 15, fontWeight: '600' },
   listenChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
   listenChipText: { color: colors.navy, fontSize: 13, fontWeight: '600' },

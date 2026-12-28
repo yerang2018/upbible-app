@@ -35,11 +35,11 @@ export default function GoalScreen() {
     return goal?.days ?? defaultGoal.days;
   });
   const leave = () => {
-    if (!router.canGoBack()) { router.replace('/path'); return; }
+    if (!router.canGoBack()) { router.replace('/'); return; }
     router.back();
-    if (next === 'path') router.navigate('/path');
+    if (next === 'path') router.navigate('/');
   };
-  const save = () => { chooseGoal({ minutes, days }); if (first) router.replace('/path'); else leave(); };
+  const save = () => { chooseGoal({ minutes, days }); if (first) router.replace('/'); else leave(); };
   const inMinutes = page === 'minutes';
   return <SafeAreaView style={[styles.screen, { backgroundColor: background }]}>
     <View style={styles.bar}>{(!first || !inMinutes) && <BackBar onPress={() => inMinutes ? leave() : setPage('minutes')} />}</View>
@@ -48,7 +48,7 @@ export default function GoalScreen() {
     </Appear>
     <View style={styles.middle}>
       <View style={styles.value}>
-        <Text style={styles.number}>{inMinutes ? minutes : days}</Text>
+        <Text style={[styles.number, !inMinutes && styles.days]}>{inMinutes ? minutes : days}</Text>
         <Text style={styles.unit}>{inMinutes ? '분' : '일'}</Text>
       </View>
       {inMinutes
@@ -69,7 +69,8 @@ const styles = StyleSheet.create({
   title: { color: colors.navy, fontFamily: serif, fontSize: 30, lineHeight: 42, paddingHorizontal: 24 },
   middle: { flex: 1, justifyContent: 'center', gap: 24 },
   value: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8 },
-  number: { color: colors.navy, fontFamily: serif, fontSize: 104, lineHeight: 120 },
+  number: { color: colors.main, fontFamily: serif, fontSize: 104, lineHeight: 120 },
+  days: { color: colors.streakEdge },
   unit: { color: colors.navy, fontSize: 22, fontWeight: '700' },
   hint: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 24 },
   bottom: { paddingHorizontal: 24, paddingBottom: 24 },

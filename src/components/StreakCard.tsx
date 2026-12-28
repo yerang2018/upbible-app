@@ -10,7 +10,7 @@ import { Raised, toneText } from './Raised';
 
 const native = Platform.OS !== 'web';
 
-// 이어 온 날 수를 가장 크게 보여 주는 카드입니다. 오늘 칸을 채우기 전에는 회색이고, 채우면 먹색으로 켜집니다.
+// 이어 온 날 수를 가장 크게 보여 주는 카드입니다. 오늘 칸을 채우기 전에는 회색이고, 채우면 주황색으로 켜집니다.
 export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: boolean; onPress: () => void }) {
   const { reduceMotion } = useAppearance();
   const { streak, done, goal, message } = path;
@@ -22,7 +22,7 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
     animation.start();
     return () => animation.stop();
   }, [fresh, reduceMotion, pop]);
-  const tone = done ? 'ink' : 'stone', color = toneText(tone), soft = done ? styles.onInk : styles.onStone;
+  const tone = done ? 'streak' : 'stone', color = toneText(tone), soft = done ? styles.onStreak : styles.onStone;
   const stretch = stretchOf(streak, done, goal.days);
   return <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
     <Raised tone={tone} radius={24} depth={6} faceStyle={styles.card} onPress={onPress}
@@ -35,14 +35,14 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
         <Text style={[styles.goal, soft]}>목표 {goal.days}일</Text>
       </View>
       <Text style={[styles.message, { color }]}>{message}</Text>
-      <Stretch count={stretch.count} size={stretch.size} dark={done} fresh={fresh} />
+      <Stretch count={stretch.count} size={stretch.size} lit={done} fresh={fresh} />
     </Raised>
   </Animated.View>;
 }
 
 const many = 14; // 이보다 많으면 칸을 나누지 않고 긴 막대 하나로 보여 줍니다.
 // 다음 중간 목표까지 이어 온 날입니다. 방금 채운 칸은 마지막에 차오릅니다.
-export function Stretch({ count, size, dark, fresh, delay = 500 }: { count: number; size: number; dark: boolean; fresh: boolean; delay?: number }) {
+export function Stretch({ count, size, lit, fresh, delay = 500 }: { count: number; size: number; lit: boolean; fresh: boolean; delay?: number }) {
   const { reduceMotion } = useAppearance();
   const [grow] = useState(() => new Animated.Value(fresh && !reduceMotion ? 0 : 1));
   useEffect(() => {
@@ -52,7 +52,7 @@ export function Stretch({ count, size, dark, fresh, delay = 500 }: { count: numb
     animation.start();
     return () => animation.stop();
   }, [fresh, reduceMotion, grow, delay]);
-  const on = dark ? colors.paper : colors.navy, off = dark ? 'rgba(255, 255, 255, 0.24)' : colors.stoneEdge;
+  const on = lit ? colors.navy : colors.streak, off = lit ? 'rgba(22, 24, 29, 0.2)' : colors.stoneEdge;
   if (size > many) return <View accessible={false} style={[styles.piece, styles.whole, { backgroundColor: off }]}>
     <Animated.View style={[styles.full, { width: `${count / size * 100}%`, backgroundColor: on,
       transform: [{ scaleX: grow.interpolate({ inputRange: [0, 1], outputRange: [count > 1 ? (count - 1) / count : 0, 1] }) }] }]} />
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   unit: { fontSize: 22, lineHeight: 30, fontWeight: '800' },
   begin: { fontFamily: serif, fontSize: 38, lineHeight: 84 },
   goal: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  onInk: { color: 'rgba(255, 255, 255, 0.72)' },
+  onStreak: { color: colors.navy },
   onStone: { color: colors.muted },
   message: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
   pieces: { flexDirection: 'row', gap: 8, height: 8 },

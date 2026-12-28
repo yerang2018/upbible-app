@@ -9,15 +9,17 @@ import { colors, motion } from '../theme';
 import { AppText as Text } from './AppText';
 
 const native = Platform.OS !== 'web';
-export type Tone = 'ink' | 'stone';
+export type Tone = 'main' | 'stone' | 'streak' | 'gold';
 const tones: Record<Tone, { face: string; edge: string; text: string }> = {
-  ink: { face: colors.ink, edge: colors.navy, text: colors.paper },
+  main: { face: colors.main, edge: colors.mainEdge, text: colors.paper },
+  streak: { face: colors.streak, edge: colors.streakEdge, text: colors.navy },
+  gold: { face: colors.gold, edge: colors.goldEdge, text: colors.navy },
   stone: { face: colors.stone, edge: colors.stoneEdge, text: colors.navy },
 };
 export const toneText = (tone: Tone) => tones[tone].text;
 
 // 아래쪽에 두께가 있는 통통한 버튼입니다. 손이 닿는 순간 진동과 함께 두께만큼 쑥 들어갑니다.
-export function Raised({ tone = 'ink', radius, depth = 5, style, faceStyle, children, onPressIn, onPressOut, ...props }: Omit<PressableProps, 'style' | 'children'> & {
+export function Raised({ tone = 'main', radius, depth = 5, style, faceStyle, children, onPressIn, onPressOut, ...props }: Omit<PressableProps, 'style' | 'children'> & {
   tone?: Tone; radius: number; depth?: number; style?: StyleProp<ViewStyle>; faceStyle?: StyleProp<ViewStyle>; children: ReactNode;
 }) {
   const { reduceMotion } = useAppearance();
@@ -42,10 +44,9 @@ export function Raised({ tone = 'ink', radius, depth = 5, style, faceStyle, chil
 }
 
 // 화면마다 하나씩 두는 큰 버튼입니다. quiet는 그 옆에 두는 덜 중요한 버튼입니다.
-export function BigButton({ label, quiet = false, disabled = false, busy, ...props }: Omit<PressableProps, 'style' | 'children' | 'disabled'> & {
-  label: string; quiet?: boolean; disabled?: boolean; busy?: ReactNode;
+export function BigButton({ label, quiet = false, tone = quiet ? 'stone' : 'main', disabled = false, busy, ...props }: Omit<PressableProps, 'style' | 'children' | 'disabled'> & {
+  label: string; quiet?: boolean; tone?: Tone; disabled?: boolean; busy?: ReactNode;
 }) {
-  const tone = quiet ? 'stone' : 'ink';
   return <Raised {...props} tone={tone} radius={18} disabled={disabled} accessibilityState={{ disabled }}
     style={disabled && styles.disabled} faceStyle={styles.big}>
     {busy ?? <Text style={[styles.label, { color: toneText(tone) }]}>{label}</Text>}

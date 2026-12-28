@@ -51,5 +51,5 @@ const styles = StyleSheet.create({
   // 눈금 간격보다 글자가 넓어도 잘리지 않게 양옆으로 넘칩니다.
   labelBox: { position: 'absolute', top: 60, width: 60, alignItems: 'center' },
   label: { color: colors.muted, fontSize: 13, lineHeight: 20 },
-  needle: { position: 'absolute', top: 0, width: 5, height: 52, borderRadius: 2.5, backgroundColor: colors.navy },
+  needle: { position: 'absolute', top: 0, width: 5, height: 52, borderRadius: 2.5, backgroundColor: colors.main },
 });

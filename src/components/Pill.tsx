@@ -27,6 +27,6 @@ export function Pill({ text, top, stay }: { text: string; top: number; stay?: nu
 }
 
 const styles = StyleSheet.create({
-  pill: { position: 'absolute', alignSelf: 'center', zIndex: 6, height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.navy },
+  pill: { position: 'absolute', alignSelf: 'center', zIndex: 6, height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.main },
   text: { color: colors.paper, fontSize: 15, fontWeight: '600' },
 });

@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 24, right: 24, paddingBottom: 16 },
   books: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 16 },
   choice: { width: '48%', minHeight: 48, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 16 },
-  chosen: { backgroundColor: colors.navy },
+  chosen: { backgroundColor: colors.main },
   choiceText: { color: colors.navy, fontSize: 16 },
   chosenText: { color: colors.paper, fontWeight: '600' },
 });

@@ -3,9 +3,9 @@ import { Animated, Easing, Platform, StyleSheet, View, useWindowDimensions } fro
 
 import { colors } from '../theme';
 
-// 축하할 때 한 번 터지는 종이 조각입니다. 화면의 흑백에 맞춰 먹색과 회색만 씁니다.
-const shades = [colors.navy, colors.ink, colors.faint, colors.stoneEdge];
-const lights = [colors.paper, colors.stone, colors.stoneEdge, colors.faint]; // 먹색 바탕 위
+// 축하할 때 한 번 터지는 종이 조각입니다. 앱에서 쓰는 네 가지 색입니다.
+const shades = [colors.main, colors.streak, colors.gold, colors.sky];
+const lights = [colors.paper, colors.gold, colors.streak, colors.stone]; // 초록 바탕 위
 const moments = [0, 0.08, 0.18, 0.3, 0.45, 0.6, 0.8, 1];
 type Piece = { x: number[]; y: number[]; turn: string; size: number; round: boolean; color: string };
 

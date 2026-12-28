@@ -21,7 +21,7 @@ export default function Support() {
       <Link href="/account"><Text style={styles.link}>로그인 및 내 계정</Text></Link>
       <Link href="/delete-account"><Text style={styles.link}>계정 삭제 안내 및 진행</Text></Link>
       <Link href="/privacy"><Text style={styles.link}>개인정보 처리 안내</Text></Link>
-      <Link href="/"><Text style={styles.link}>성경 읽기로 돌아가기</Text></Link>
+      <Link href="/read"><Text style={styles.link}>성경 읽기로 돌아가기</Text></Link>
     </ScrollView>
   </SafeAreaView>;
 }

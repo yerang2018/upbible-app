@@ -35,7 +35,7 @@ export function ProgressArc({ percent, label, title }: { percent: number; label:
     accessibilityValue={{ min: 0, max: 100, now: Math.floor(percent), text: `${percent}%` }}>
     <Svg width={arcWidth} height={arcHeight} style={StyleSheet.absoluteFill}>
       <Path d={arc} fill="none" stroke={colors.line} strokeWidth={arcLine} strokeLinecap="round" />
-      {shown > 0 && <Path d={arc} fill="none" stroke={colors.navy} strokeWidth={arcLine} strokeLinecap="round"
+      {shown > 0 && <Path d={arc} fill="none" stroke={colors.main} strokeWidth={arcLine} strokeLinecap="round"
         strokeDasharray={[half * Math.min(100, shown) / 100, half * 2]} />}
     </Svg>
     <Text style={styles.arcTitle}>{title}</Text>

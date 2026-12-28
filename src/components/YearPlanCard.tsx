@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   dotCell: { flex: 1, height: 10, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
   partDot: { backgroundColor: 'rgba(22, 24, 29, 0.35)' },
-  fullDot: { backgroundColor: colors.navy },
+  fullDot: { backgroundColor: colors.main },
   todayDot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5, borderColor: colors.navy },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   arrowOff: { opacity: 0.25 },
