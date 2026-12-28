@@ -52,7 +52,7 @@ export default function Settings() {
 
       <Text style={styles.heading}>읽기 목표</Text>
       <Pressable feel="firm" accessibilityRole="button" onPress={() => router.push('/goal')} style={styles.readButton}>
-        <Text style={styles.settingLabel}>하루 {goal.minutes}분, {goal.days}일 연속</Text><LineIcon name="forward" size={12} color={colors.faint} />
+        <Text style={styles.settingLabel}>하루 {goal.minutes}분, 퀴즈 {goal.quiz}문제, {goal.days}일 연속</Text><LineIcon name="forward" size={12} color={colors.faint} />
       </Pressable>
 
       <Text style={styles.heading}>오늘 말씀 알림</Text>
@@ -83,7 +83,7 @@ export default function Settings() {
       <ListeningOptions voice={listening.voice} speed={listening.speed} onVoice={listening.setVoice} onSpeed={listening.setSpeed} />
       {widgetSupported && <>
         <Text style={styles.heading}>첫 화면 위젯</Text>
-        <Text style={styles.body}>아이폰 첫 화면의 빈 곳을 길게 누르고 편집, 위젯 추가를 차례로 눌러 업바이블을 고르세요. 오늘의 말씀과 통독 진도가 보입니다.</Text>
+        <Text style={styles.body}>아이폰 첫 화면의 빈 곳을 길게 누르고 편집, 위젯 추가를 차례로 눌러 업바이블을 고르세요. 오늘의 말씀과 연속 일수가 보입니다.</Text>
         <View style={styles.grid}>{widgetThemes.map(item => <Pressable key={item.id} accessibilityRole="button"
           accessibilityLabel={`${item.name} 위젯${item.free || premium.active ? '' : ', 플러스 기능'}`} accessibilityState={{ selected: widget.theme === item.id }}
           haptic="select" onPress={() => item.free || premium.active ? widget.setTheme(item.id) : router.push('/plus')} style={styles.swatchOption}>

@@ -6,30 +6,29 @@ export type Speed = typeof speeds[number];
 export const nextSpeed = (speed: Speed): Speed => speeds[(speeds.indexOf(speed) + 1) % speeds.length];
 export const speedLabel = (speed: Speed) => `${speed}배`;
 
-// 여성 1·2, 남성 1·2는 AI가 만든 목소리를 미리 녹음해 둔 것입니다. 화면에서 AI 목소리임을 밝힙니다.
+// AI가 만든 목소리를 미리 녹음해 둔 것입니다. 고르는 화면에는 표시하지 않고(2026-12-29 예랑님 요청), '출처와 라이선스'에서 밝힙니다.
+// 녹음을 불러오지 못할 때만 휴대폰에 들어 있는 목소리가 대신 읽습니다.
 export const voices = [
-  { id: 'device', name: '기본 목소리', note: '휴대폰에 들어 있는 목소리', recorded: false },
-  { id: 'F5', name: '여성 1', note: '부드럽고 다정한 목소리', recorded: true },
-  { id: 'F1', name: '여성 2', note: '차분하고 조금 낮은 목소리', recorded: true },
-  { id: 'M5', name: '남성 1', note: '따뜻하고 조용한 목소리', recorded: true },
-  { id: 'M2', name: '남성 2', note: '낮고 진지한 목소리', recorded: true },
+  { id: 'F5', name: '여성 1', note: '부드럽고 다정한 목소리' },
+  { id: 'F1', name: '여성 2', note: '차분하고 조금 낮은 목소리' },
+  { id: 'M5', name: '남성 1', note: '따뜻하고 조용한 목소리' },
+  { id: 'M2', name: '남성 2', note: '낮고 진지한 목소리' },
 ] as const;
 export type VoiceId = typeof voices[number]['id'];
 export const voiceOf = (id: VoiceId) => voices.find(voice => voice.id === id) ?? voices[0];
 
 export type ListeningChoice = { voice: VoiceId; speed: Speed };
-// 고른 적이 없으면, 녹음된 목소리를 쓸 수 있을 때는 여성 1로 시작합니다.
-export function restoreChoice(saved: string | null, recordedAvailable: boolean): ListeningChoice {
+// 고른 적이 없거나 지금은 없는 목소리를 골라 두었으면 여성 1로 시작합니다.
+export function restoreChoice(saved: string | null): ListeningChoice {
   let value: Partial<ListeningChoice> = {};
   try { const parsed: unknown = saved ? JSON.parse(saved) : null; if (parsed && typeof parsed === 'object') value = parsed; } catch { /* 저장 값이 깨졌으면 처음 값으로 */ }
-  const voice = voices.find(item => item.id === value.voice);
   return {
-    voice: voice && (!voice.recorded || recordedAvailable) ? voice.id : recordedAvailable && !voice ? 'F5' : 'device',
+    voice: voices.find(item => item.id === value.voice)?.id ?? voices[0].id,
     speed: speeds.includes(value.speed as Speed) ? value.speed as Speed : 1,
   };
 }
 
-// 기본 목소리에 넘기는 속도 값입니다. 아이폰은 값과 실제 빠르기가 비례하지 않아서,
+// 휴대폰 목소리에 넘기는 속도 값입니다. 아이폰은 값과 실제 빠르기가 비례하지 않아서,
 // 유나 목소리로 직접 잰 값(1.09 → 약 1.25배, 1.37 → 약 2배)을 씁니다.
 const iosRates: Record<Speed, number> = { 1: 1, 1.25: 1.09, 1.5: 1.18, 1.75: 1.26, 2: 1.37 };
 export const deviceRate = (speed: Speed, platform: string) => platform === 'ios' ? iosRates[speed] : 0.95 * speed;

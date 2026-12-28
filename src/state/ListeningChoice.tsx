@@ -11,16 +11,16 @@ const key = 'upbible:listening:v1';
 export const recordedVoices = audioUrl !== '';
 
 const Context = createContext<ListeningChoice & { setVoice: (voice: VoiceId) => void; setSpeed: (speed: Speed) => void }>({
-  ...restoreChoice(null, recordedVoices), setVoice: () => {}, setSpeed: () => {},
+  ...restoreChoice(null), setVoice: () => {}, setSpeed: () => {},
 });
 
 // 고른 목소리와 속도를 이 기기에 기억합니다.
 export function ListeningChoiceProvider({ children }: PropsWithChildren) {
-  const [choice, setChoice] = useState(() => restoreChoice(null, recordedVoices));
+  const [choice, setChoice] = useState(() => restoreChoice(null));
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(key).then(saved => { if (active) setChoice(restoreChoice(saved, recordedVoices)); })
+    AsyncStorage.getItem(key).then(saved => { if (active) setChoice(restoreChoice(saved)); })
       .catch(() => {}).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);

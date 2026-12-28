@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { AppText as Text } from '../components/AppText';
-import { PathStep, pathRow } from '../components/BookPath';
+import { PathStep, pathGap, pathRow } from '../components/BookPath';
 import { BottomSheet } from '../components/BottomSheet';
 import { LineIcon } from '../components/LineIcon';
 import { BigButton } from '../components/Raised';
@@ -18,7 +18,7 @@ import { useAppearance } from '../state/Appearance';
 import { useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
-import { colors, serif } from '../theme';
+import { colors } from '../theme';
 
 const fade = 24, floor = 72; // floor는 아래 큰 버튼이 놓이는 자리의 높이
 const above = 1.1; // 지금 칸 위로 방금 지나온 칸이 보이게 합니다.
@@ -27,7 +27,7 @@ const above = 1.1; // 지금 칸 위로 방금 지나온 칸이 보이게 합니
 export default function PathScreen() {
   const { background, reduceMotion } = useAppearance();
   const path = useDailyPath(useToday());
-  const { daily, now, total, next: { bookId, bookName } } = path;
+  const { daily, now, total, starts, roundAt, next: { bookId, bookName } } = path;
   const { ask } = daily;
   const [choosing, setChoosing] = useState(false);
   const list = useRef<FlatList<number>>(null);
@@ -35,7 +35,9 @@ export default function PathScreen() {
   const counted = useRef<number | null>(null);
   const [fresh, setFresh] = useState<number | null>(null); // 방금 채운 칸
   const tabSpace = useTabSpace() ?? 0;
-  const place = Math.max(0, (now - above) * pathRow);
+  // 새 색으로 시작하는 칸은 위를 띄운 만큼 줄이 높습니다.
+  const topOf = (index: number) => pathRow * index + pathGap * (roundAt(index) - roundAt(0) - (starts(index) ? 1 : 0));
+  const place = Math.max(0, topOf(now) - above * pathRow);
   const steps = useMemo(() => Array.from({ length: total }, (_, index) => index), [total]);
   // 시간을 채우고 말씀을 넘기지 않은 채 돌아왔으면 복습 퀴즈를 여기서 엽니다.
   useFocusEffect(useCallback(() => { if (ask()) router.push('/quiz'); }, [ask]));
@@ -48,9 +50,9 @@ export default function PathScreen() {
   }, [daily.ready, now]));
   // 읽고 돌아오면 방금 채운 칸에서 다음 칸으로 길이 미끄러집니다.
   useFocusEffect(useCallback(() => {
-    const timer = setTimeout(() => { list.current?.scrollToOffset({ offset: place, animated: seen.current && !reduceMotion }); seen.current = true; }, 60);
+    const timer = setTimeout(() => { list.current?.scrollToOffset({ offset: place, animated: seen.current && !reduceMotion }); seen.current = tabSpace > 0; }, 60);
     return () => clearTimeout(timer);
-  }, [place, reduceMotion]));
+  }, [place, reduceMotion, tabSpace])); // 탭의 높이를 안 뒤에 한 번 더 맞춥니다. 그 전에는 마지막 칸이 큰 버튼에 가려집니다.
 
   return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: background }}>
     <TabBarSpace />
@@ -65,7 +67,7 @@ export default function PathScreen() {
     <View style={{ flex: 1 }}>
       {!daily.ready ? <ActivityIndicator color={colors.navy} style={{ flex: 1 }} /> : <FlatList ref={list} data={steps}
         keyExtractor={String} extraData={[path, fresh]} renderItem={({ item: index }) => <PathStep index={index} path={path} fresh={index === fresh} />}
-        getItemLayout={(_, index) => ({ index, length: pathRow, offset: fade + pathRow * index })} initialNumToRender={12} windowSize={7}
+        getItemLayout={(_, index) => ({ index, length: pathRow + (starts(index) ? pathGap : 0), offset: fade + topOf(index) })} initialNumToRender={12} windowSize={7}
         initialScrollIndex={Math.min(total - 1, Math.floor(place / pathRow))} showsVerticalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingTop: fade, paddingBottom: tabSpace + floor + fade }} />}
       <Fade top={0} color={background} />
@@ -110,7 +112,7 @@ function BookSheet({ current, onChoose, onClose }: { current: string; onChoose: 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 8 },
   book: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { color: colors.navy, fontFamily: serif, fontSize: 30, lineHeight: 40 },
+  title: { color: colors.navy, fontSize: 28, lineHeight: 40, fontWeight: '800' },
   card: { paddingHorizontal: 24 },
   fade: { position: 'absolute', left: 0, right: 0, height: fade },
   floor: { position: 'absolute', left: 0, right: 0, bottom: 0 },

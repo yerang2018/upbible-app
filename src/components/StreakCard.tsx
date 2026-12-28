@@ -29,7 +29,7 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
   const stretch = stretchOf(streak, done, goal.days);
   return <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
     <Raised tone={tone} radius={24} depth={6} faceStyle={styles.card} onPress={onPress}
-      accessibilityLabel={`${streak > 0 ? `${streak}일 연속. ` : ''}${message}. 목표 ${goal.days}일. 목표 바꾸기`}>
+      accessibilityLabel={`${streak}일 연속. ${message}. 목표 ${stretch.size}일. 목표 바꾸기`}>
       {/* 카드 안쪽 여백까지 덮도록 한 번 감쌉니다. 바로 넣으면 여백만큼 덜 칠해집니다. */}
       {done && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%">
         <Defs><LinearGradient id="lit" x1="0" y1="0" x2="1" y2="1">
@@ -38,11 +38,11 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
         <Rect width="100%" height="100%" fill="url(#lit)" />
       </Svg></View>}
       <View style={styles.top}>
-        {streak > 0 ? <View style={styles.count}>
+        <View style={styles.count}>
           <Text style={[styles.number, { color }]}>{streak}</Text>
           <Text style={[styles.unit, { color }]}>일 연속</Text>
-        </View> : <Text style={[styles.begin, { color }]}>오늘부터 1일</Text>}
-        <Text style={[styles.goal, { color }]}>목표 {goal.days}일</Text>
+        </View>
+        <Text style={[styles.goal, { color }]}>목표 {stretch.size}일</Text>
       </View>
       <Text style={[styles.message, { color }]}>{message}</Text>
       <Stretch count={stretch.count} size={stretch.size} lit={done} fresh={fresh} />
@@ -51,7 +51,7 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
 }
 
 const many = 14; // 이보다 많으면 칸을 나누지 않고 긴 막대 하나로 보여 줍니다.
-// 다음 중간 목표까지 이어 온 날입니다. 방금 채운 칸은 마지막에 차오릅니다.
+// 스스로 정한 목표까지 이어 온 날입니다. 방금 채운 칸은 마지막에 차오릅니다.
 export function Stretch({ count, size, lit, fresh, delay = 500 }: { count: number; size: number; lit: boolean; fresh: boolean; delay?: number }) {
   const { reduceMotion } = useAppearance();
   const tint = useTint();
@@ -79,7 +79,6 @@ const styles = StyleSheet.create({
   count: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   number: { fontFamily: serif, fontSize: 72, lineHeight: 84 },
   unit: { fontSize: 22, lineHeight: 30, fontWeight: '800' },
-  begin: { fontFamily: serif, fontSize: 38, lineHeight: 84 },
   goal: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   message: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
   pieces: { flexDirection: 'row', gap: 8, height: 8 },

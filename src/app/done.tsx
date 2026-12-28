@@ -57,7 +57,7 @@ export default function DoneScreen() {
       onGoal={left <= 0 ? () => router.replace({ pathname: '/goal', params: { next: 'path' } }) : undefined} />}
     {page === 'remind' && <>
       <View style={styles.body}>
-        <Text accessibilityRole="header" style={styles.ask}>{promised ? '좋아요!\n내일 또 만나요' : '내일도 잊지 않게\n알려 드릴까요?'}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.navy }]}>{promised ? '좋아요!\n내일 또 만나요' : '내일도 잊지 않게\n알려 드릴까요?'}</Text>
         {promised ? <Text role="alert" style={styles.line}>내일 {reminderLabel(reminder.setting)}에 알려 드리겠습니다.{'\n'}시각은 설정에서 바꿀 수 있습니다.</Text>
           : asked && reminder.message ? <Text role="alert" style={styles.line}>{reminder.message}</Text>
             : <Text style={styles.line}>매일 {reminderLabel(reminder.setting)}에 한 번 알려 드리고,{'\n'}연속이 끊길 것 같은 날에는{'\n'}밤 9시에 한 번 더 알려 드립니다.</Text>}
@@ -99,34 +99,35 @@ function useBurst(delay: number, words: string) {
   }, [delay, words]);
   return on && !reduceMotion;
 }
-// 숫자가 0에서 끝까지 빠르게 올라갑니다.
-function CountUp({ to, delay }: { to: number; delay: number }) {
+// 숫자가 처음 값에서 끝까지 올라갑니다.
+function useCount(from: number, to: number, delay: number, length: number) {
   const { reduceMotion } = useAppearance();
-  const [shown, setShown] = useState(reduceMotion ? to : 0);
+  const [shown, setShown] = useState(reduceMotion ? to : from);
   useEffect(() => {
     if (reduceMotion) return;
     const begin = Date.now() + delay;
     const timer = setInterval(() => {
-      const part = Math.min(1, Math.max(0, (Date.now() - begin) / 700));
-      setShown(Math.round(to * (1 - (1 - part) ** 3)));
+      const part = Math.min(1, Math.max(0, (Date.now() - begin) / length));
+      setShown(Math.round(from + (to - from) * (1 - (1 - part) ** 3)));
       if (part === 1) clearInterval(timer);
     }, 32);
     return () => clearInterval(timer);
-  }, [to, delay, reduceMotion]);
-  return <>{shown}</>;
+  }, [from, to, delay, length, reduceMotion]);
+  return shown;
 }
 
-// 1장. 칭찬의 말이 한 글자씩 튀어나오고 오늘 읽은 양이 올라갑니다.
+// 1장. 칭찬의 말이 한 글자씩 튀어나오고, 읽은 시간이 다 올라간 다음 읽은 절 수가 1부터 올라갑니다.
+const timeAt = 1100, timeLength = 1300, versesAt = timeAt + timeLength + 200, versesLength = 1100;
 function TodayPage({ path, onNext }: PageProps) {
-  const { trail, goal, daily } = path;
-  const tint = useTint();
+  const { trail, daily } = path;
+  const tint = useTint(), deep = { color: tint.mainDeep };
   const step = trail[trail.length - 1], cheer = cheerFor(trail.length), letters = [...cheer];
-  const spoken = daily.on(step.date).today.seconds;
-  const minutes = Math.max(goal.minutes, Math.floor(spoken / 60)), verses = step.to - step.from + 1;
+  const spoken = Math.floor(daily.on(step.date).today.seconds), verses = step.to - step.from + 1;
+  const seconds = useCount(0, spoken, timeAt, timeLength), count = useCount(1, verses, versesAt, versesLength);
   const first = bible.verses[step.from];
   const ended = bible.verses.slice(step.from, step.to + 1).findLast((verse, at) => bible.verses[step.from + at + 1]?.bookId !== verse.bookId);
-  const words = usePops(letters.length, 250, 70, 'select'), facts = usePops(2, 1100, 220);
-  const burst = useBurst(300, `${cheer} 오늘 ${minutes}분 동안 ${verses}절을 읽었습니다.`);
+  const words = usePops(letters.length, 250, 70, 'select'), facts = usePops(2, timeAt, versesAt - timeAt);
+  const burst = useBurst(300, `${cheer} 오늘 ${Math.floor(spoken / 60)}분 ${spoken % 60}초 동안 ${verses}절을 읽었습니다.`);
   // 낱말 가운데에서 줄이 바뀌지 않게 낱말마다 묶습니다.
   const groups = cheer.split(' ').map((word, index, all) => ({ word, start: all.slice(0, index).join(' ').length + (index > 0 ? 1 : 0) }));
   return <>
@@ -139,11 +140,16 @@ function TodayPage({ path, onNext }: PageProps) {
       </View>
       <Text style={styles.line}>{ended ? `${ended.bookName}${hasFinal(ended.bookName) ? '을' : '를'} 끝까지 읽었습니다` : `${first.bookName} ${first.chapter}장, 오늘 목표를 채웠습니다`}</Text>
       <View style={styles.facts}>
-        <Animated.View style={[styles.fact, { backgroundColor: tint.main }, facts[0]]}><Text style={[styles.factNumber, { color: tint.mainDeep }]}><CountUp to={minutes} delay={1100} /></Text><Text style={[styles.factUnit, { color: tint.mainDeep }]}>분 읽음</Text></Animated.View>
-        <Animated.View style={[styles.fact, { backgroundColor: tint.mainPale }, facts[1]]}><Text style={[styles.factNumber, { color: tint.mainDeep }]}><CountUp to={verses} delay={1320} /></Text><Text style={[styles.factUnit, { color: tint.mainDeep }]}>절 읽음</Text></Animated.View>
+        <Animated.View style={[styles.fact, { backgroundColor: tint.main }, facts[0]]}>
+          <Text style={[styles.factNumber, deep]}>{Math.floor(seconds / 60)}</Text><Text style={[styles.factUnit, deep]}>분</Text>
+          <Text style={[styles.factNumber, deep]}>{String(seconds % 60).padStart(2, '0')}</Text><Text style={[styles.factUnit, deep]}>초 동안</Text>
+        </Animated.View>
+        <Animated.View style={[styles.fact, { backgroundColor: tint.mainPale }, facts[1]]}>
+          <Text style={[styles.factNumber, deep]}>{count}</Text><Text style={[styles.factUnit, deep]}>절 읽었습니다</Text>
+        </Animated.View>
       </View>
     </View>
-    <Buttons delay={1500}><BigButton label="계속" onPress={onNext} /></Buttons>
+    <Buttons delay={versesAt + versesLength}><BigButton label="계속" onPress={onNext} /></Buttons>
   </>;
 }
 // 마지막 글자에 받침이 있는지
@@ -189,7 +195,7 @@ function StreakPage({ path, onNext }: PageProps) {
 }
 
 // 3장. 중간 목표를 이룬 날에만 나옵니다. 화면이 색으로 가득 차고 흰 월계관 잎이 하나씩 자랍니다.
-// 스스로 정한 목표를 이룬 날에는 다음 색으로 바뀌고, 그 색으로 길이 이어진다고 알려 줍니다.
+// 스스로 정한 목표를 이룬 날에는 다음 색으로 바뀌고, 그 색으로 새 길이 시작됩니다.
 function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void }) {
   const { streak, trail, goal, won } = path;
   const { reduceMotion } = useAppearance();
@@ -222,8 +228,7 @@ function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void })
     if (uri && native) releaseCapture(uri);
     setSharing(false);
   };
-  return <>
-    <View ref={card} collapsable={false} style={[styles.body, { backgroundColor: tint.main }]}>
+  const face = <>
       <Laurel size={300} color={colors.paper} grown={grown}>
         <Animated.View style={[styles.crowned, number]}>
           <Text style={[styles.markNumber, deep, days > 99 && styles.markLong]}>{days}</Text>
@@ -233,14 +238,20 @@ function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void })
       <Animated.View style={[styles.words, words]}>
         <Text accessibilityRole="header" style={[styles.title, deep]}>{title}</Text>
         <Text style={[styles.onTint, deep]}>지금까지 말씀 {total}절을 읽었습니다</Text>
-        <Text style={[styles.brand, deep]}>업바이블</Text>
       </Animated.View>
+  </>;
+  return <>
+    <View style={styles.body}>{face}</View>
+    {/* 자랑하기로 보내는 그림입니다. 화면 밖에 있어 보이지 않고, 받는 사람이 어떤 앱인지 알 수 있게 이름을 넣습니다. */}
+    <View ref={card} collapsable={false} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={[styles.sent, { backgroundColor: tint.main }]}>
+      {face}
+      <Text style={[styles.onTint, deep]}>업바이블</Text>
     </View>
     {burst && <Confetti light count={90} />}
     {burst && <Confetti light delay={700} />}
     {burst && <Confetti light delay={1500} />}
     <Buttons delay={1900}>
-      {won && <Text style={[styles.onTint, styles.turn, deep]}>다음 칸부터 {tint.name} 길이 시작됩니다</Text>}
       <BigButton tone="pale" label={onGoal ? '다음 목표 정하기' : '계속'} onPress={onGoal ?? onNext} />
       <BigButton tone="paper" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={tint.mainDeep} /> : undefined} onPress={share} />
     </Buttons>
@@ -265,13 +276,12 @@ const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24 },
   letters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
   word: { flexDirection: 'row' },
-  cheer: { fontFamily: serif, fontSize: 56, lineHeight: 74 },
+  cheer: { fontSize: 48, lineHeight: 64, fontWeight: '800' },
   line: { color: colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center' },
-  ask: { color: colors.navy, fontFamily: serif, fontSize: 32, lineHeight: 46, textAlign: 'center' },
-  facts: { flexDirection: 'row', gap: 16, alignSelf: 'stretch' },
-  fact: { flex: 1, alignItems: 'center', paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous' },
-  factNumber: { fontFamily: serif, fontSize: 52, lineHeight: 62 },
-  factUnit: { fontSize: 15, lineHeight: 22, fontWeight: '700' },
+  facts: { gap: 8, alignSelf: 'stretch' },
+  fact: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8, paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous' },
+  factNumber: { fontFamily: serif, fontSize: 56, lineHeight: 66, fontVariant: ['tabular-nums'] },
+  factUnit: { fontSize: 20, lineHeight: 28, fontWeight: '800' },
   streak: { alignItems: 'center' },
   old: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   number: { fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
@@ -285,8 +295,7 @@ const styles = StyleSheet.create({
   markUnit: { fontSize: 18, lineHeight: 26, fontWeight: '700' },
   words: { alignItems: 'center', gap: 8 },
   title: { fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
-  turn: { fontWeight: '700', marginBottom: 8 },
   onTint: { fontSize: 16, lineHeight: 25, textAlign: 'center' },
-  brand: { fontFamily: serif, fontSize: 14, lineHeight: 22 },
+  sent: { position: 'absolute', left: -2000, top: 0, width: 390, height: 560, alignItems: 'center', justifyContent: 'center', gap: 24 },
   buttons: { gap: 8, paddingHorizontal: 24, paddingBottom: 24 },
 });

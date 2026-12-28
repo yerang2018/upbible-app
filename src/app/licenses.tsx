@@ -24,7 +24,7 @@ export default function Licenses() {
       <Text selectable style={styles.license}>{licenseNotices.font}</Text>
       {recordedVoices && <>
         <Text style={styles.label}>듣기 목소리</Text>
-        <Text style={styles.paragraph}>여성 1·2, 남성 1·2 목소리는 사람이 녹음한 것이 아니라 AI가 만든 목소리입니다. 수퍼톤이 공개한 Supertonic 3 모델(BigScience OpenRAIL-M 조건)로 개역한글 본문을 읽어 만들었습니다. 기본 목소리는 휴대폰에 들어 있는 목소리입니다.</Text>
+        <Text style={styles.paragraph}>여성 1·2, 남성 1·2 목소리는 사람이 녹음한 것이 아니라 AI가 만든 목소리입니다. 수퍼톤이 공개한 Supertonic 3 모델(BigScience OpenRAIL-M 조건)로 개역한글 본문을 읽어 만들었습니다. 녹음을 불러오지 못할 때는 휴대폰에 들어 있는 목소리가 대신 읽습니다.</Text>
       </>}
       <Text style={styles.label}>아이콘</Text>
       <Text style={styles.paragraph}>아이폰에서는 애플이 제공하는 시스템 아이콘(SF Symbols)을, 그 밖에서는 이 앱을 위해 직접 작성한 도형을 씁니다.</Text>

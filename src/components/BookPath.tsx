@@ -3,12 +3,12 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { bible } from '../data/bible';
-import { isMark, nextMark } from '../domain/daily-reading';
+import { quizMinutes } from '../domain/daily-reading';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { Tinted, useTint } from '../state/Tint';
 import type { DailyPath } from '../state/useDailyPath';
-import { colors, motion, serif, tints } from '../theme';
+import { colors, motion, serif } from '../theme';
 import { AppText as Text } from './AppText';
 import { Laurel, leafSteps } from './Laurel';
 import { Raised } from './Raised';
@@ -16,6 +16,7 @@ import { Raised } from './Raised';
 const native = Platform.OS !== 'web';
 const width = 320, node = 62, small = 48, depth = 6, ring = 88, wreath = 100, line = 5;
 export const pathRow = 104;
+export const pathGap = 56; // 목표를 이룬 칸과 새 색으로 시작하는 칸 사이
 const bend = 80; // 길이 가운데에서 좌우로 휘는 폭
 const middle = pathRow / 2;
 const xOf = (index: number) => width / 2 + Math.sin(index * Math.PI / 4) * bend;
@@ -26,21 +27,20 @@ const curve = (from: number, y: number) => {
 const around = Math.PI * (ring - line);
 
 // 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 채웠던 때의 색으로 남고, 남은 길은 아주 옅은 회색빛입니다.
-// 3, 7, 14번째처럼 중간 목표인 칸에는 월계관을 두릅니다. fresh는 방금 채운 칸입니다.
+// 월계관은 스스로 정한 목표를 이루는 칸에만 두릅니다. 그다음 칸은 띄우고 새 색으로 시작합니다. fresh는 방금 채운 칸입니다.
 type StepProps = { index: number; path: DailyPath; fresh: boolean };
 export function PathStep(props: StepProps) {
-  return <Tinted round={props.path.roundAt(props.index)}><Step {...props} /></Tinted>;
+  return <Tinted round={props.path.roundAt(props.index)}><View style={props.path.starts(props.index) && { paddingTop: pathGap }}><Step {...props} /></View></Tinted>;
 }
 function Step({ index, path, fresh }: StepProps) {
   const tint = useTint();
   const { background } = useAppearance();
-  const { trail, now, total, end, done, due, part, note, next, goal, onStep } = path;
+  const { trail, now, total, target, done, due, part, note, next, goal, starts, onStep } = path;
   const isNow = index === now, passed = index < now;
   const filled = (at: number) => at < now || (at === now && !done), open = filled(index); // 오늘 칸을 채웠으면 다음 칸은 내일까지 회색입니다.
   const verse = isNow ? next : passed ? bible.verses[trail[index].from] : null;
   const before = index > 0 && passed ? bible.verses[trail[index - 1].from] : null;
-  const isGoal = index === end - 1, crowned = isMark(index + 1) || isGoal;
-  const upcoming = !isNow && index === (end > now + 1 ? Math.min(end, nextMark(now)) : nextMark(now)) - 1; // 바로 다음 중간 목표
+  const crowned = path.isGoal(index), ahead = crowned && index > now;
   const tone = !open ? 'stone' : crowned ? 'mark' : 'main';
   const x = xOf(index), size = crowned ? small : node;
   const mark = passed && verse ? verse.bookId !== before?.bookId ? verse.bookName : verse.chapter !== before.chapter ? `${verse.chapter}장` : null : null;
@@ -48,11 +48,10 @@ function Step({ index, path, fresh }: StepProps) {
   const right = x > width / 2 + 1;
   const side = right ? { right: width - x + ring / 2 + 8, alignItems: 'flex-end' as const } : { left: x + ring / 2 + 8 };
   const pop = usePop(fresh);
-  const after = tints[path.roundAt(index + 1) % tints.length]; // 다음 칸으로 이어지는 길은 다음 칸의 색입니다.
   return <View style={styles.row}>
     <Svg width={width} height={pathRow} style={StyleSheet.absoluteFill}>
-      {index > 0 && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
-      {index < total - 1 && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? after.mainEdge : after.stoneEdge} strokeWidth={line} />}
+      {index > 0 && !starts(index) && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
+      {index < total - 1 && !starts(index + 1) && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
       {(crowned || (isNow && !done)) && <Circle cx={x} cy={middle} r={(crowned ? wreath : ring) / 2} fill={background} />}
       {isNow && !done && !crowned && <>
         <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={tint.stoneEdge} strokeWidth={line} />
@@ -62,23 +61,23 @@ function Step({ index, path, fresh }: StepProps) {
     </Svg>
     {crowned && <Animated.View pointerEvents="none" style={[styles.wreath, { left: x - wreath / 2 }, pop.node]}>
       <Laurel size={wreath} color={passed ? tint.mainStrong : tint.stoneEdge} />
-      {/* 오늘 칸이 중간 목표면 읽은 시간만큼 잎이 진해집니다. */}
+      {/* 오늘 칸이 목표 날이면 읽은 시간만큼 잎이 진해집니다. */}
       {isNow && part > 0 && <View style={StyleSheet.absoluteFill}><Laurel size={wreath} color={tint.mainStrong} grown={Math.floor(part * leafSteps)} /></View>}
     </Animated.View>}
     {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2, borderColor: tint.mainStrong }, pop.ripple]} />}
     <Animated.View style={[styles.node, { left: x - size / 2, top: middle - (size + depth) / 2, width: size }, pop.node]}>
       <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onStep(index)}
-        accessibilityLabel={`${index + 1}번째 칸, ${isNow ? due ? '복습 퀴즈가 남음' : note : passed ? '채움' : isGoal ? `${goal.days}일 목표` : crowned ? '중간 목표' : '아직 채우지 않음'}${verse && !(isNow && due) ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
+        accessibilityLabel={`${index + 1}번째 칸, ${isNow ? due ? '복습 퀴즈가 남음' : note : passed ? crowned ? '목표를 이룬 칸' : '채움' : crowned ? `${target}일 목표` : '아직 채우지 않음'}${verse && !(isNow && due) ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
         faceStyle={{ width: size, height: size }}>
         <Text style={[styles.number, { color: open ? tint.mainDeep : colors.muted }]}>{index + 1}</Text>
       </Raised>
     </Animated.View>
     <View pointerEvents="none" style={[styles.side, side]}>
       {isNow && (done ? <Text style={styles.note}>{note}</Text> : <Bubble text={note} right={right} />)}
-      {isNow && <Text style={styles.place}>{due ? '약 1분' : `${next.chapter}장 ${next.verse}절부터`}</Text>}
+      {isNow && <Text style={styles.place}>{due ? `약 ${quizMinutes(goal.quiz)}분` : `${next.chapter}장 ${next.verse}절부터`}</Text>}
       {mark !== null && <Text style={styles.place}>{mark}</Text>}
-      {isGoal && !isNow && <Text style={styles.note}>{goal.days}일 목표</Text>}
-      {upcoming && <Text style={styles.place}>{index + 1 - now}칸 남음</Text>}
+      {ahead && <Text style={styles.note}>{target}일 목표</Text>}
+      {ahead && <Text style={styles.place}>{index + 1 - now}칸 남음</Text>}
     </View>
   </View>;
 }

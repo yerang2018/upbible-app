@@ -13,7 +13,7 @@ export type ReaderRecord = {
   likes: string[];
   fontLevel: FontLevel;
   comments: VerseComment[];
-  plan?: YearPlan; // 1년 통독. 시작하기 전이거나 예전 기록이면 없습니다.
+  plan?: YearPlan; // 화면에서 뺀 1년 통독의 기록. 이미 저장된 것은 지우지 않고 그대로 옮깁니다.
 };
 
 // 예전 저장 기록에는 좋아요와 글자 크기가 없어도 기존 보관함을 유지합니다.

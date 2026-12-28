@@ -10,7 +10,6 @@ import { LineIcon } from '../components/LineIcon';
 import { Segmented } from '../components/Segmented';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { Appear } from '../components/Motion';
-import { YearPlanCard } from '../components/YearPlanCard';
 import { features } from '../config/features';
 import { bible } from '../data/bible';
 import { isInReadingScope } from '../data/reading-scope';
@@ -20,8 +19,7 @@ import type { VerseComment } from '../domain/reader-preferences';
 import { dateKeyOf } from '../domain/reading-log';
 import { useAppLock } from '../state/AppLock';
 import { useReader } from '../state/ReaderState';
-import { useToday } from '../state/useToday';
-import { colors, serif } from '../theme';
+import { colors } from '../theme';
 
 type Category = 'saved' | 'liked' | 'comments';
 type Row = { kind: 'verse'; verse: Verse } | { kind: 'comment'; verse: Verse; comment: VerseComment };
@@ -49,14 +47,12 @@ function timeLabel(time: number) {
 export default function MyScreen() {
   const reader = useReader();
   const { background } = useAppearance();
-  const today = useToday();
   const lock = useAppLock();
   const extras = [
     ...(lock.available ? [{ href: '/lock' as const, label: '쇼츠 잠금' }] : []),
     ...(features.groups ? [{ href: '/groups' as const, label: '함께 통독' }] : []),
     ...(features.premium ? [{ href: '/plus' as const, label: '업바이블 플러스' }] : []),
   ];
-  const [yearOpen, setYearOpen] = useState(false);
   const [category, setCategory] = useState<Category>('saved');
   const counts: Record<Category, number> = {
     saved: reader.bookmarks.filter(isInReadingScope).length, liked: reader.likes.filter(isInReadingScope).length, comments: reader.comments.length,
@@ -79,25 +75,18 @@ export default function MyScreen() {
     });
   }, [category, reader.comments, reader.bookmarks, reader.likes]);
 
-  const openId = (id: string) => { reader.setPosition(id); router.navigate('/read'); };
-  const open = (verse: Verse) => openId(verse.id);
+  const open = (verse: Verse) => { reader.setPosition(verse.id); router.navigate('/read'); };
   const tabSpace = useTabSpace() ?? 0;
 
   const listHeader = <View>
-    <Appear order={0}><View style={styles.group}>
-      {/* 1년 통독은 원하는 사람만 펼쳐서 씁니다. */}
-      <Pressable feel="firm" haptic="select" accessibilityRole="button" accessibilityState={{ expanded: yearOpen }} onPress={() => setYearOpen(!yearOpen)} style={styles.extra}>
-        <Text style={styles.extraLabel}>1년 통독</Text>
-        <View style={yearOpen && styles.opened}><LineIcon name="chevron" size={12} color={colors.faint} /></View>
-      </Pressable>
-      {yearOpen && <YearPlanCard today={today} onRead={openId} />}
+    {extras.length > 0 && <Appear order={0}><View style={styles.group}>
       {extras.map(item => <Link key={item.href} href={item.href} asChild>
         <Pressable feel="firm" accessibilityRole="button" style={styles.extra}>
           <Text style={styles.extraLabel}>{item.label}</Text>
           <LineIcon name="forward" size={12} color={colors.faint} />
         </Pressable>
       </Link>)}
-    </View></Appear>
+    </View></Appear>}
     <Segmented value={category} onChange={setCategory} options={filters.map(filter => ({
       id: filter.category, label: filter.label, count: counts[filter.category],
       hint: `${filter.label}한 말씀 ${counts[filter.category]}개 보기` }))} />
@@ -172,14 +161,13 @@ export default function MyScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 8 },
-  title: { fontFamily: serif, fontSize: 30, lineHeight: 40, color: colors.navy },
+  title: { fontSize: 28, lineHeight: 40, fontWeight: '800', color: colors.navy },
   // 누르는 자리(44)는 넓게 두고, 눈에 보이는 아이콘 끝을 오른쪽 여백 24에 맞춥니다.
   headerActions: { flexDirection: 'row', alignItems: 'center', right: -10 },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   group: { marginBottom: 24, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extra: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   extraLabel: { color: colors.navy, fontSize: 15, fontWeight: '600' },
-  opened: { transform: [{ rotate: '180deg' }] },
   listViewport: { flex: 1 },
   list: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 16 },
   row: { flexDirection: 'row', alignItems: 'flex-start', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 16 },

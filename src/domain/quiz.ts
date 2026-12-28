@@ -2,7 +2,7 @@ import { wordGroups as groups } from '../data/quiz/words.ts';
 
 // 오늘 읽은 절에서만 내는 복습 퀴즈입니다(2026-12-29 예랑님 요청). 화면·저장과 떨어진 계산만 둡니다.
 // 내용 고르기, 맞다 아니다, 짝 맞추기는 사람이 쓴 문제에서 고르고, 빈칸 채우기는 본문에서 바로 만듭니다.
-export const quizSize = 3;
+// 몇 문제를 풀지는 읽기 목표를 정할 때 스스로 고릅니다.
 
 export type Proof = { place: string; words: string }; // '장:절'과, 그 절에서 답이 되는 말
 export type Written =
@@ -87,9 +87,10 @@ function ask({ written, places }: Ready, random: Random): Question {
   return { ...base, kind: 'match', pairs, rights };
 }
 
-// 첫 문제는 내용 고르기, 둘째는 빈칸 채우기, 셋째는 하루씩 번갈아 맞다 아니다와 짝 맞추기입니다.
+// 내용 고르기, 빈칸 채우기, 그리고 하루씩 번갈아 맞다 아니다나 짝 맞추기를 차례로 되풀이합니다.
+// 문제 수를 바꿔도 앞 문제는 그대로라, 풀던 중에 늘려도 이어서 풀 수 있습니다.
 // 맞는 문제가 없으면 다른 문제로 바꿉니다. 아직 문제를 쓰지 않은 책에서는 모두 빈칸 채우기가 나옵니다.
-export function makeQuiz(seen: readonly number[], date: string, verses: readonly Verse[], ready: readonly Ready[]): Question[] {
+export function makeQuiz(seen: readonly number[], date: string, verses: readonly Verse[], ready: readonly Ready[], size: number): Question[] {
   const random = randomFrom(date), today = new Set(seen), used = new Set<number>(), quiz: Question[] = [];
   const open = shuffle(ready.filter(({ places }) => places.every(place => today.has(place))), random);
   const lines = shuffle([...today], random);
@@ -111,9 +112,11 @@ export function makeQuiz(seen: readonly number[], date: string, verses: readonly
     return true;
   };
   const [year, month, day] = date.split('-').map(Number);
-  const matching = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000) % 2 === 0;
-  const plan: Kind[][] = [['choice', 'truth', 'match', 'blank'], ['blank', 'truth', 'choice', 'match'],
-    matching ? ['match', 'truth', 'choice', 'blank'] : ['truth', 'match', 'choice', 'blank']];
-  for (const kinds of plan) kinds.some(take);
+  const turn = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+  for (let at = 0; at < size; at += 1) {
+    const kinds: Kind[] = at % 3 === 0 ? ['choice', 'truth', 'match', 'blank'] : at % 3 === 1 ? ['blank', 'truth', 'choice', 'match']
+      : (turn + Math.floor(at / 3)) % 2 === 0 ? ['match', 'truth', 'choice', 'blank'] : ['truth', 'match', 'choice', 'blank'];
+    if (!kinds.some(take)) break;
+  }
   return quiz;
 }

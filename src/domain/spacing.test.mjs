@@ -8,7 +8,7 @@ const allowed = new Set([0, 8, 16, 24]);
 const exceptions = new Set([
   'components/Segmented.tsx padding 3',
   'components/FontSizeControl.tsx padding 4',
-  'components/ListeningOptions.tsx paddingVertical 2',
+  'components/ListeningOptions.tsx padding 3',
   'components/VerseStory.tsx gap 4',
   'screens/VerseFeedScreen.tsx gap 4', // 오른쪽 세로 버튼은 그대로 두기로 함
   'app/(tabs)/_layout.tsx marginTop 4',

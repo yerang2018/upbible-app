@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { mark } from '../data/quiz/mark.ts';
 import { wordGroups } from '../data/quiz/words.ts';
 import { createBibleIndex } from './bible-model.ts';
-import { makeQuiz, quizSize } from './quiz.ts';
+import { makeQuiz as make } from './quiz.ts';
+
+const quizSize = 3, makeQuiz = (seen, date, verses, questions, size = quizSize) => make(seen, date, verses, questions, size);
 
 const bible = createBibleIndex(JSON.parse(readFileSync(new URL('../data/krv.json', import.meta.url), 'utf8')));
 const ready = mark.map(written => ({ written, places: written.proofs.map(({ place }) => bible.positionOf(`mc:${place}`)) }));
@@ -44,6 +46,13 @@ test('오늘 읽은 절에서만 냅니다', () => {
   for (let from = start; from < end - 40; from += 7) {
     const seen = new Set(range(from, 33));
     for (const { verse } of makeQuiz([...seen], day(from), bible.verses, ready)) assert.ok(seen.has(verse));
+  }
+});
+test('고른 수만큼 문제가 나오고, 수를 바꿔도 앞 문제는 그대로입니다', () => {
+  for (let from = start; from < end - 60; from += 11) {
+    const seen = range(from, 40), most = makeQuiz(seen, day(from), bible.verses, ready, 10);
+    assert.equal(most.length, 10, bible.verses[from].id);
+    for (const size of [1, 2, 5]) assert.deepEqual(makeQuiz(seen, day(from), bible.verses, ready, size), most.slice(0, size));
   }
 });
 test('같은 날에는 같은 문제가 나옵니다', () => {

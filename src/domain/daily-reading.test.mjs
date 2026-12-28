@@ -4,7 +4,7 @@ import { addSeconds, daysToRead, emptyDaily, fillToday, isDone, isDue, minuteCho
 
 const total = 1000, first = 100;
 const on = (state, date) => onDate(state, first, date);
-const begin = goal => ({ ...emptyDaily, goal: { minutes: 5, days: 7, ...goal } });
+const begin = goal => ({ ...emptyDaily, goal: { minutes: 5, days: 7, quiz: 3, ...goal } });
 const fill = (state, date) => fillToday(addSeconds(on(state, date), 300));
 
 test('고를 수 있는 시간은 5분부터입니다', () => assert.equal(Math.min(...minuteChoices), 5));
@@ -148,4 +148,6 @@ test('깨진 기록은 버리고, 책을 며칠에 읽을지 어림합니다', (
   const state = fill(begin(), '2027-01-01');
   assert.deepEqual(restoreDaily(JSON.parse(JSON.stringify(state)), total), state);
   assert.equal(daysToRead([{ text: '가'.repeat(2800) }], 5), 2);
+  // 문제 수를 고르기 전의 기록은 세 문제로 엽니다.
+  for (const quiz of [undefined, 0, 99]) assert.equal(restoreDaily({ goal: { minutes: 5, days: 7, quiz } }, total).goal.quiz, 3);
 });

@@ -6,7 +6,7 @@ import { Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'rea
 import { LineIcon } from './LineIcon';
 import { BigButton } from './Raised';
 import { BottomSheet } from './BottomSheet';
-import { Segmented } from './Segmented';
+import { Segmented, chosen, plate } from './Segmented';
 import { books as bibleBooks } from '../data/bible';
 import { matchesBookName } from '../domain/bible-search';
 import type { Verse } from '../domain/bible-model';
@@ -39,10 +39,10 @@ export function BibleLocationSheet({ current, verses, searchable = false, onSele
   const chapterVerses = bookVerses.filter(item => item.chapter === chapter);
   const selected = chapterVerses.find(item => item.verse === verse);
   const searchingBooks = searchable && step === 'book';
-  const steps: { id: Step; label: string; value: string }[] = [
-    { id: 'book', label: '책', value: bookName },
-    { id: 'chapter', label: '장', value: `${chapter}장` },
-    { id: 'verse', label: '절', value: `${verse}절` },
+  const steps: { id: Step; label: string; hint: string }[] = [
+    { id: 'book', label: bookName, hint: '책 선택' },
+    { id: 'chapter', label: `${chapter}장`, hint: '장 선택' },
+    { id: 'verse', label: `${verse}절`, hint: '절 선택' },
   ];
 
   return <BottomSheet visible title={searchable ? '성경 검색' : '성경 선택'} onClose={onClose}>
@@ -57,18 +57,10 @@ export function BibleLocationSheet({ current, verses, searchable = false, onSele
     <View style={styles.testaments}>
       <Segmented options={testaments} value={testament} onChange={id => { setTestament(id); setQuery(''); setStep('book'); }} />
     </View>
-    {step !== 'book' && <View style={styles.breadcrumb}>
-      <Pressable accessibilityRole="button" accessibilityLabel="이전 선택 단계로" onPress={() => setStep(step === 'verse' ? 'chapter' : 'book')} style={styles.back}><LineIcon name="back" size={15} /><Text style={styles.stepValue}>뒤로</Text></Pressable>
-      <Text style={styles.hint}>{step === 'chapter' ? `${bookName}에서 장을 고르세요` : `${bookName} ${chapter}장에서 절을 고르세요`}</Text>
+    {!searchingBooks && <View style={styles.testaments}>
+      <Segmented options={steps} value={step} onChange={id => { setStep(id); if (id === 'book') setTestament(testamentOf(bookId)); }} />
     </View>}
-    {!searchingBooks && <View accessibilityRole="tablist" style={styles.steps}>
-      {steps.map(item => <Pressable key={item.id} accessibilityRole="tab"
-        accessibilityLabel={`${item.label} 선택`} accessibilityState={{ selected: step === item.id }}
-        onPress={() => { setStep(item.id); if (item.id === 'book') setTestament(testamentOf(bookId)); }} style={[styles.step, step === item.id && styles.activeStep]}>
-        <Text style={[styles.stepValue, step === item.id && { fontWeight: '700' }]}>{item.value}</Text>
-      </Pressable>)}
-    </View>}
-    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" key={`${step}:${testament}:${query}`} style={{ maxHeight: height * (searchingBooks ? 0.42 : 0.34) }} contentContainerStyle={styles.options}
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" key={`${step}:${testament}:${query}`} style={[styles.plate, { maxHeight: height * (searchingBooks ? 0.42 : 0.34) }]} contentContainerStyle={styles.options}
       showsVerticalScrollIndicator={false}>
       {step === 'book' && visibleBooks.length === 0 && <Text style={styles.hint}>일치하는 성경이 없습니다. 책 이름이나 초성을 확인해 주세요.</Text>}
       {step === 'book' && visibleBooks.map(item => <Pressable key={item.id} accessibilityRole="button"
@@ -103,26 +95,19 @@ export function BibleLocationSheet({ current, verses, searchable = false, onSele
 }
 
 const styles = StyleSheet.create({
-  breadcrumb: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8 },
-  searchFocused: { borderColor: colors.navy, backgroundColor: colors.paper },
-  searchResult: { width: '100%', minHeight: 54, alignItems: 'flex-start', paddingHorizontal: 16 },
+  searchFocused: { ...chosen, borderRadius: 13 },
+  searchResult: { width: '100%' },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 16,
-    marginBottom: 16, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 14, backgroundColor: colors.fill },
+    marginBottom: 16, ...plate },
   searchInput: { flex: 1, minWidth: 0, fontSize: 16, minHeight: 50, paddingVertical: 8, color: colors.navy },
   testaments: { marginBottom: 16 },
-  steps: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  step: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: colors.fill },
-  activeStep: { borderColor: colors.navy, backgroundColor: colors.paper },
-  stepLabel: { color: colors.muted, fontSize: 11 },
-  stepValue: { color: colors.navy, fontSize: 15, fontWeight: '600' },
   hint: { color: colors.muted, fontSize: 13, marginVertical: 16 },
-  scopeNote: { color: colors.faint, fontSize: 11, marginTop: -8, marginBottom: 16 },
-  options: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 8, paddingBottom: 8 },
-  bookCell: { width: '48%', minHeight: 48, borderRadius: 12, alignItems: 'flex-start', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16 },
-  numberCell: { width: '17.9%', minHeight: 48, paddingVertical: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
-  selectedCell: { backgroundColor: colors.navy },
-  cellText: { color: colors.navy, fontSize: 16 },
-  selectedText: { color: colors.paper },
+  plate,
+  options: { flexDirection: 'row', flexWrap: 'wrap', padding: 8 },
+  bookCell: { width: '50%', minHeight: 46, alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 16 },
+  numberCell: { width: '20%', minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  selectedCell: chosen,
+  cellText: { color: colors.muted, fontSize: 16 },
+  selectedText: { color: colors.navy, fontWeight: '700' },
   go: { marginTop: 16, marginBottom: 8 },
 });

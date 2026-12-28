@@ -13,7 +13,6 @@ import {
   dateKeyOf, emptyReadingLog, logVerseRead, restoreReadingLog,
 } from '../domain/reading-log';
 import type { ReadingLog } from '../domain/reading-log';
-import { catchUp, createPlan, markRead } from '../domain/year-plan';
 
 const fontPreferenceKey = '@malsseum-feed/font-level/v1';
 const storageKey = '@malsseum-feed/reader/v1';
@@ -36,8 +35,7 @@ type ReaderState = ReaderRecord & {
   addComment: (verseId: string, text: string) => void;
   deleteComment: (id: string) => void;
   recordRead: (id: string) => void;
-  startPlan: (id: string) => void;
-  catchUpPlan: () => void;
+  readingLog: ReadingLog;
 };
 const initial: ReaderRecord = { position: bible.verses[0].id, bookmarks: [], likes: [], fontLevel: 3, comments: [] };
 const Context = createContext<ReaderState | null>(null);
@@ -216,24 +214,6 @@ export function ReaderProvider({ children }: PropsWithChildren) {
     if (!bible.find(id)) return;
     const date = dateKeyOf(new Date());
     setReadingLog(current => logVerseRead(current, id, date));
-    // 통독을 시작한 뒤 '읽기'에서 읽은 절만 1년 진도에 셉니다.
-    const index = bible.positionOf(id);
-    setState(current => {
-      const plan = current.plan && markRead(current.plan, index, date);
-      return plan === current.plan ? current : { ...current, plan };
-    });
-  }, []);
-  const startPlan = useCallback((id: string) => {
-    if (!writable.current || busyRef.current) return;
-    if (!bible.find(id)) return;
-    const now = new Date();
-    const plan = createPlan(dateKeyOf(now), bible.positionOf(id), now.getTime());
-    setState(current => ({ ...current, plan, position: id }));
-  }, []);
-  const catchUpPlan = useCallback(() => {
-    if (!writable.current || busyRef.current) return;
-    const date = dateKeyOf(new Date());
-    setState(current => current.plan ? { ...current, plan: catchUp(current.plan, date) } : current);
   }, []);
   const setPosition = useCallback((id: string) => {
     if (!writable.current || busyRef.current) return;
@@ -271,7 +251,7 @@ export function ReaderProvider({ children }: PropsWithChildren) {
     setState(current => ({ ...current, comments: current.comments.filter(comment => comment.id !== id) }));
   }, []);
 
-  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, recordRead, startPlan, catchUpPlan }}>
+  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, recordRead, readingLog }}>
     {children}
   </Context.Provider>;
 }

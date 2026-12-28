@@ -27,7 +27,7 @@ export default function Plus() {
   const plan = premium.plans.find(item => item.id === picked) ?? premium.plans[0];
 
   return <ScreenFrame title="업바이블 플러스">
-    <Text style={frame.body}>성경 읽기와 1년 통독은 언제나 무료입니다. 플러스는 말씀과 더 가까이 지내도록 돕는 기능입니다.</Text>
+    <Text style={frame.body}>성경 읽기는 언제나 무료입니다. 플러스는 말씀과 더 가까이 지내도록 돕는 기능입니다.</Text>
     <View style={[frame.card, styles.benefits]}>{benefits.map(item => <View key={item.title}>
       <Text style={styles.benefitTitle}>{item.title}</Text><Text style={frame.body}>{item.text}</Text>
     </View>)}</View>

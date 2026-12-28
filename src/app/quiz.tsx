@@ -22,7 +22,7 @@ import { useToday } from '../state/useToday';
 import { colors, motion, serif } from '../theme';
 
 const native = Platform.OS !== 'web';
-const counts = ['한', '두', '세'];
+const counts = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const addressOf = ({ bookName, chapter, verse }: { bookName: string; chapter: number; verse: number }) => `${bookName} ${chapter}장 ${verse}절`;
 
 // 오늘 목표 시간을 읽고 나면 이어지는 복습 퀴즈입니다. 끝까지 풀면 길에 오늘 칸이 채워지고 칭찬 화면으로 넘어갑니다.
@@ -40,7 +40,7 @@ function Quiz() {
   // 푸는 동안 문제와 색이 바뀌지 않도록 처음 열 때의 기록으로 정해 둡니다.
   const [start] = useState(() => {
     const day = daily.on(date), seen = day.today.seen.length > 0 ? day.today.seen : [day.today.from];
-    const quiz = makeQuiz(seen, date, bible.verses, readyQuestions);
+    const quiz = makeQuiz(seen, date, bible.verses, readyQuestions, (day.goal ?? defaultGoal).quiz);
     return { due: isDue(day), quiz, round: daily.round, minutes: (day.goal ?? defaultGoal).minutes, place: placeOf(seen),
       left: quiz.map((_, index) => index).filter(index => !day.today.solved.includes(index)) };
   });
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   ask: { flex: 1 },
   askInside: { paddingHorizontal: 24, paddingVertical: 16, gap: 16 },
   head2: { fontSize: 14, lineHeight: 21, fontWeight: '700' },
-  question: { color: colors.navy, fontFamily: serif, fontSize: 25, lineHeight: 38, marginBottom: 16 },
+  question: { color: colors.navy, fontSize: 23, lineHeight: 35, fontWeight: '800', marginBottom: 16 },
   verse: { color: colors.navy, fontFamily: serif, fontSize: 21, lineHeight: 36 },
   hole: { textDecorationLine: 'underline' },
   place: { color: colors.muted, fontSize: 14, lineHeight: 21, marginBottom: 8 },

@@ -4,7 +4,7 @@ import { AppText as Text } from '../components/AppText';
 import { router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, FlatList, Platform, StyleSheet, View, } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, Platform, StyleSheet, View, } from 'react-native';
 import type { FlatListProps, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,13 +29,13 @@ import { nextSpeed, speedLabel, voiceOf } from '../domain/listening';
 import { fontSizes } from '../domain/reader-preferences';
 import type { FontLevel } from '../domain/reader-preferences';
 import { isDone, isDue } from '../domain/daily-reading';
-import { planStatus } from '../domain/year-plan';
 import { useAppLock } from '../state/AppLock';
 import { usePremium } from '../state/Premium';
 import { useReader } from '../state/ReaderState';
 import { haptic } from '../services/haptics';
 import { useDailyReading } from '../state/DailyReading';
 import { useTint } from '../state/Tint';
+import { recordedVoices } from '../state/ListeningChoice';
 import { useListening } from '../state/useListening';
 import { useToday } from '../state/useToday';
 import { colors, motion } from '../theme';
@@ -44,7 +44,6 @@ const viewabilityConfig = { itemVisiblePercentThreshold: 70, minimumViewTime: 12
 type ViewabilityEvent = Parameters<NonNullable<FlatListProps<Verse>['onViewableItemsChanged']>>[0];
 // 이만큼 머문 절만 읽은 것으로 셉니다. 빠르게 넘긴 절은 세지 않습니다.
 const readDelay = 600;
-const cheerText = '오늘 분량을 다 읽었습니다';
 type PageProps = {
   item: Verse; width: number; height: number; fontLevel: FontLevel; liked: boolean; saved: boolean; commentCount: number;
   onLike: (id: string) => void; onSave: (id: string) => void;
@@ -162,9 +161,9 @@ type Sheet = 'location' | 'search' | 'listening' | null;
 // 성경을 순서대로 한 절씩 읽는 '읽기' 탭입니다.
 export default function VerseFeedScreen() {
   const reader = useReader();
-  const { background, reduceMotion } = useAppearance();
+  const { background } = useAppearance();
   const tint = useTint();
-  const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead, plan } = reader;
+  const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead } = reader;
   const today = useToday();
   const daily = useDailyReading();
   const { record: recordDaily, ask: askQuiz } = daily;
@@ -189,31 +188,12 @@ export default function VerseFeedScreen() {
   const current = feedVerses[position] ?? feedVerses[0];
   const currentId = current.id;
   const activeVerse = sheetVerse ?? current;
-  const status = plan ? planStatus(plan, today, feedVerses.length) : null;
 
   // 오늘 목표 시간을 채우는 중이면 맨 위에 남은 시간을, 다 채웠으면 아래에 장 진도를 보여 줍니다.
   const day = daily.ready && daily.goal !== null ? daily.on(today) : null;
   const due = day !== null && isDue(day), timing = day !== null && !isDone(day) && !due;
   // 시간을 막 채웠고 아직 복습 퀴즈를 열기 전입니다. 넘기면 열린다고 알려 줍니다.
   const waiting = due && !day.today.asked;
-
-  // 1년 통독의 오늘 분량을 막 채운 순간에만 짧게 알려 줍니다. 오늘 목표를 채우는 중에는 복습 퀴즈와 칭찬 화면이 따로 있어 띄우지 않습니다.
-  const [cheer] = useState(() => new Animated.Value(0));
-  const lastRead = useRef<{ day: string; count: number } | null>(null);
-  const todayRead = status?.phase === 'active' ? status.todayRead : null;
-  const todayGoal = status?.todayGoal ?? 0;
-  useEffect(() => {
-    const before = lastRead.current;
-    lastRead.current = todayRead === null ? null : { day: today, count: todayRead };
-    if (!ready || todayRead === null || before?.day !== today || before.count >= todayGoal || todayRead < todayGoal || timing || !focused.current) return;
-    haptic('success');
-    AccessibilityInfo.announceForAccessibility(cheerText);
-    Animated.sequence([
-      Animated.spring(cheer, { toValue: 1, stiffness: 300, damping: 18, mass: 0.8, useNativeDriver: native }),
-      Animated.delay(2200),
-      Animated.timing(cheer, { toValue: 0, duration: motion.base, useNativeDriver: native }),
-    ]).start();
-  }, [ready, today, todayRead, todayGoal, timing, cheer]);
 
   const cancelRead = useCallback(() => {
     if (readTimer.current) clearTimeout(readTimer.current.timer);
@@ -264,7 +244,7 @@ export default function VerseFeedScreen() {
   const listenVoice = voiceOf(listening.voice);
   const listenNotice = listening.error ? '소리를 내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
     : listening.loading ? '소리를 준비하고 있어요…'
-    : listening.fallback ? '녹음된 목소리를 불러오지 못해 기본 목소리로 읽고 있어요.' : '';
+    : listening.fallback ? '녹음된 목소리를 불러오지 못해 휴대폰 목소리로 읽고 있어요.' : '';
   const pillTop = playing || listenNotice !== '' ? 104 : 64;
   useFocusEffect(useCallback(() => stop, [stop]));
   const onListen = useCallback((verse: Verse) => {
@@ -378,17 +358,12 @@ export default function VerseFeedScreen() {
       {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={[styles.lockNote, { bottom: bottomInset + 112 }]}>
         <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
       </Pressable>}
-      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cheer, { backgroundColor: tint.main, top: pillTop, opacity: cheer.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
-        transform: [{ scale: reduceMotion ? 1 : cheer.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }]}>
-        <LineIcon name="check" size={16} color={tint.mainDeep} />
-        <Text style={[styles.cheerText, { color: tint.mainDeep }]}>{cheerText}</Text>
-      </Animated.View>
       {/* 듣는 동안에만, 본문을 가리지 않는 위쪽 빈 줄에 목소리와 속도를 보여 줍니다. */}
       {(playing || listenNotice !== '') && <View style={styles.listenBar}>
         {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 목소리 ${listenVoice.name}. 목소리와 속도 바꾸기`}
           hitSlop={{ top: 8, bottom: 8 }} onPress={() => setSheet('listening')} style={styles.listenChip}>
           <SoundBars moving={!listening.loading} />
-          <Text style={styles.listenChipText}>{listenVoice.name}{listenVoice.recorded ? ' (AI)' : ''}</Text>
+          <Text style={styles.listenChipText}>{listening.fallback || !recordedVoices ? '휴대폰 목소리' : listenVoice.name}</Text>
         </Pressable>}
         {playing && <Pressable accessibilityRole="button" accessibilityLabel={`듣기 속도 ${speedLabel(listening.speed)}. 누르면 빨라집니다`}
           hitSlop={{ top: 8, bottom: 8 }} haptic="select" onPress={() => listening.setSpeed(nextSpeed(listening.speed))} style={styles.listenChip}>
@@ -429,9 +404,6 @@ const styles = StyleSheet.create({
   lockNote: { position: 'absolute', left: 24, zIndex: 5, minHeight: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.navy },
   lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },
   listenBar: { position: 'absolute', top: 60, left: 24, right: 16, zIndex: 5, minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cheer: { position: 'absolute', alignSelf: 'center', zIndex: 6, height: 44, paddingHorizontal: 16, borderRadius: 22,
-    flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cheerText: { fontSize: 15, fontWeight: '600' },
   listenChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
   listenChipText: { color: colors.navy, fontSize: 13, fontWeight: '600' },
   listenNotice: { flex: 1, color: colors.navy, fontSize: 12, lineHeight: 16 },

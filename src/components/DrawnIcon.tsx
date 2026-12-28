@@ -24,7 +24,7 @@ export function DrawnIcon({ name, size = 22, color = colors.navy, filled = false
       <Path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.2 2.2M16.8 16.8L19 19M5 19l2.2-2.2M16.8 7.2L19 5" />
     </>}
     {name === 'heart' && <Path fill={filled ? color : 'none'} d="M12 20s-8-4.8-8-10.2C4 4.9 9.6 3.8 12 7.5c2.4-3.7 8-2.6 8 2.3C20 15.2 12 20 12 20Z" />}
-    {name === 'comment' && <Path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h7" />}
+    {name === 'comment' && <Path d="M12 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V12M10 14l.6-2.9 8.2-8.2a1.1 1.1 0 0 1 1.6 0l.7.7a1.1 1.1 0 0 1 0 1.6l-8.2 8.2Z" />}
     {name === 'check' && <Path d="m5 12.5 4.5 4.5L19 7.5" strokeWidth={2.4} />}
     {name === 'path' && <>
       <Circle cx="6" cy="5" r="2.25" fill={filled ? color : 'none'} />

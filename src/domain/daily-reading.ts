@@ -2,7 +2,7 @@ import { dateKeyOf, isDateKey } from './reading-log.ts';
 
 // 하루에 읽을 시간과 이어 갈 날 수를 스스로 정하고, 그 시간을 읽은 뒤 복습 퀴즈까지 풀면 길에 한 칸이 채워지는 기록입니다(2026-12-28, 12-29 예랑님 요청).
 // 화면·저장과 떨어진 계산만 둡니다.
-export type Goal = { minutes: number; days: number };
+export type Goal = { minutes: number; days: number; quiz: number }; // 하루에 읽을 시간, 이어 갈 날 수, 복습 퀴즈 문제 수
 export type Step = { date: string; from: number; to: number }; // 채운 칸. 그날 읽은 첫 절과 마지막 절
 export type DailyReading = {
   goal: Goal | null; // 아직 정하지 않았으면 null. 처음 가입하면 이것부터 정합니다.
@@ -22,7 +22,9 @@ export type Today = DailyReading & { at: number; today: NonNullable<DailyReading
 
 export const minuteChoices = Array.from({ length: 56 }, (_, index) => index + 5); // 5분부터 60분까지
 export const dayChoices = [3, 5, 7, 10, 14, 21, 30, 40, 50, 60, 80, 100, 150, 200, 300, 365];
-export const defaultGoal: Goal = { minutes: 5, days: 7 };
+export const quizChoices = Array.from({ length: 10 }, (_, index) => index + 1);
+export const quizMinutes = (count: number) => Math.max(1, Math.round(count / 3)); // 한 문제에 20초쯤
+export const defaultGoal: Goal = { minutes: 5, days: 7, quiz: 3 };
 export const emptyDaily: DailyReading = { goal: null, at: null, today: null, trail: [], kept: [], chance: true, wins: [] };
 
 // 듣기 녹음 66권의 길이를 글자 수로 나눈 값입니다. 책 한 권을 며칠에 읽을지 어림할 때만 씁니다.
@@ -69,7 +71,8 @@ export function streakOf({ trail, kept }: Pick<DailyReading, 'trail' | 'kept'>, 
 // 그날의 색이 몇 번째인지. 목표를 이룬 날까지는 그대로이고 다음 칸부터 넘어갑니다.
 export const roundOn = ({ wins }: Pick<DailyReading, 'wins'>, date: string) => wins.filter(day => day < date).length;
 
-// 길의 중간 목표입니다. 처음에는 금방 닿고 뒤로 갈수록 멀어집니다. 일 년을 넘으면 50칸마다 하나씩 둡니다.
+// 스스로 정한 목표로 가는 사이에 축하하는 날입니다. 처음에는 금방 닿고 뒤로 갈수록 멀어집니다. 일 년을 넘으면 50일마다 하나씩 둡니다.
+// 길의 월계관은 스스로 정한 목표 날에만 두릅니다(2026-12-29 예랑님 요청).
 const marks = [3, 7, 14, 21, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 365];
 export const nextMark = (count: number) => marks.find(mark => mark > count) ?? (Math.floor(count / 50) + 1) * 50;
 export const isMark = (count: number) => count > 0 && nextMark(count - 1) === count;
@@ -113,7 +116,8 @@ export function restoreDaily(value: unknown, total: number): DailyReading {
   // 읽은 절을 따로 적지 않던 때의 기록이면, 오늘 이어 읽은 자리로 대신합니다.
   const earlier = (from: number, at: unknown) => isPlace(at) && at > from ? Array.from({ length: Math.min(at - from, 400) }, (_, index) => from + index) : [];
   return {
-    goal: goal && minuteChoices.includes(goal.minutes) && dayChoices.includes(goal.days) ? { minutes: goal.minutes, days: goal.days } : null,
+    goal: goal && minuteChoices.includes(goal.minutes) && dayChoices.includes(goal.days)
+      ? { minutes: goal.minutes, days: goal.days, quiz: quizChoices.includes(goal.quiz) ? goal.quiz : defaultGoal.quiz } : null,
     at: isPlace(saved.at) ? saved.at : null,
     today: today && isDateKey(today.date) && isPlace(today.from) && Number.isFinite(today.seconds) && today.seconds >= 0
       ? { date: today.date, from: today.from, to: isPlace(today.to) ? today.to : earlier(today.from, saved.at).at(-1) ?? null, seconds: today.seconds, asked: today.asked === true,

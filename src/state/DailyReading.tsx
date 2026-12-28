@@ -76,10 +76,11 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
       record: id => { const from = open(); if (from && bible.find(id)) save(readVerse(from, bible.positionOf(id), total)); },
       addTime: seconds => {
         const from = open();
-        if (!from || isDone(from) || isDue(from)) return false;
+        if (!from || isDone(from)) return false;
+        // 목표를 채운 뒤에도 퀴즈로 넘어갈 때까지 읽은 시간을 마저 셉니다. 칭찬 화면에서 몇 분 몇 초를 읽었는지 보여 줍니다.
         const next = addSeconds(from, seconds);
         save(next);
-        return isDue(next);
+        return isDue(next) && !isDue(from);
       },
       left: () => { const from = open(); return from ? Math.max(0, (from.goal ?? defaultGoal).minutes * 60 - from.today.seconds) : 0; },
       ask: () => {
