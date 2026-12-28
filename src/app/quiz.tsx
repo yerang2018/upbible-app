@@ -106,7 +106,7 @@ function Finish({ number, count, place, onClose }: { number: number; count: numb
   const [grow] = useState(() => new Animated.Value(0));
   const [burst, setBurst] = useState(false);
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${counts[count - 1]} 문제를 모두 풀었습니다`);
+    AccessibilityInfo.announceForAccessibility(count === 1 ? '퀴즈까지 풀었습니다' : `${counts[count - 1]} 문제를 모두 풀었습니다`);
     const animation = Animated.sequence([Animated.delay(250), Animated.spring(grow, { toValue: 1, stiffness: 260, damping: 11, mass: 0.9, useNativeDriver: native })]);
     animation.start();
     const timer = setTimeout(() => { haptic('finish'); setBurst(true); }, 380);
@@ -121,7 +121,7 @@ function Finish({ number, count, place, onClose }: { number: number; count: numb
         <View style={[styles.disc, { top: (hoop - disc) / 2 + 5, backgroundColor: tint.mainEdge }]} />
         <View style={[styles.disc, { top: (hoop - disc) / 2 - 4, backgroundColor: tint.main }]}><Text style={[styles.discNumber, { color: tint.mainDeep }]}>{number}</Text></View>
       </View>
-      <Text accessibilityRole="header" style={[styles.unit, { color: tint.mainDeep }]}>{counts[count - 1]} 문제를 모두 풀었어요!</Text>
+      <Text accessibilityRole="header" style={[styles.unit, { color: tint.mainDeep }]}>{count === 1 ? '퀴즈까지 풀었어요!' : `${counts[count - 1]} 문제를 모두 풀었어요!`}</Text>
       <Text style={styles.line}>{place}, 읽고 복습까지 마쳤습니다</Text>
     </View>
     <View style={{ paddingHorizontal: 24, paddingBottom: Math.max(24, insets.bottom) }}><BigButton label="마치기" onPress={onClose} /></View>
