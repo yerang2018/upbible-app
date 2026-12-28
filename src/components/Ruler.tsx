@@ -3,6 +3,7 @@ import type { ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { haptic } from '../services/haptics';
+import { useTint } from '../state/Tint';
 import { colors } from '../theme';
 import { AppText as Text } from './AppText';
 
@@ -11,6 +12,7 @@ export function Ruler({ values, value, onChange, gap, labelOf, label }: {
   values: readonly number[]; value: number; onChange: (value: number) => void; gap: number;
   labelOf: (value: number) => string | null; label: string;
 }) {
+  const tint = useTint();
   const [width, setWidth] = useState(0);
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   // 처음 자리만 정해 줍니다. 미는 동안 자리를 다시 정하면 눈금에 딱 멈추지 않습니다.
@@ -34,22 +36,22 @@ export function Ruler({ values, value, onChange, gap, labelOf, label }: {
       {values.map(item => {
         const text = labelOf(item);
         return <View key={item} style={[styles.tick, { width: gap }]}>
-          <View style={[styles.line, text !== null && styles.tall]} />
+          <View style={[styles.line, { backgroundColor: tint.stoneEdge }, text !== null && styles.tall]} />
           {text !== null && <View style={styles.labelBox}><Text style={styles.label}>{text}</Text></View>}
         </View>;
       })}
     </ScrollView>}
-    <View pointerEvents="none" style={styles.needle} />
+    <View pointerEvents="none" style={[styles.needle, { backgroundColor: tint.mainStrong }]} />
   </View>;
 }
 
 const styles = StyleSheet.create({
   box: { height: 88, alignSelf: 'stretch', alignItems: 'center' },
   tick: { height: 88, alignItems: 'center' },
-  line: { width: 2, height: 20, marginTop: 16, borderRadius: 1, backgroundColor: colors.stoneEdge },
+  line: { width: 2, height: 20, marginTop: 16, borderRadius: 1 },
   tall: { height: 32, backgroundColor: colors.faint },
   // 눈금 간격보다 글자가 넓어도 잘리지 않게 양옆으로 넘칩니다.
   labelBox: { position: 'absolute', top: 60, width: 60, alignItems: 'center' },
   label: { color: colors.muted, fontSize: 13, lineHeight: 20 },
-  needle: { position: 'absolute', top: 0, width: 5, height: 52, borderRadius: 2.5, backgroundColor: colors.mainStrong },
+  needle: { position: 'absolute', top: 0, width: 5, height: 52, borderRadius: 2.5 },
 });

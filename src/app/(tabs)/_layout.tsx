@@ -9,6 +9,7 @@ import { haptic } from '../../services/haptics';
 import { useAppearance } from '../../state/Appearance';
 import { useDailyReading } from '../../state/DailyReading';
 import { useReader } from '../../state/ReaderState';
+import { useTint } from '../../state/Tint';
 import { colors } from '../../theme';
 
 // 앱을 켜면 맨 왼쪽의 길이 먼저 열립니다.
@@ -22,6 +23,7 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const { background } = useAppearance();
   const reader = useReader();
+  const tint = useTint();
   const daily = useDailyReading();
   if (Platform.OS !== 'web' && (!reader.ready || (reader.userId && !daily.ready))) return <View style={{ flex: 1, backgroundColor: background, justifyContent: 'center', alignItems: 'center' }}>
     <ActivityIndicator accessibilityLabel="로그인 상태 확인 중" color={colors.navy} />
@@ -32,7 +34,7 @@ export default function TabLayout() {
 
   // 아이폰에서는 시스템 탭을 그대로 씁니다. iOS 26 이상에서는 화면 위에 뜬 유리 탭이 되고,
   // 탭을 바꿀 때의 움직임도 시스템이 맡습니다. 길과 읽기는 화면이 탭 아래까지 이어지므로 여백을 직접 잡습니다.
-  if (Platform.OS === 'ios') return <NativeTabs tintColor={colors.mainMid} screenListeners={{ tabPress: () => haptic('select') }}
+  if (Platform.OS === 'ios') return <NativeTabs tintColor={tint.mainMid} screenListeners={{ tabPress: () => haptic('select') }}
     labelStyle={{ default: { fontSize: 10, fontWeight: '500' }, selected: { fontSize: 10, fontWeight: '700' } }}>
     {tabs.map(tab => <NativeTabs.Trigger key={tab.name} name={tab.name} accessibilityLabel={tab.label}
       disableAutomaticContentInsets={tab.name !== 'my'} contentStyle={{ backgroundColor: background }}>
@@ -43,7 +45,7 @@ export default function TabLayout() {
 
   return <Tabs screenOptions={{
     headerShown: false,
-    tabBarActiveTintColor: colors.mainMid,
+    tabBarActiveTintColor: tint.mainMid,
     tabBarInactiveTintColor: colors.faint,
     tabBarLabelPosition: 'below-icon',
     tabBarAllowFontScaling: false,
@@ -56,7 +58,7 @@ export default function TabLayout() {
     },
   }}>
     {tabs.map(tab => <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title, tabBarAccessibilityLabel: tab.label,
-      tabBarIcon: ({ focused }) => <LineIcon name={tab.icon} size={25} color={focused ? colors.mainMid : colors.faint} filled={focused} />,
+      tabBarIcon: ({ focused }) => <LineIcon name={tab.icon} size={25} color={focused ? tint.mainMid : colors.faint} filled={focused} />,
     }} />)}
   </Tabs>;
 }

@@ -18,6 +18,7 @@ const total = bible.verses.length;
 
 type Value = {
   ready: boolean; goal: Goal | null;
+  round: number; // 지금까지 이룬 목표 수. 앱의 색을 정합니다.
   on: (date: string) => Today;
   record: (id: string) => void;
   addTime: (seconds: number) => boolean; // 오늘 목표 시간을 막 채운 순간에만 true
@@ -66,7 +67,7 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
   useEffect(() => { if (ready && latest.current) void refreshReminder(latest.current.state, firstVerse); }, [ready, lastDay, minutes]);
 
   // 읽기 화면의 넘김과 듣기가 끊기지 않도록, 기록이 바뀌어도 같은 함수를 씁니다.
-  const actions = useMemo<Omit<Value, 'ready' | 'goal' | 'on'>>(() => {
+  const actions = useMemo<Omit<Value, 'ready' | 'goal' | 'round' | 'on'>>(() => {
     const open = () => latest.current && onDate(latest.current.state, firstVerse, now());
     return {
       record: id => { const from = open(); if (from && bible.find(id)) save(readVerse(from, bible.positionOf(id), total)); },
@@ -88,7 +89,7 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
       chooseGoal: goal => { const from = open(); if (from) save(setGoal(from, goal)); },
     };
   }, [save]);
-  const value = useMemo<Value>(() => ({ ...actions, ready: Boolean(state), goal: state?.goal ?? null,
+  const value = useMemo<Value>(() => ({ ...actions, ready: Boolean(state), goal: state?.goal ?? null, round: state?.wins.length ?? 0,
     on: date => onDate(state ?? emptyDaily, firstVerse, date),
   }), [state, actions]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

@@ -12,6 +12,7 @@ import { bible } from '../data/bible';
 import { dayChoices, daysToRead, defaultGoal, minuteChoices } from '../domain/daily-reading';
 import { useAppearance } from '../state/Appearance';
 import { useDailyReading } from '../state/DailyReading';
+import { useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
 import { colors, serif } from '../theme';
@@ -22,6 +23,7 @@ const markText = bible.verses.slice(mark, bible.verses.findIndex(verse => verse.
 // 처음 가입하면 하루에 읽을 시간과 연속 일수 목표를 스스로 정합니다. 나중에는 설정과 길에서 다시 엽니다.
 export default function GoalScreen() {
   const { background } = useAppearance();
+  const tint = useTint();
   const { goal, chooseGoal } = useDailyReading();
   const { streak } = useDailyPath(useToday());
   const [first] = useState(goal === null);
@@ -48,7 +50,7 @@ export default function GoalScreen() {
     </Appear>
     <View style={styles.middle}>
       <View style={styles.value}>
-        <Text style={styles.number}>{inMinutes ? minutes : days}</Text>
+        <Text style={[styles.number, { color: tint.mainStrong }]}>{inMinutes ? minutes : days}</Text>
         <Text style={styles.unit}>{inMinutes ? '분' : '일'}</Text>
       </View>
       {inMinutes
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
   title: { color: colors.navy, fontFamily: serif, fontSize: 30, lineHeight: 42, paddingHorizontal: 24 },
   middle: { flex: 1, justifyContent: 'center', gap: 24 },
   value: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8 },
-  number: { color: colors.mainStrong, fontFamily: serif, fontSize: 104, lineHeight: 120 },
+  number: { fontFamily: serif, fontSize: 104, lineHeight: 120 },
   unit: { color: colors.navy, fontSize: 22, fontWeight: '700' },
   hint: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 24 },
   bottom: { paddingHorizontal: 24, paddingBottom: 24 },

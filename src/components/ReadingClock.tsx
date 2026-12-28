@@ -4,6 +4,7 @@ import { Animated, AppState, Easing, Platform, StyleSheet, View } from 'react-na
 
 import { haptic } from '../services/haptics';
 import { useDailyReading } from '../state/DailyReading';
+import { useTint } from '../state/Tint';
 import { colors } from '../theme';
 import { Pill } from './Pill';
 
@@ -16,6 +17,7 @@ const cheerFor = 2400;
 // 절반을 지날 때와 1분 남았을 때만 짧게 응원합니다.
 export function ReadingClock({ verseId, today, pillTop }: { verseId: string; today: string; pillTop: number }) {
   const { ready, goal, addTime, left } = useDailyReading();
+  const tint = useTint();
   const [focused, setFocused] = useState(false);
   const [awake, setAwake] = useState(true);
   const [rested, setRested] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export function ReadingClock({ verseId, today, pillTop }: { verseId: string; tod
 
   return <>
     <View pointerEvents="none" accessibilityRole="progressbar" accessibilityLabel={`오늘 목표 ${goal?.minutes ?? 0}분 진행`} style={styles.track}>
-      <Animated.View style={[styles.fill, { transform: [{ scaleX: fill }] }]} />
+      <Animated.View style={[styles.fill, { backgroundColor: tint.mainStrong, transform: [{ scaleX: fill }] }]} />
     </View>
     {say !== null && <Pill key={say} text={say} top={pillTop} stay={cheerFor} />}
   </>;
@@ -61,5 +63,5 @@ export function ReadingClock({ verseId, today, pillTop }: { verseId: string; tod
 
 const styles = StyleSheet.create({
   track: { position: 'absolute', top: 0, left: 24, right: 24, height: 5, borderRadius: 2.5, overflow: 'hidden', backgroundColor: colors.line },
-  fill: { height: 5, borderRadius: 2.5, backgroundColor: colors.mainStrong, transformOrigin: 'left' },
+  fill: { height: 5, borderRadius: 2.5, transformOrigin: 'left' },
 });

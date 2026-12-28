@@ -35,6 +35,7 @@ import { usePremium } from '../state/Premium';
 import { useReader } from '../state/ReaderState';
 import { haptic } from '../services/haptics';
 import { useDailyReading } from '../state/DailyReading';
+import { useTint } from '../state/Tint';
 import { useListening } from '../state/useListening';
 import { useToday } from '../state/useToday';
 import { colors, motion } from '../theme';
@@ -162,6 +163,7 @@ type Sheet = 'location' | 'search' | 'listening' | null;
 export default function VerseFeedScreen() {
   const reader = useReader();
   const { background, reduceMotion } = useAppearance();
+  const tint = useTint();
   const { setPosition, toggleLike, toggleBookmark, fontLevel, likes, bookmarks, ready, recordRead, plan } = reader;
   const today = useToday();
   const daily = useDailyReading();
@@ -364,7 +366,7 @@ export default function VerseFeedScreen() {
       {!timing && ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
         accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
         accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>
-        <Animated.View style={[styles.progressFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+        <Animated.View style={[styles.progressFill, { backgroundColor: tint.mainStrong, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
       </View>}
       <View style={styles.feedHeader}>
         <FontSizeControl />
@@ -376,10 +378,10 @@ export default function VerseFeedScreen() {
       {lock.available && lock.state.enabled && <Pressable accessibilityRole="button" onPress={() => router.push('/lock')} style={[styles.lockNote, { bottom: bottomInset + 112 }]}>
         <Text style={styles.lockText}>{lock.open ? '고른 앱이 열려 있어요' : `${versesLeft(lock.state)}절 더 읽으면 앱이 열려요`}</Text>
       </Pressable>}
-      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cheer, { top: pillTop, opacity: cheer.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cheer, { backgroundColor: tint.main, top: pillTop, opacity: cheer.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
         transform: [{ scale: reduceMotion ? 1 : cheer.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }]}>
-        <LineIcon name="check" size={16} color={colors.mainDeep} />
-        <Text style={styles.cheerText}>{cheerText}</Text>
+        <LineIcon name="check" size={16} color={tint.mainDeep} />
+        <Text style={[styles.cheerText, { color: tint.mainDeep }]}>{cheerText}</Text>
       </Animated.View>
       {/* 듣는 동안에만, 본문을 가리지 않는 위쪽 빈 줄에 목소리와 속도를 보여 줍니다. */}
       {(playing || listenNotice !== '') && <View style={styles.listenBar}>
@@ -428,8 +430,8 @@ const styles = StyleSheet.create({
   lockText: { color: colors.paper, fontSize: 12, fontWeight: '600' },
   listenBar: { position: 'absolute', top: 60, left: 24, right: 16, zIndex: 5, minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8 },
   cheer: { position: 'absolute', alignSelf: 'center', zIndex: 6, height: 44, paddingHorizontal: 16, borderRadius: 22,
-    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.main },
-  cheerText: { color: colors.mainDeep, fontSize: 15, fontWeight: '600' },
+    flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cheerText: { fontSize: 15, fontWeight: '600' },
   listenChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
   listenChipText: { color: colors.navy, fontSize: 13, fontWeight: '600' },
   listenNotice: { flex: 1, color: colors.navy, fontSize: 12, lineHeight: 16 },
@@ -443,6 +445,6 @@ const styles = StyleSheet.create({
   bookName: { color: colors.navy, fontSize: 17, fontWeight: '700' },
   verseAddress: { fontWeight: '400' },
   progressTrack: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.line, zIndex: 4 },
-  progressFill: { height: 2, backgroundColor: colors.mainStrong },
+  progressFill: { height: 2 },
   storageError: { color: colors.navy, fontSize: 11, paddingHorizontal: 24, paddingVertical: 8 },
 });

@@ -6,11 +6,12 @@ import { bible } from '../data/bible';
 import { isMark, nextMark } from '../domain/daily-reading';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
+import { Tinted, useTint } from '../state/Tint';
 import type { DailyPath } from '../state/useDailyPath';
-import { colors, motion, serif } from '../theme';
+import { colors, motion, serif, tints } from '../theme';
 import { AppText as Text } from './AppText';
 import { Laurel, leafSteps } from './Laurel';
-import { Raised, toneText } from './Raised';
+import { Raised } from './Raised';
 
 const native = Platform.OS !== 'web';
 const width = 320, node = 62, small = 48, depth = 6, ring = 88, wreath = 100, line = 5;
@@ -24,9 +25,14 @@ const curve = (from: number, y: number) => {
 };
 const around = Math.PI * (ring - line);
 
-// 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 초록, 남은 길은 아주 옅은 초록빛 회색입니다.
-// 3, 7, 14번째처럼 중간 목표인 칸에는 월계관을 두릅니다. fresh는 방금 채워 회색에서 초록으로 바뀌는 칸입니다.
-export function PathStep({ index, path, fresh }: { index: number; path: DailyPath; fresh: boolean }) {
+// 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 채웠던 때의 색으로 남고, 남은 길은 아주 옅은 회색빛입니다.
+// 3, 7, 14번째처럼 중간 목표인 칸에는 월계관을 두릅니다. fresh는 방금 채운 칸입니다.
+type StepProps = { index: number; path: DailyPath; fresh: boolean };
+export function PathStep(props: StepProps) {
+  return <Tinted round={props.path.roundAt(props.index)}><Step {...props} /></Tinted>;
+}
+function Step({ index, path, fresh }: StepProps) {
+  const tint = useTint();
   const { background } = useAppearance();
   const { trail, now, total, end, done, part, note, next, goal, onStep } = path;
   const isNow = index === now, passed = index < now;
@@ -42,28 +48,29 @@ export function PathStep({ index, path, fresh }: { index: number; path: DailyPat
   const right = x > width / 2 + 1;
   const side = right ? { right: width - x + ring / 2 + 8, alignItems: 'flex-end' as const } : { left: x + ring / 2 + 8 };
   const pop = usePop(fresh);
+  const after = tints[path.roundAt(index + 1) % tints.length]; // 다음 칸으로 이어지는 길은 다음 칸의 색입니다.
   return <View style={styles.row}>
     <Svg width={width} height={pathRow} style={StyleSheet.absoluteFill}>
-      {index > 0 && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? colors.mainEdge : colors.stoneEdge} strokeWidth={line} />}
-      {index < total - 1 && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? colors.mainEdge : colors.stoneEdge} strokeWidth={line} />}
+      {index > 0 && <Path d={curve(index - 1, middle - pathRow)} fill="none" stroke={open ? tint.mainEdge : tint.stoneEdge} strokeWidth={line} />}
+      {index < total - 1 && <Path d={curve(index, middle)} fill="none" stroke={filled(index + 1) ? after.mainEdge : after.stoneEdge} strokeWidth={line} />}
       {(crowned || (isNow && !done)) && <Circle cx={x} cy={middle} r={(crowned ? wreath : ring) / 2} fill={background} />}
       {isNow && !done && !crowned && <>
-        <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={colors.stoneEdge} strokeWidth={line} />
-        {part > 0 && <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={colors.mainStrong} strokeWidth={line} strokeLinecap="round"
+        <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={tint.stoneEdge} strokeWidth={line} />
+        {part > 0 && <Circle cx={x} cy={middle} r={(ring - line) / 2} fill="none" stroke={tint.mainStrong} strokeWidth={line} strokeLinecap="round"
           strokeDasharray={[around * part, around]} transform={`rotate(-90 ${x} ${middle})`} />}
       </>}
     </Svg>
     {crowned && <Animated.View pointerEvents="none" style={[styles.wreath, { left: x - wreath / 2 }, pop.node]}>
-      <Laurel size={wreath} color={passed ? colors.mainStrong : colors.stoneEdge} />
+      <Laurel size={wreath} color={passed ? tint.mainStrong : tint.stoneEdge} />
       {/* 오늘 칸이 중간 목표면 읽은 시간만큼 잎이 진해집니다. */}
-      {isNow && part > 0 && <View style={StyleSheet.absoluteFill}><Laurel size={wreath} color={colors.mainStrong} grown={Math.floor(part * leafSteps)} /></View>}
+      {isNow && part > 0 && <View style={StyleSheet.absoluteFill}><Laurel size={wreath} color={tint.mainStrong} grown={Math.floor(part * leafSteps)} /></View>}
     </Animated.View>}
-    {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2 }, pop.ripple]} />}
+    {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2, borderColor: tint.mainStrong }, pop.ripple]} />}
     <Animated.View style={[styles.node, { left: x - size / 2, top: middle - (size + depth) / 2, width: size }, pop.node]}>
       <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onStep(index)}
         accessibilityLabel={`${index + 1}번째 칸, ${isNow ? note : passed ? '채움' : isGoal ? `${goal.days}일 목표` : crowned ? '중간 목표' : '아직 채우지 않음'}${verse ? `, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터` : ''}`}
         faceStyle={{ width: size, height: size }}>
-        <Text style={[styles.number, { color: open ? toneText(tone) : colors.muted }]}>{index + 1}</Text>
+        <Text style={[styles.number, { color: open ? tint.mainDeep : colors.muted }]}>{index + 1}</Text>
       </Raised>
     </Animated.View>
     <View pointerEvents="none" style={[styles.side, side]}>
@@ -98,6 +105,7 @@ function usePop(fresh: boolean) {
 
 // 오늘 칸 옆에서 살짝 움직이며 여기서 시작하라고 알려 줍니다.
 function Bubble({ text, right }: { text: string; right: boolean }) {
+  const tint = useTint();
   const { reduceMotion } = useAppearance();
   const [sway] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -107,9 +115,9 @@ function Bubble({ text, right }: { text: string; right: boolean }) {
     loop.start();
     return () => loop.stop();
   }, [sway, reduceMotion]);
-  return <Animated.View style={[styles.bubble, right && styles.bubbleRight, { transform: [{ translateX: sway.interpolate({ inputRange: [0, 1], outputRange: [0, right ? -6 : 6] }) }] }]}>
-    <View style={[styles.tail, right ? { right: -4 } : { left: -4 }]} />
-    <Text style={styles.bubbleText}>{text}</Text>
+  return <Animated.View style={[styles.bubble, right && styles.bubbleRight, { backgroundColor: tint.main }, { transform: [{ translateX: sway.interpolate({ inputRange: [0, 1], outputRange: [0, right ? -6 : 6] }) }] }]}>
+    <View style={[styles.tail, { backgroundColor: tint.main }, right ? { right: -4 } : { left: -4 }]} />
+    <Text style={[styles.bubbleText, { color: tint.mainDeep }]}>{text}</Text>
   </Animated.View>;
 }
 
@@ -117,13 +125,13 @@ const styles = StyleSheet.create({
   row: { width, height: pathRow, alignSelf: 'center' },
   node: { position: 'absolute' },
   wreath: { position: 'absolute', top: middle - wreath / 2, width: wreath, height: wreath },
-  ripple: { position: 'absolute', top: middle - ring / 2, width: ring, height: ring, borderRadius: ring / 2, borderWidth: 4, borderColor: colors.mainStrong },
+  ripple: { position: 'absolute', top: middle - ring / 2, width: ring, height: ring, borderRadius: ring / 2, borderWidth: 4 },
   number: { fontFamily: serif, fontSize: 21, lineHeight: 28 },
   side: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   note: { color: colors.navy, fontSize: 15, lineHeight: 22, fontWeight: '700' },
   place: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  bubble: { alignSelf: 'flex-start', height: 36, paddingHorizontal: 16, marginBottom: 8, borderRadius: 12, borderCurve: 'continuous', justifyContent: 'center', backgroundColor: colors.main },
-  tail: { position: 'absolute', top: 12, width: 12, height: 12, borderRadius: 2, backgroundColor: colors.main, transform: [{ rotate: '45deg' }] },
+  bubble: { alignSelf: 'flex-start', height: 36, paddingHorizontal: 16, marginBottom: 8, borderRadius: 12, borderCurve: 'continuous', justifyContent: 'center' },
+  tail: { position: 'absolute', top: 12, width: 12, height: 12, borderRadius: 2, transform: [{ rotate: '45deg' }] },
   bubbleRight: { alignSelf: 'flex-end' },
-  bubbleText: { color: colors.mainDeep, fontSize: 15, fontWeight: '700' },
+  bubbleText: { fontSize: 15, fontWeight: '700' },
 });

@@ -5,21 +5,22 @@ import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 
 import { haptic as vibrate } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
+import { useTint } from '../state/Tint';
 import { colors, motion } from '../theme';
+import type { Tint } from '../theme';
 import { AppText as Text } from './AppText';
 
 const native = Platform.OS !== 'web';
 export type Tone = 'main' | 'stone' | 'mist' | 'mark' | 'pale' | 'paper';
-const tones: Record<Tone, { face: string; edge: string; text: string }> = {
-  main: { face: colors.main, edge: colors.mainEdge, text: colors.mainDeep },
-  stone: { face: colors.stone, edge: colors.stoneEdge, text: colors.mainDeep },
-  mist: { face: colors.mist, edge: colors.mistEdge, text: colors.mainDeep },
-  mark: { face: colors.mark, edge: colors.markEdge, text: colors.mainDeep },
-  // 아래 둘은 초록 바탕의 축하 화면에서 씁니다.
-  pale: { face: colors.mainPale, edge: colors.mainEdge, text: colors.mainDeep },
-  paper: { face: colors.paper, edge: colors.mainEdge, text: colors.mainDeep },
-};
-export const toneText = (tone: Tone) => tones[tone].text;
+const toneOf = (tone: Tone, tint: Tint) => ({
+  main: { face: tint.main, edge: tint.mainEdge },
+  stone: { face: tint.stone, edge: tint.stoneEdge },
+  mist: { face: tint.mist, edge: tint.mistEdge },
+  mark: { face: tint.mark, edge: tint.markEdge },
+  // 아래 둘은 색 있는 바탕의 축하 화면에서 씁니다.
+  pale: { face: tint.mainPale, edge: tint.mainEdge },
+  paper: { face: colors.paper, edge: tint.mainEdge },
+})[tone];
 
 // 아래쪽에 두께가 있는 통통한 버튼입니다. 손이 닿는 순간 진동과 함께 두께만큼 쑥 들어갑니다.
 export function Raised({ tone = 'main', radius, depth = 5, style, faceStyle, children, onPressIn, onPressOut, ...props }: Omit<PressableProps, 'style' | 'children'> & {
@@ -27,7 +28,7 @@ export function Raised({ tone = 'main', radius, depth = 5, style, faceStyle, chi
 }) {
   const { reduceMotion } = useAppearance();
   const [press] = useState(() => new Animated.Value(0));
-  const { face, edge } = tones[tone];
+  const { face, edge } = toneOf(tone, useTint());
   return <Pressable accessibilityRole="button" {...props} style={[style, { paddingBottom: depth }]}
     onPressIn={event => {
       vibrate('press');
@@ -50,9 +51,10 @@ export function Raised({ tone = 'main', radius, depth = 5, style, faceStyle, chi
 export function BigButton({ label, quiet = false, tone = quiet ? 'stone' : 'main', disabled = false, busy, ...props }: Omit<PressableProps, 'style' | 'children' | 'disabled'> & {
   label: string; quiet?: boolean; tone?: Tone; disabled?: boolean; busy?: ReactNode;
 }) {
+  const tint = useTint();
   return <Raised {...props} tone={tone} radius={18} disabled={disabled} accessibilityState={{ disabled }}
     style={disabled && styles.disabled} faceStyle={styles.big}>
-    {busy ?? <Text style={[styles.label, { color: toneText(tone) }]}>{label}</Text>}
+    {busy ?? <Text style={[styles.label, { color: tint.mainDeep }]}>{label}</Text>}
   </Raised>;
 }
 

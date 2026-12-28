@@ -10,6 +10,7 @@ import { DailyReadingProvider } from '../state/DailyReading';
 import { ListeningChoiceProvider } from '../state/ListeningChoice';
 import { PremiumProvider } from '../state/Premium';
 import { ReaderProvider } from '../state/ReaderState';
+import { TintProvider } from '../state/Tint';
 import { ProgressSharing } from '../state/useShareProgress';
 import { WidgetProvider } from '../state/WidgetTheme';
 import { colors } from '../theme';
@@ -25,7 +26,7 @@ export default function RootLayout() {
 
   return <SafeAreaProvider>
     <StatusBar style="dark" />
-    <AppearanceProvider><ReaderProvider><DailyReadingProvider><PremiumProvider><AppLockProvider><WidgetProvider><ListeningChoiceProvider>
+    <AppearanceProvider><ReaderProvider><DailyReadingProvider><TintProvider><PremiumProvider><AppLockProvider><WidgetProvider><ListeningChoiceProvider>
       <ProgressSharing />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
@@ -42,6 +43,6 @@ export default function RootLayout() {
         <Stack.Screen name="support" />
         <Stack.Screen name="delete-account" />
       </Stack>
-    </ListeningChoiceProvider></WidgetProvider></AppLockProvider></PremiumProvider></DailyReadingProvider></ReaderProvider></AppearanceProvider>
+    </ListeningChoiceProvider></WidgetProvider></AppLockProvider></PremiumProvider></TintProvider></DailyReadingProvider></ReaderProvider></AppearanceProvider>
   </SafeAreaProvider>;
 }

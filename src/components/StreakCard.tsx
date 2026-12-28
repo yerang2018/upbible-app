@@ -4,17 +4,19 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { stretchOf } from '../domain/praise';
 import { useAppearance } from '../state/Appearance';
+import { useTint } from '../state/Tint';
 import type { DailyPath } from '../state/useDailyPath';
 import { colors, motion, serif } from '../theme';
 import { AppText as Text } from './AppText';
-import { Raised, toneText } from './Raised';
+import { Raised } from './Raised';
 
 const native = Platform.OS !== 'web';
 
-// 이어 온 날 수를 가장 크게 보여 주는 카드입니다. 오늘 칸을 채우기 전에는 아주 옅고, 채우면 초록으로 켜집니다.
+// 이어 온 날 수를 가장 크게 보여 주는 카드입니다. 오늘 칸을 채우기 전에는 아주 옅고, 채우면 진하게 켜집니다.
 export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: boolean; onPress: () => void }) {
   const { reduceMotion } = useAppearance();
   const { streak, done, goal, message } = path;
+  const tint = useTint();
   const [pop] = useState(() => new Animated.Value(1));
   useEffect(() => {
     if (!fresh || reduceMotion) return;
@@ -23,7 +25,7 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
     animation.start();
     return () => animation.stop();
   }, [fresh, reduceMotion, pop]);
-  const tone = done ? 'main' : 'mist', color = toneText(tone);
+  const tone = done ? 'main' : 'mist', color = tint.mainDeep;
   const stretch = stretchOf(streak, done, goal.days);
   return <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
     <Raised tone={tone} radius={24} depth={6} faceStyle={styles.card} onPress={onPress}
@@ -31,7 +33,7 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
       {/* 카드 안쪽 여백까지 덮도록 한 번 감쌉니다. 바로 넣으면 여백만큼 덜 칠해집니다. */}
       {done && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%">
         <Defs><LinearGradient id="lit" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={colors.mainPale} /><Stop offset="1" stopColor={colors.main} />
+          <Stop offset="0" stopColor={tint.mainPale} /><Stop offset="1" stopColor={tint.main} />
         </LinearGradient></Defs>
         <Rect width="100%" height="100%" fill="url(#lit)" />
       </Svg></View>}
@@ -52,6 +54,7 @@ const many = 14; // 이보다 많으면 칸을 나누지 않고 긴 막대 하�
 // 다음 중간 목표까지 이어 온 날입니다. 방금 채운 칸은 마지막에 차오릅니다.
 export function Stretch({ count, size, lit, fresh, delay = 500 }: { count: number; size: number; lit: boolean; fresh: boolean; delay?: number }) {
   const { reduceMotion } = useAppearance();
+  const tint = useTint();
   const [grow] = useState(() => new Animated.Value(fresh && !reduceMotion ? 0 : 1));
   useEffect(() => {
     if (!fresh || reduceMotion) return;
@@ -60,7 +63,7 @@ export function Stretch({ count, size, lit, fresh, delay = 500 }: { count: numbe
     animation.start();
     return () => animation.stop();
   }, [fresh, reduceMotion, grow, delay]);
-  const on = colors.mainStrong, off = lit ? colors.paper : colors.mistEdge;
+  const on = tint.mainStrong, off = lit ? colors.paper : tint.mistEdge;
   if (size > many) return <View accessible={false} style={[styles.piece, styles.whole, { backgroundColor: off }]}>
     <Animated.View style={[styles.full, { width: `${count / size * 100}%`, backgroundColor: on,
       transform: [{ scaleX: grow.interpolate({ inputRange: [0, 1], outputRange: [count > 1 ? (count - 1) / count : 0, 1] }) }] }]} />

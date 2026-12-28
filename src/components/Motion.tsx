@@ -5,6 +5,7 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useAppearance } from '../state/Appearance';
+import { useTint } from '../state/Tint';
 import { colors, motion, serif } from '../theme';
 import { AppText as Text } from './AppText';
 
@@ -31,11 +32,12 @@ const arcBase = arcLine / 2 + radius, arcHeight = arcBase + arcLine / 2, half = 
 const arc = `M ${arcLine / 2} ${arcBase} A ${radius} ${radius} 0 0 1 ${arcWidth - arcLine / 2} ${arcBase}`;
 export function ProgressArc({ percent, label, title }: { percent: number; label: string; title: string }) {
   const shown = useCountTo(percent);
+  const tint = useTint();
   return <View style={styles.arc} accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: 100, now: Math.floor(percent), text: `${percent}%` }}>
     <Svg width={arcWidth} height={arcHeight} style={StyleSheet.absoluteFill}>
       <Path d={arc} fill="none" stroke={colors.line} strokeWidth={arcLine} strokeLinecap="round" />
-      {shown > 0 && <Path d={arc} fill="none" stroke={colors.mainStrong} strokeWidth={arcLine} strokeLinecap="round"
+      {shown > 0 && <Path d={arc} fill="none" stroke={tint.mainStrong} strokeWidth={arcLine} strokeLinecap="round"
         strokeDasharray={[half * Math.min(100, shown) / 100, half * 2]} />}
     </Svg>
     <Text style={styles.arcTitle}>{title}</Text>

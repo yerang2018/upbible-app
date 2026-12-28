@@ -17,9 +17,10 @@ import { aheadOf, cheerFor, markTitle, stretchOf } from '../domain/praise';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
+import { Tinted, useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
-import { colors, serif } from '../theme';
+import { colors, serif, tints } from '../theme';
 
 const native = Platform.OS !== 'web';
 type Page = 'today' | 'streak' | 'mark' | 'remind';
@@ -28,12 +29,12 @@ type Page = 'today' | 'streak' | 'mark' | 'remind';
 export default function DoneScreen() {
   const today = useToday();
   const path = useDailyPath(today);
-  const { trail, streak, goal, left } = path;
+  const { trail, streak, left, won, round, roundAt } = path;
   const { background } = useAppearance();
   const reminder = useDailyReminder();
   const [page, setPage] = useState<Page>('today');
   // 이어 온 날이 끊겼던 사람도 채운 칸으로 중간 목표를 이룹니다.
-  const reached = streak === goal.days, crowned = reached || isMark(streak) || isMark(trail.length);
+  const crowned = won || isMark(streak) || isMark(trail.length);
   // 첫날과 중간 목표를 이룬 날에만 알림을 권합니다. 한 번 켜면 다시 묻지 않습니다.
   const offers = reminder.ready && !reminder.setting.enabled && (streak === 1 || isMark(streak));
   const [asked, setAsked] = useState(false);
@@ -47,11 +48,12 @@ export default function DoneScreen() {
   };
   const accept = () => { setAsked(true); reminder.setEnabled(true); };
   const promised = asked && !reminder.busy && reminder.setting.enabled;
-  const green = page === 'mark';
-  return <SafeAreaView style={[styles.screen, { backgroundColor: green ? colors.main : background }]}>
+  // 스스로 정한 목표를 이룬 날에는 마지막 장에서 다음 색으로 넘어갑니다. 그 앞 장까지는 오늘 채운 칸의 색입니다.
+  const marked = page === 'mark', shade = marked ? round : roundAt(trail.length - 1);
+  return <Tinted round={shade}><SafeAreaView style={[styles.screen, { backgroundColor: marked ? tints[shade % tints.length].main : background }]}>
     {page === 'today' && <TodayPage path={path} onNext={() => after('today')} />}
     {page === 'streak' && <StreakPage path={path} onNext={() => after('streak')} />}
-    {page === 'mark' && <MarkPage path={path} reached={reached} onNext={() => after('mark')}
+    {page === 'mark' && <MarkPage path={path} onNext={() => after('mark')}
       onGoal={left <= 0 ? () => router.replace({ pathname: '/goal', params: { next: 'path' } }) : undefined} />}
     {page === 'remind' && <>
       <View style={styles.body}>
@@ -67,7 +69,7 @@ export default function DoneScreen() {
         </>}
       </View>
     </>}
-  </SafeAreaView>;
+  </SafeAreaView></Tinted>;
 }
 type PageProps = { path: ReturnType<typeof useDailyPath>; onNext: () => void };
 
@@ -117,6 +119,7 @@ function CountUp({ to, delay }: { to: number; delay: number }) {
 // 1장. 칭찬의 말이 한 글자씩 튀어나오고 오늘 읽은 양이 올라갑니다.
 function TodayPage({ path, onNext }: PageProps) {
   const { trail, goal, daily } = path;
+  const tint = useTint();
   const step = trail[trail.length - 1], cheer = cheerFor(trail.length), letters = [...cheer];
   const spoken = daily.on(step.date).today.seconds;
   const minutes = Math.max(goal.minutes, Math.floor(spoken / 60)), verses = step.to - step.from + 1;
@@ -132,12 +135,12 @@ function TodayPage({ path, onNext }: PageProps) {
     <View style={styles.body}>
       <View accessible accessibilityRole="header" accessibilityLabel={cheer} style={styles.letters}>
         {groups.map(({ word, start }) => <View key={start} style={styles.word}>{[...word].map((letter, index) =>
-          <Animated.View key={index} style={words[start + index]}><Text style={styles.cheer}>{letter}</Text></Animated.View>)}</View>)}
+          <Animated.View key={index} style={words[start + index]}><Text style={[styles.cheer, { color: tint.mainStrong }]}>{letter}</Text></Animated.View>)}</View>)}
       </View>
       <Text style={styles.line}>{ended ? `${ended.bookName}${hasFinal(ended.bookName) ? '을' : '를'} 끝까지 읽었습니다` : `${first.bookName} ${first.chapter}장, 오늘 목표를 채웠습니다`}</Text>
       <View style={styles.facts}>
-        <Animated.View style={[styles.fact, facts[0]]}><Text style={styles.factNumber}><CountUp to={minutes} delay={1100} /></Text><Text style={styles.factUnit}>분 읽음</Text></Animated.View>
-        <Animated.View style={[styles.fact, styles.verses, facts[1]]}><Text style={styles.factNumber}><CountUp to={verses} delay={1320} /></Text><Text style={styles.factUnit}>절 읽음</Text></Animated.View>
+        <Animated.View style={[styles.fact, { backgroundColor: tint.main }, facts[0]]}><Text style={[styles.factNumber, { color: tint.mainDeep }]}><CountUp to={minutes} delay={1100} /></Text><Text style={[styles.factUnit, { color: tint.mainDeep }]}>분 읽음</Text></Animated.View>
+        <Animated.View style={[styles.fact, { backgroundColor: tint.mainPale }, facts[1]]}><Text style={[styles.factNumber, { color: tint.mainDeep }]}><CountUp to={verses} delay={1320} /></Text><Text style={[styles.factUnit, { color: tint.mainDeep }]}>절 읽음</Text></Animated.View>
       </View>
     </View>
     <Buttons delay={1500}><BigButton label="계속" onPress={onNext} /></Buttons>
@@ -150,6 +153,7 @@ const hasFinal = (word: string) => (word.charCodeAt(word.length - 1) - 0xAC00) %
 function StreakPage({ path, onNext }: PageProps) {
   const { streak, done, goal } = path;
   const { reduceMotion } = useAppearance();
+  const tint = useTint();
   const [roll] = useState(() => new Animated.Value(0));
   const [line] = usePops(1, 1500, 0);
   const burst = useBurst(750, `${streak}일 연속입니다.`);
@@ -167,13 +171,13 @@ function StreakPage({ path, onNext }: PageProps) {
       <View accessible accessibilityRole="header" accessibilityLabel={`${streak}일 연속`} style={styles.streak}>
         <View>
           <Animated.View style={[styles.old, { opacity: roll.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }),
-            transform: [{ translateY: roll.interpolate({ inputRange: [0, 1], outputRange: [0, -150] }) }] }]}><Text style={[styles.number, styles.faint]}>{streak - 1}</Text></Animated.View>
+            transform: [{ translateY: roll.interpolate({ inputRange: [0, 1], outputRange: [0, -150] }) }] }]}><Text style={[styles.number, { color: tint.stoneEdge }]}>{streak - 1}</Text></Animated.View>
           <Animated.View style={{ opacity: roll.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
             transform: [{ translateY: roll.interpolate({ inputRange: [0, 1], outputRange: [150, 0] }) }, { scale: roll.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
-            <Text style={styles.number}>{streak}</Text>
+            <Text style={[styles.number, { color: tint.mainStrong }]}>{streak}</Text>
           </Animated.View>
         </View>
-        <Text style={styles.unit}>일 연속!</Text>
+        <Text style={[styles.unit, { color: tint.mainDeep }]}>일 연속!</Text>
       </View>
       <Animated.View style={[styles.next, line]}>
         <Text style={styles.ahead}>{stretch.full ? `${streak}일을 모두 채웠습니다` : aheadOf(streak, goal.days)}</Text>
@@ -184,15 +188,17 @@ function StreakPage({ path, onNext }: PageProps) {
   </>;
 }
 
-// 3장. 중간 목표를 이룬 날에만 나옵니다. 화면이 초록으로 바뀌고 흰 월계관 잎이 하나씩 자랍니다.
-function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: boolean; onGoal?: () => void }) {
-  const { streak, trail, goal } = path;
+// 3장. 중간 목표를 이룬 날에만 나옵니다. 화면이 색으로 가득 차고 흰 월계관 잎이 하나씩 자랍니다.
+// 스스로 정한 목표를 이룬 날에는 다음 색으로 바뀌고, 그 색으로 길이 이어진다고 알려 줍니다.
+function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void }) {
+  const { streak, trail, goal, won } = path;
   const { reduceMotion } = useAppearance();
+  const tint = useTint(), deep = { color: tint.mainDeep };
   const [grown, setGrown] = useState(reduceMotion ? leafSteps : 0);
   const [sharing, setSharing] = useState(false);
   const card = useRef<ComponentRef<typeof View>>(null);
-  const linked = reached || isMark(streak), days = linked ? streak : trail.length;
-  const title = reached ? `${goal.days}일 목표 달성!` : linked ? markTitle(streak) : `${days}칸을 채웠습니다`;
+  const linked = won || isMark(streak), days = linked ? streak : trail.length;
+  const title = won ? streak === goal.days ? `${goal.days}일 목표 달성!` : `${goal.days}일을 또 채웠습니다!` : linked ? markTitle(streak) : `${days}칸을 채웠습니다`;
   const total = trail.reduce((sum, step) => sum + step.to - step.from + 1, 0);
   const [number, words] = usePops(2, 900, 350);
   const burst = useBurst(1000, title);
@@ -217,25 +223,26 @@ function MarkPage({ path, reached, onNext, onGoal }: PageProps & { reached: bool
     setSharing(false);
   };
   return <>
-    <View ref={card} collapsable={false} style={[styles.body, styles.green]}>
+    <View ref={card} collapsable={false} style={[styles.body, { backgroundColor: tint.main }]}>
       <Laurel size={300} color={colors.paper} grown={grown}>
         <Animated.View style={[styles.crowned, number]}>
-          <Text style={[styles.markNumber, days > 99 && styles.markLong]}>{days}</Text>
-          <Text style={styles.markUnit}>{linked ? '일 연속' : '칸'}</Text>
+          <Text style={[styles.markNumber, deep, days > 99 && styles.markLong]}>{days}</Text>
+          <Text style={[styles.markUnit, deep]}>{linked ? '일 연속' : '칸'}</Text>
         </Animated.View>
       </Laurel>
       <Animated.View style={[styles.words, words]}>
-        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-        <Text style={styles.onGreen}>지금까지 말씀 {total}절을 읽었습니다</Text>
-        <Text style={styles.brand}>업바이블</Text>
+        <Text accessibilityRole="header" style={[styles.title, deep]}>{title}</Text>
+        <Text style={[styles.onTint, deep]}>지금까지 말씀 {total}절을 읽었습니다</Text>
+        <Text style={[styles.brand, deep]}>업바이블</Text>
       </Animated.View>
     </View>
     {burst && <Confetti light count={90} />}
     {burst && <Confetti light delay={700} />}
     {burst && <Confetti light delay={1500} />}
     <Buttons delay={1900}>
+      {won && <Text style={[styles.onTint, styles.turn, deep]}>다음 칸부터 {tint.name} 길이 시작됩니다</Text>}
       <BigButton tone="pale" label={onGoal ? '다음 목표 정하기' : '계속'} onPress={onGoal ?? onNext} />
-      <BigButton tone="paper" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={colors.mainDeep} /> : undefined} onPress={share} />
+      <BigButton tone="paper" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={tint.mainDeep} /> : undefined} onPress={share} />
     </Buttons>
   </>;
 }
@@ -256,32 +263,30 @@ function Buttons({ delay, children }: { delay: number; children: ReactNode }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24 },
-  green: { backgroundColor: colors.main },
   letters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
   word: { flexDirection: 'row' },
-  cheer: { color: colors.mainStrong, fontFamily: serif, fontSize: 56, lineHeight: 74 },
+  cheer: { fontFamily: serif, fontSize: 56, lineHeight: 74 },
   line: { color: colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center' },
   ask: { color: colors.navy, fontFamily: serif, fontSize: 32, lineHeight: 46, textAlign: 'center' },
   facts: { flexDirection: 'row', gap: 16, alignSelf: 'stretch' },
-  fact: { flex: 1, alignItems: 'center', paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous', backgroundColor: colors.main },
-  verses: { backgroundColor: colors.mainPale },
-  factNumber: { color: colors.mainDeep, fontFamily: serif, fontSize: 52, lineHeight: 62 },
-  factUnit: { color: colors.mainDeep, fontSize: 15, lineHeight: 22, fontWeight: '700' },
+  fact: { flex: 1, alignItems: 'center', paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous' },
+  factNumber: { fontFamily: serif, fontSize: 52, lineHeight: 62 },
+  factUnit: { fontSize: 15, lineHeight: 22, fontWeight: '700' },
   streak: { alignItems: 'center' },
   old: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  number: { color: colors.mainStrong, fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
-  faint: { color: colors.stoneEdge },
-  unit: { color: colors.mainDeep, fontSize: 34, lineHeight: 46, fontWeight: '800' },
+  number: { fontFamily: serif, fontSize: 200, lineHeight: 220, textAlign: 'center' },
+  unit: { fontSize: 34, lineHeight: 46, fontWeight: '800' },
   next: { alignSelf: 'stretch', alignItems: 'center', gap: 16 },
   ahead: { color: colors.navy, fontSize: 17, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
   crowned: { alignItems: 'center' },
-  markNumber: { color: colors.mainDeep, fontFamily: serif, fontSize: 104, lineHeight: 118 },
+  markNumber: { fontFamily: serif, fontSize: 104, lineHeight: 118 },
   markLong: { fontSize: 76, lineHeight: 90 },
-  markUnit: { color: colors.mainDeep, fontSize: 18, lineHeight: 26, fontWeight: '700' },
+  markUnit: { fontSize: 18, lineHeight: 26, fontWeight: '700' },
   words: { alignItems: 'center', gap: 8 },
-  title: { color: colors.mainDeep, fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
-  onGreen: { color: colors.mainDeep, fontSize: 16, lineHeight: 25, textAlign: 'center' },
-  brand: { color: colors.mainDeep, fontFamily: serif, fontSize: 14, lineHeight: 22 },
+  title: { fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
+  turn: { fontWeight: '700', marginBottom: 8 },
+  onTint: { fontSize: 16, lineHeight: 25, textAlign: 'center' },
+  brand: { fontFamily: serif, fontSize: 14, lineHeight: 22 },
   buttons: { gap: 8, paddingHorizontal: 24, paddingBottom: 24 },
 });

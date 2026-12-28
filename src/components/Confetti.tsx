@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { useTint } from '../state/Tint';
 import { colors } from '../theme';
+import type { Tint } from '../theme';
 
-// 축하할 때 한 번 터지는 종이 조각입니다. 모두 앱의 초록을 밝기만 달리한 색입니다.
-const shades = [colors.main, colors.mainPale, colors.mainEdge, colors.mainStrong];
-const lights = [colors.paper, colors.mainPale, colors.paper, colors.mark]; // 초록 바탕 위
+// 축하할 때 한 번 터지는 종이 조각입니다. 지금 색을 밝기만 달리해 씁니다.
+const shadesOf = (tint: Tint) => [tint.main, tint.mainPale, tint.mainEdge, tint.mainStrong];
+const lightsOf = (tint: Tint) => [colors.paper, tint.mainPale, colors.paper, tint.mark]; // 색 있는 바탕 위
 const moments = [0, 0.08, 0.18, 0.3, 0.45, 0.6, 0.8, 1];
 type Piece = { x: number[]; y: number[]; turn: string; size: number; round: boolean; color: string };
 
@@ -23,7 +25,8 @@ function burst(count: number, width: number, height: number, tints: readonly str
 
 export function Confetti({ count = 70, delay = 0, light = false }: { count?: number; delay?: number; light?: boolean }) {
   const { width, height } = useWindowDimensions();
-  const [pieces] = useState(() => burst(count, width, height, light ? lights : shades));
+  const tint = useTint();
+  const [pieces] = useState(() => burst(count, width, height, (light ? lightsOf : shadesOf)(tint)));
   const [time] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const animation = Animated.timing(time, { toValue: 1, duration: 2600, delay, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' });

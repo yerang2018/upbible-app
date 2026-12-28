@@ -6,6 +6,7 @@ import { reference } from '../domain/bible-model';
 import { dayState, nextUnread, planEndDate, planMonths, planStatus } from '../domain/year-plan';
 import type { YearPlan } from '../domain/year-plan';
 import { useReader } from '../state/ReaderState';
+import { useTint } from '../state/Tint';
 import { colors, serif } from '../theme';
 import { AppText as Text } from './AppText';
 import { LineIcon } from './LineIcon';
@@ -84,6 +85,7 @@ function Record(props: { plan: YearPlan; today: string }) {
 
 // 하루를 점 하나로 그려 통독 1년을 한눈에 보여 줍니다.
 function YearDots({ plan, today }: { plan: YearPlan; today: string }) {
+  const tint = useTint();
   const end = planEndDate(plan);
   return <View style={styles.year}>
     {planMonths(plan).map((month, order) => {
@@ -96,7 +98,7 @@ function YearDots({ plan, today }: { plan: YearPlan; today: string }) {
         <View accessible accessibilityLabel={`${year}년 ${monthNumber}월, ${count}일 읽음`} style={styles.months}>
           <Text style={styles.monthName}>{monthNumber}월</Text>
           {states.map((state, index) => <View key={index} style={styles.dotCell}>
-            {state && <View style={[styles.dot, state === 'part' && styles.partDot, state === 'full' && styles.fullDot, keys[index] === today && styles.todayDot]} />}
+            {state && <View style={[styles.dot, state === 'part' && styles.partDot, state === 'full' && { backgroundColor: tint.mainStrong }, keys[index] === today && styles.todayDot]} />}
           </View>)}
         </View>
       </Appear>;
@@ -105,6 +107,7 @@ function YearDots({ plan, today }: { plan: YearPlan; today: string }) {
 }
 
 function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
+  const tint = useTint();
   const end = planEndDate(plan);
   const [month, setMonth] = useState(() => (today > end ? end : today).slice(0, 7));
   const [selected, setSelected] = useState<string | null>(null);
@@ -143,7 +146,7 @@ function Calendar({ plan, today }: { plan: YearPlan; today: string }) {
         <View style={[styles.day, key === today && styles.today, selected === key && styles.selectedDay]}>
           <Text style={[styles.dayText, outside && state === 'none' && styles.outsideText]}>{Number(key.slice(8))}</Text>
         </View>
-        <View style={[styles.mark, state === 'part' && styles.partDot, state === 'full' && styles.fullDot]} />
+        <View style={[styles.mark, state === 'part' && styles.partDot, state === 'full' && { backgroundColor: tint.mainStrong }]} />
       </Pressable>;
     })}</View>)}
     <Text accessibilityLiveRegion="polite" style={styles.caption}>{selected ? describe(selected) : ''}</Text>
@@ -172,7 +175,6 @@ const styles = StyleSheet.create({
   dotCell: { flex: 1, height: 10, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
   partDot: { backgroundColor: 'rgba(22, 24, 29, 0.35)' },
-  fullDot: { backgroundColor: colors.mainStrong },
   todayDot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5, borderColor: colors.navy },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   arrowOff: { opacity: 0.25 },

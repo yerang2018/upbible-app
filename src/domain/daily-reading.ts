@@ -11,13 +11,14 @@ export type DailyReading = {
   trail: Step[];
   kept: string[]; // 채우지 못했지만 기회를 써서 이어 준 날
   chance: boolean; // 하루 빠져도 이어 주는 기회가 남았는지
+  wins: string[]; // 스스로 정한 목표 일수를 이룬 날. 이룰 때마다 앱의 색이 하나씩 넘어갑니다.
 };
 export type Today = DailyReading & { at: number; today: NonNullable<DailyReading['today']> };
 
 export const minuteChoices = Array.from({ length: 56 }, (_, index) => index + 5); // 5분부터 60분까지
 export const dayChoices = [3, 5, 7, 10, 14, 21, 30, 40, 50, 60, 80, 100, 150, 200, 300, 365];
 export const defaultGoal: Goal = { minutes: 5, days: 7 };
-export const emptyDaily: DailyReading = { goal: null, at: null, today: null, trail: [], kept: [], chance: true };
+export const emptyDaily: DailyReading = { goal: null, at: null, today: null, trail: [], kept: [], chance: true, wins: [] };
 
 // 듣기 녹음 66권의 길이를 글자 수로 나눈 값입니다. 책 한 권을 며칠에 읽을지 어림할 때만 씁니다.
 const secondsPerLetter = 0.2146;
@@ -58,6 +59,9 @@ export function streakOf({ trail, kept }: Pick<DailyReading, 'trail' | 'kept'>, 
   }
 }
 
+// 그날의 색이 몇 번째인지. 목표를 이룬 날까지는 그대로이고 다음 칸부터 넘어갑니다.
+export const roundOn = ({ wins }: Pick<DailyReading, 'wins'>, date: string) => wins.filter(day => day < date).length;
+
 // 길의 중간 목표입니다. 처음에는 금방 닿고 뒤로 갈수록 멀어집니다. 일 년을 넘으면 50칸마다 하나씩 둡니다.
 const marks = [3, 7, 14, 21, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 365];
 export const nextMark = (count: number) => marks.find(mark => mark > count) ?? (Math.floor(count / 50) + 1) * 50;
@@ -67,9 +71,10 @@ function fillWhenFull(state: Today): Today {
   const { today, at } = state, goal = goalOf(state);
   if (isDone(state) || today.seconds < goal.minutes * 60) return state;
   const streak = streakOf(state, today.date) + 1;
+  const won = streak % goal.days === 0; // 목표를 바꾸지 않고 계속 이어 가면 그만큼 채울 때마다 다시 이룹니다.
   // 처음부터 다시 세거나 목표 일수를 이루면 기회가 다시 생깁니다.
   return { ...state, trail: [...state.trail, { date: today.date, from: today.from, to: Math.max(today.from, at - 1) }],
-    chance: state.chance || streak === 1 || streak === goal.days };
+    chance: state.chance || streak === 1 || won, wins: won ? [...state.wins, today.date] : state.wins };
 }
 export const addSeconds = (state: Today, seconds: number) =>
   fillWhenFull({ ...state, today: { ...state.today, seconds: state.today.seconds + seconds } });
@@ -99,5 +104,6 @@ export function restoreDaily(value: unknown, total: number): DailyReading {
     trail: Array.isArray(saved.trail) ? saved.trail.filter(step => step && isDateKey(step.date) && isPlace(step.from) && isPlace(step.to))
       .map(({ date, from, to }) => ({ date, from, to })) : [],
     kept: Array.isArray(saved.kept) ? saved.kept.filter(isDateKey) : [], chance: saved.chance !== false,
+    wins: Array.isArray(saved.wins) ? saved.wins.filter(isDateKey) : [],
   };
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSeconds, daysToRead, emptyDaily, isDone, minuteChoices, onDate, readVerse, restoreDaily, savedYesterday, setGoal, startAt, streakOf } from './daily-reading.ts';
+import { addSeconds, daysToRead, emptyDaily, isDone, minuteChoices, onDate, readVerse, restoreDaily, roundOn, savedYesterday, setGoal, startAt, streakOf } from './daily-reading.ts';
 
 const total = 1000, first = 100;
 const on = (state, date) => onDate(state, first, date);
@@ -68,6 +68,31 @@ test('목표 일수를 이루면 기회가 다시 생깁니다', () => {
   for (const day of ['01', '03', '04']) state = fill(state, `2027-01-${day}`);
   assert.equal(streakOf(state, '2027-01-04'), 3);
   assert.equal(state.chance, true);
+});
+
+test('스스로 정한 목표를 이룰 때마다 색이 하나씩 넘어가고, 채운 칸은 그때의 색으로 남습니다', () => {
+  const day = date => `2027-01-${String(date).padStart(2, '0')}`;
+  let state = begin({ days: 7 });
+  for (let date = 1; date <= 7; date += 1) state = fill(state, day(date));
+  assert.deepEqual(state.wins, [day(7)]);
+  assert.equal(roundOn(state, day(7)), 0); // 목표를 이룬 날의 칸까지 첫 색
+  assert.equal(roundOn(state, day(8)), 1);
+  // 목표를 14일로 올리면 14일째에, 그대로 두어도 다음 7일을 채운 14일째에 다시 넘어갑니다.
+  for (const goal of [{ minutes: 5, days: 14 }, { minutes: 5, days: 7 }]) {
+    let next = setGoal(on(state, day(8)), goal);
+    for (let date = 8; date <= 14; date += 1) next = fill(next, day(date));
+    assert.deepEqual(next.wins, [day(7), day(14)]);
+    assert.equal(roundOn(next, day(10)), 1);
+  }
+  // 며칠 빠져 처음부터 다시 세어도 이룬 색은 그대로입니다.
+  const later = fill(state, day(20));
+  assert.equal(streakOf(later, day(20)), 1);
+  assert.equal(roundOn(later, day(20)), 1);
+  // 색이 없던 예전 기록도 첫 색으로 열립니다.
+  const { wins, ...old } = state;
+  assert.equal(wins.length, 1);
+  assert.deepEqual(restoreDaily(old, total).wins, []);
+  assert.deepEqual(restoreDaily(JSON.parse(JSON.stringify(state)), total).wins, state.wins);
 });
 
 test('시간이나 책을 바꿔도 채운 칸은 그대로이고, 이미 채운 시간으로 줄이면 바로 채워집니다', () => {

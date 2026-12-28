@@ -15,6 +15,7 @@ import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { Pressable } from '../components/Touch';
 import { bible, books } from '../data/bible';
 import { useAppearance } from '../state/Appearance';
+import { useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
 import { colors, serif } from '../theme';
@@ -93,13 +94,14 @@ const testaments = [{ id: 'old', label: '구약', hint: '구약 성경 선택' }
 function BookSheet({ current, onChoose, onClose }: { current: string; onChoose: (index: number) => void; onClose: () => void }) {
   const [part, setPart] = useState<'old' | 'new'>(() => books.findIndex(book => book.abbrev === current) < 39 ? 'old' : 'new');
   const { height } = useWindowDimensions();
+  const tint = useTint();
   return <BottomSheet visible title="읽을 책" onClose={onClose}>
     <Segmented options={testaments} value={part} onChange={setPart} />
     <ScrollView key={part} style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.books} showsVerticalScrollIndicator={false}>
       {(part === 'old' ? books.slice(0, 39) : books.slice(39)).map(book => <Pressable key={book.abbrev} accessibilityRole="button"
         accessibilityState={{ selected: book.abbrev === current }} haptic="select" onPress={() => onChoose(bible.positionOf(`${book.abbrev}:1:1`))}
-        style={[styles.choice, book.abbrev === current && styles.chosen]}>
-        <Text style={[styles.choiceText, book.abbrev === current && styles.chosenText]}>{book.name}</Text>
+        style={[styles.choice, book.abbrev === current && { backgroundColor: tint.main }]}>
+        <Text style={[styles.choiceText, book.abbrev === current && [styles.chosenText, { color: tint.mainDeep }]]}>{book.name}</Text>
       </Pressable>)}
     </ScrollView>
   </BottomSheet>;
@@ -115,7 +117,6 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 24, right: 24, paddingBottom: 16 },
   books: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 16 },
   choice: { width: '48%', minHeight: 48, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 16 },
-  chosen: { backgroundColor: colors.main },
   choiceText: { color: colors.navy, fontSize: 16 },
-  chosenText: { color: colors.mainDeep, fontWeight: '600' },
+  chosenText: { fontWeight: '600' },
 });

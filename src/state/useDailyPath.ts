@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 
 import { bible } from '../data/bible';
-import { defaultGoal, isDone, nextMark, savedYesterday, streakOf } from '../domain/daily-reading';
+import { defaultGoal, isDone, nextMark, roundOn, savedYesterday, streakOf } from '../domain/daily-reading';
 import { aheadOf, stretchOf, targetOf } from '../domain/praise';
 import { useDailyReading } from './DailyReading';
 import { useReader } from './ReaderState';
@@ -24,7 +24,9 @@ export function useDailyPath(date: string) {
   const message = !done
     ? `${savedYesterday(state, date) ? '어제 하루는 지켜 드렸습니다\n' : ''}오늘 ${minutesLeft}분${started ? '만 더 읽으면' : '이면'} ${streak + 1}일${streak > 0 ? ' 연속입니다' : '째를 채웁니다'}`
     : stretchOf(streak, done, goal.days).full ? `${streak}일을 채웠습니다. 다음은 ${targetOf(streak, goal.days)}일입니다` : aheadOf(streak, goal.days);
-  return { daily, goal, trail, now, total, end, done, streak, left, read, next: bible.verses[at],
+  const round = daily.round, won = state.wins.at(-1) === date;
+  return { daily, goal, trail, now, total, end, done, streak, left, read, round, won, next: bible.verses[at],
+    roundAt: (index: number) => index < now ? roundOn(state, trail[index].date) : round, // 지나온 칸은 그때의 색
     part: done ? 0 : Math.min(1, today.seconds / (goal.minutes * 60)),
     note: done ? '내일' : started ? `${minutesLeft}분 남음` : '시작',
     message,
