@@ -35,7 +35,8 @@ export const tints = [
 export type Tint = (typeof tints)[number];
 
 // 연속 일수의 등불입니다. 어느 색에서든 불빛만은 같은 따뜻한 색을 씁니다.
-export const light = { flame: '#F5B04A', core: '#FFE8BD', glow: '#FFEFD0' };
+// top·low는 크게 그린 불꽃의 위아래 색, mid·heart는 그 안쪽 두 층, halo·warm·glow는 불꽃에서 멀어질수록 옅어지는 빛입니다.
+export const light = { flame: '#F5B04A', core: '#FFE8BD', glow: '#FFEFD0', top: '#FFC55F', low: '#F29D2F', mid: '#FFD98C', heart: '#FFF3D6', halo: '#FFCC74', warm: '#FFE0A5' };
 // 퀴즈의 정답은 파란 파스텔, 오답은 빨간 파스텔입니다(2026-12-30 예랑님 요청). 지금 색과 상관없이 늘 같습니다.
 export const verdicts = {
   right: { main: '#A9D2FB', edge: '#86B4E3', pale: '#DDEEFF', strong: '#3D86D6', deep: '#17395F' },

@@ -20,7 +20,7 @@ import { colors } from '../theme';
 
 type Page = 'amount' | 'quiz' | 'days';
 const pages: Page[] = ['amount', 'quiz', 'days'];
-const titles: Record<Page, string> = { amount: '하루에 얼마나\n읽을까요?', quiz: '복습 퀴즈는\n몇 문제가 좋을까요?', days: '며칠 연속에\n도전할까요?' };
+const titles: Record<Page, string> = { amount: '하루에 얼마나\n읽을까요?', quiz: '복습 퀴즈는\n몇 문제가 좋을까요?', days: '며칠 연속 읽기를\n약속할까요?' };
 // 하루 분량은 시간이나 절 수 가운데 편한 쪽으로 정합니다(2026-12-29 예랑님 요청).
 const ways = [{ id: 'minutes', label: '시간으로' }, { id: 'verses', label: '절 수로' }] as const;
 
@@ -69,7 +69,7 @@ export default function GoalScreen() {
     </View>
     <View style={styles.bottom}>
       {page !== 'days' ? <BigButton label="다음" onPress={() => setPage(pages[at + 1])} />
-        : <BigButton label={first || days !== before ? `${days}일 도전하기` : '저장하기'} onPress={save} />}
+        : <BigButton label={first || days !== before ? `${days}일, 약속할게요` : '저장하기'} onPress={save} />}
     </View>
   </SafeAreaView>;
 }
