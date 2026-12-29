@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultTurn, restoreTurn, tapped, turns, wordCurve } from './page-turn.ts';
 
-test('넘기는 효과는 여섯 가지이고, 고르지 않았으면 다이얼입니다', () => {
-  assert.equal(turns.length, 6);
-  assert.equal(new Set(turns.map(turn => turn.id)).size, 6);
+test('넘기는 효과는 다섯 가지이고, 고르지 않았으면 다이얼입니다', () => {
+  assert.equal(turns.length, 5);
+  assert.equal(new Set(turns.map(turn => turn.id)).size, 5);
   assert.equal(defaultTurn, 'dial');
   for (const saved of [null, undefined, '', 'gather', 3]) assert.equal(restoreTurn(saved), 'dial');
   assert.equal(restoreTurn('calendar'), 'calendar');
+  assert.equal(restoreTurn('shrink'), 'snap'); // 없앤 효과를 골라 둔 사람
 });
 
 test('다이얼은 절반을 넘는 순간, 카드는 자리 잡는 순간 한 번만 울립니다', () => {

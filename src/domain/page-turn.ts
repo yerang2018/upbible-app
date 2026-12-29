@@ -1,15 +1,15 @@
-// 말씀을 넘기는 효과입니다. 예랑님이 체험해 보고 고른 다섯 가지와 그전부터 쓰던 하나입니다(2026-12-29).
+// 말씀을 넘기는 효과입니다. 예랑님이 체험해 보고 고른 다섯 가지입니다(2026-12-29). 설명(note)에는 어떤 움직임인지만 적습니다.
 export const turns = [
   { id: 'dial', name: '다이얼 돌리기', note: '한 절마다 딸깍 걸립니다' },
-  { id: 'snap', name: '착 붙는 카드', note: '자석처럼 끌려와 붙습니다' },
+  { id: 'snap', name: '착 붙는 카드', note: '카드가 작아졌다가 착 붙습니다' },
   { id: 'fly', name: '카드 날리기', note: '읽은 말씀을 휙 날려 보냅니다' },
   { id: 'words', name: '어절마다 떠오르기', note: '글자가 차례로 떠오릅니다' },
   { id: 'calendar', name: '달력 넘기기', note: '종이 한 장을 들어 넘깁니다' },
-  { id: 'shrink', name: '작아지는 카드', note: '전부터 쓰던 효과입니다' },
 ] as const;
 export type Turn = (typeof turns)[number]['id'];
 export const defaultTurn: Turn = 'dial';
-export const restoreTurn = (saved: unknown): Turn => turns.find(turn => turn.id === saved)?.id ?? defaultTurn;
+// 없앤 '작아지는 카드'(shrink)를 골라 둔 사람에게는 거의 같은 '착 붙는 카드'를 보여 줍니다.
+export const restoreTurn = (saved: unknown): Turn => saved === 'shrink' ? 'snap' : turns.find(turn => turn.id === saved)?.id ?? defaultTurn;
 
 // 손끝에 톡 하고 울리는 때. half는 절반을 넘는 순간, end는 다음 말씀이 자리 잡는 순간입니다.
 export const tapsAt = (turn: Turn): 'half' | 'end' => turn === 'dial' || turn === 'fly' || turn === 'words' ? 'half' : 'end';

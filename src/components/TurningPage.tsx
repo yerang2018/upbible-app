@@ -50,8 +50,6 @@ function lookOf(turn: Turn, travel: Travel, width: number, height: number): Look
     case 'calendar': return { shade: by([-1, 0, 1], [0.13, 0, 0.26]), card: { borderBottomLeftRadius: by([0, 0.05], [0, 26]), borderBottomRightRadius: by([0, 0.05], [0, 26]),
       transformOrigin: '50% 0%', backfaceVisibility: 'hidden', // 보는 눈은 화면 한가운데에 두고, 종이만 위쪽을 축으로 돕니다.
       transform: [{ translateY: stay }, { translateY: height / 2 }, { perspective: far }, { translateY: -height / 2 }, { rotateX: turned([0, 1], ['0deg', '96deg']) }] } };
-    // 말씀이 둥근 카드로 작아지고, 다음 카드가 화면을 가득 채우며 펼쳐집니다(애플 도서 앱의 책 카드 참고).
-    case 'shrink': return { card: { borderRadius: by([-0.4, 0, 0.4], [36, 0, 36]), transform: [{ scale: by([-1, -0.4, 0, 0.4, 1], [0.88, 0.9, 1, 0.9, 0.88]) }] } };
   }
 }
 
@@ -71,9 +69,8 @@ export function TurningPage({ turn, travel, width, height, background, children 
 
 // 말씀 둘레의 버튼과 주소가 옅어지는 정도입니다. 카드에 붙어 함께 움직이는 효과에서는 옅어지지 않습니다.
 export function besideLook(turn: Turn, travel: Travel | null) {
-  if (!travel || (turn !== 'words' && turn !== 'shrink')) return null;
-  return { opacity: turn === 'words' ? travel.interpolate({ inputRange: [-0.42, 0, 0.42], outputRange: [0, 1, 0], ...hold })
-    : travel.interpolate({ inputRange: [-1, -0.8, 0, 0.8, 1], outputRange: [0, 0.1, 1, 0.1, 0] }) };
+  if (!travel || turn !== 'words') return null;
+  return { opacity: travel.interpolate({ inputRange: [-0.42, 0, 0.42], outputRange: [0, 1, 0], ...hold }) };
 }
 
 export type WordLook = (order: number) => Animated.WithAnimatedValue<TextStyle>;
@@ -90,7 +87,7 @@ export const stageOf = (turn: Turn, tint: Tint, background: string) => turn === 
 // 다음 말씀이 지금 말씀 밑에 깔려 있는 효과에서는, 앞 절이 위에 오도록 겹치는 차례를 뒤집습니다.
 export const covers = (turn: Turn) => turn === 'fly' || turn === 'calendar';
 // 앞뒤 말씀이 지금 말씀과 같은 자리에 겹쳐 있어, 눌리거나 읽히지 않게 해야 하는 효과입니다.
-export const overlaps = (turn: Turn) => turn !== 'snap' && turn !== 'shrink';
+export const overlaps = (turn: Turn) => turn !== 'snap';
 export function StackedCell({ index, style, item: _, cellKey: __, ...props }: ViewProps & { index: number; item?: unknown; cellKey?: string }) {
   return <View {...props} style={[style, { zIndex: 100_000 - index }]} />;
 }

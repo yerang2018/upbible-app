@@ -105,10 +105,10 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
 
   return <View pointerEvents={asleep ? 'none' : 'auto'} accessibilityElementsHidden={asleep} importantForAccessibility={asleep ? 'no-hide-descendants' : 'auto'}>
     <TurningPage turn={turn} travel={travel} width={width} height={height} background={background}>
-    <Animated.View style={[StyleSheet.absoluteFill, turn === 'shrink' && beside]}>
+    <View style={StyleSheet.absoluteFill}>
       <VerseStory word={wordLook(turn, travel)} text={item.text} label={reference(item)} width={width} height={height}
         fontSize={fontSize} onDoubleTap={() => like(true)} bottomInset={bottomInset} hideHint={listening} />
-    </Animated.View>
+    </View>
     <Animated.View pointerEvents="none" style={[styles.burst, { bottom: bottomInset,
       opacity: burst.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] }),
       transform: [{ scale: burst.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 1.12] }) }] }]}>
