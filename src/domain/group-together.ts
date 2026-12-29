@@ -1,3 +1,4 @@
+import { appLink } from './share-text.ts';
 import { daysBetween } from './year-plan.ts';
 
 // 함께 통독 방에서 서버가 알려 주는 한 사람의 기록입니다. day는 연속 일수, today는 date 날에 읽은 절 수입니다.
@@ -10,4 +11,4 @@ export const readToday = (reader: GroupReader, today: string) => reader.date ===
 // 혼자 있는 방은 함께 읽는 것이 아니므로 세지 않습니다.
 export const togetherDays = (readers: GroupReader[], today: string) => readers.length < 2 ? 0 : Math.min(...readers.map(reader => streakNow(reader, today)));
 // 아직 안 읽은 친구에게 카카오톡 같은 앱으로 보내는 한마디입니다.
-export const nudgeText = (nickname: string, room: string) => `${nickname} 님, 오늘 말씀 같이 읽어요.\n업바이블 "${room}"에서 기다리고 있어요.`;
+export const nudgeText = (nickname: string, room: string) => `${nickname} 님, 오늘 말씀 같이 읽어요.\n업바이블 "${room}"에서 기다리고 있어요.\n${appLink}`;

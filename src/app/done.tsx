@@ -1,10 +1,8 @@
 import { router } from 'expo-router';
-import * as Sharing from 'expo-sharing';
-import { useEffect, useRef, useState } from 'react';
-import type { ComponentRef, ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Platform, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { captureRef, releaseCapture } from 'react-native-view-shot';
 
 import { AppText as Text } from '../components/AppText';
 import { Confetti } from '../components/Confetti';
@@ -14,6 +12,7 @@ import { BigButton } from '../components/Raised';
 import { Reel, reelTime } from '../components/Reel';
 import { isMark, quizMinutes } from '../domain/daily-reading';
 import { aheadOf, cheerFor, markTitle, stretchOf } from '../domain/praise';
+import { streakShareText } from '../domain/share-text';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
@@ -232,8 +231,6 @@ function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void })
   const { reduceMotion } = useAppearance();
   const tint = useTint(), deep = { color: tint.mainDeep };
   const [grown, setGrown] = useState(reduceMotion ? leafSteps : 0);
-  const [sharing, setSharing] = useState(false);
-  const card = useRef<ComponentRef<typeof View>>(null);
   const linked = won || isMark(streak), days = linked ? streak : trail.length;
   const title = won ? streak === goal.days ? `${goal.days}일 목표 달성!` : `${goal.days}일을 또 채웠습니다!` : linked ? markTitle(streak) : `${days}칸을 채웠습니다`;
   const total = trail.reduce((sum, step) => sum + step.to - step.from + 1, 0);
@@ -247,17 +244,8 @@ function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void })
     }), 110);
     return () => clearInterval(timer);
   }, [reduceMotion]);
-  const share = async () => {
-    if (sharing) return;
-    setSharing(true);
-    let uri: string | null = null;
-    try {
-      uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: '기록 자랑하기' });
-    } catch { /* 공유 창을 닫았거나 열 수 없으면 그대로 둡니다. */ }
-    if (uri && native) releaseCapture(uri);
-    setSharing(false);
-  };
+  // 자랑하기는 그림이 아니라 글과 앱스토어 주소를 보냅니다. 공유 창을 닫았거나 열 수 없으면 그대로 둡니다.
+  const share = () => { Share.share({ message: streakShareText({ title, days, linked, total }) }).catch(() => {}); };
   const face = <>
       <Laurel size={300} color={colors.paper} grown={grown}>
         <Animated.View style={[styles.crowned, number]}>
@@ -272,18 +260,12 @@ function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void })
   </>;
   return <>
     <View style={styles.body}>{face}</View>
-    {/* 자랑하기로 보내는 그림입니다. 화면 밖에 있어 보이지 않고, 받는 사람이 어떤 앱인지 알 수 있게 이름을 넣습니다. */}
-    <View ref={card} collapsable={false} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={[styles.sent, { backgroundColor: tint.main }]}>
-      {face}
-      <Text style={[styles.onTint, deep]}>업바이블</Text>
-    </View>
     {burst && <Confetti light count={90} />}
     {burst && <Confetti light delay={700} />}
     {burst && <Confetti light delay={1500} />}
     <Buttons delay={1900}>
       <BigButton tone="pale" label={onGoal ? '다음 목표 정하기' : '계속'} onPress={onGoal ?? onNext} />
-      <BigButton tone="paper" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={tint.mainDeep} /> : undefined} onPress={share} />
+      <BigButton tone="paper" label="자랑하기" onPress={share} />
     </Buttons>
   </>;
 }
@@ -324,6 +306,5 @@ const styles = StyleSheet.create({
   words: { alignItems: 'center', gap: 8 },
   title: { fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
   onTint: { fontSize: 16, lineHeight: 25, textAlign: 'center' },
-  sent: { position: 'absolute', left: -2000, top: 0, width: 390, height: 560, alignItems: 'center', justifyContent: 'center', gap: 24 },
   buttons: { gap: 8, paddingHorizontal: 24, paddingBottom: 24 },
 });

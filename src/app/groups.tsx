@@ -12,6 +12,7 @@ import { accountClient } from '../services/account';
 import { createGroup, joinGroup, leaveGroup, loadGroups, shareProgress } from '../services/groups';
 import type { GroupMember, ReadingGroup } from '../services/groups';
 import { nudgeText, readToday, streakNow, togetherDays } from '../domain/group-together';
+import { inviteText } from '../domain/share-text';
 import { useDailyReading } from '../state/DailyReading';
 import { useReader } from '../state/ReaderState';
 import { rememberJoined, useProgress } from '../state/useShareProgress';
@@ -96,7 +97,7 @@ export default function Groups() {
           </View>;
         })}
         <Text style={frame.small}>초대 코드 {group.code}</Text>
-        <BigButton quiet label="초대 코드 보내기" onPress={() => { Share.share({ message: `업바이블에서 성경을 함께 읽어요.\n${group.name}\n초대 코드: ${group.code}\nhttps://apps.apple.com/kr/app/id6837369014` }).catch(() => {}); }} />
+        <BigButton quiet label="초대 코드 보내기" onPress={() => { Share.share({ message: inviteText(group.name, group.code) }).catch(() => {}); }} />
         {leaving?.group === group.id ? <View style={styles.line}>
           <Text style={frame.notice}>{leaving.member ? `${leaving.member.nickname} 님을 내보낼까요? 이 방에 다시 들어올 수 없습니다.` : '이 방에서 나갈까요?'}</Text>
           <View style={styles.pair}>

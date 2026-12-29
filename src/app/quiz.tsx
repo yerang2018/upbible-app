@@ -1,10 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
-import type { ComponentRef, ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import type { ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { captureRef, releaseCapture } from 'react-native-view-shot';
 
 import { AppText as Text } from '../components/AppText';
 import { Confetti } from '../components/Confetti';
@@ -13,10 +11,10 @@ import { Mark } from '../components/Mark';
 import { BigButton, Raised } from '../components/Raised';
 import type { Tone } from '../components/Raised';
 import { Pressable } from '../components/Touch';
-import { Brand } from '../components/Welcome';
 import { bible } from '../data/bible';
 import { defaultGoal, roundOn } from '../domain/daily-reading';
 import type { Question } from '../domain/quiz';
+import { quizShareText } from '../domain/share-text';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { useDailyReading } from '../state/DailyReading';
@@ -106,15 +104,13 @@ function Enter({ children, style, from = 'right' }: { children: ReactNode; style
 
 // 다 풀면 길의 그 칸에 테두리가 하나 더 둘러집니다. 여기서 둘러지는 모습을 먼저 보여 줍니다.
 const disc = 132, hoop = 184, hoopLine = 9;
-// 다 풀면 칭찬하고, 결과를 그림으로 자랑할 수 있습니다(2026-12-30 예랑님 요청). 그림에는 답이 드러나지 않게 맞고 틀린 칸의 색만 넣습니다.
+// 다 풀면 칭찬하고, 결과를 글과 앱스토어 주소로 자랑할 수 있습니다(2026-12-30 예랑님 요청). 글에는 답이 드러나지 않게 맞고 틀린 칸만 네모로 넣습니다.
 // marks는 문제마다 처음 고른 답이 맞았는지이고, 앞서 풀어 둔 문제는 null입니다.
 function Finish({ number, place, marks, onClose }: { number: number; place: string; marks: (boolean | null)[]; onClose: () => void }) {
   const tint = useTint(), insets = useSafeAreaInsets();
   const { reduceMotion } = useAppearance();
   const [grow] = useState(() => new Animated.Value(0));
   const [burst, setBurst] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const card = useRef<ComponentRef<typeof View>>(null);
   const count = marks.length, clean = marks.every(mark => mark === true);
   const title = count === 1 ? clean ? '한 번에 맞혔어요!' : '퀴즈까지 풀었어요!' : `${counts[count - 1]} 문제를 ${clean ? '한 번에 다 맞혔어요!' : '모두 풀었어요!'}`;
   useEffect(() => {
@@ -124,17 +120,8 @@ function Finish({ number, place, marks, onClose }: { number: number; place: stri
     const timer = setTimeout(() => { haptic('finish'); setBurst(true); }, 380);
     return () => { clearTimeout(timer); animation.stop(); };
   }, [grow, title]);
-  const share = async () => {
-    if (sharing) return;
-    setSharing(true);
-    let uri: string | null = null;
-    try {
-      uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: '퀴즈 결과 자랑하기' });
-    } catch { /* 공유 창을 닫았거나 열 수 없으면 그대로 둡니다. */ }
-    if (uri && native) releaseCapture(uri);
-    setSharing(false);
-  };
+  // 공유 창을 닫았거나 열 수 없으면 그대로 둡니다.
+  const share = () => { Share.share({ message: quizShareText({ number, place, marks }) }).catch(() => {}); };
   const discs = <>
     <View style={[styles.disc, { top: (hoop - disc) / 2 + 5, backgroundColor: tint.mainEdge }]} />
     <View style={[styles.disc, { top: (hoop - disc) / 2 - 4, backgroundColor: tint.main }]}><Text style={[styles.discNumber, { color: tint.mainDeep }]}>{number}</Text></View>
@@ -156,16 +143,9 @@ function Finish({ number, place, marks, onClose }: { number: number; place: stri
       {result}
       <Text style={styles.line}>{place}, 읽고 복습까지 마쳤습니다</Text>
     </View>
-    {/* 자랑하기로 보내는 그림입니다. 화면 밖에 있어 보이지 않고, 받는 사람이 어떤 앱인지 알 수 있게 로고와 이름을 넣습니다. */}
-    <View ref={card} collapsable={false} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.sent}>
-      <View style={styles.medal}><View style={[styles.hoop, { borderColor: tint.mainStrong }]} />{discs}</View>
-      {result}
-      <Text style={styles.line}>{number}번째 날 · {place}</Text>
-      <View style={styles.sentBrand}><Brand /><Text style={styles.sentLine}>매일 조금씩 읽고 퀴즈로 익히는 성경</Text></View>
-    </View>
     <View style={[styles.ends, { paddingBottom: Math.max(24, insets.bottom) }]}>
       <BigButton label="마치기" onPress={onClose} />
-      <BigButton tone="mist" label="자랑하기" disabled={sharing} busy={sharing ? <ActivityIndicator color={tint.mainDeep} /> : undefined} onPress={share} />
+      <BigButton tone="mist" label="자랑하기" onPress={share} />
     </View>
   </View>;
 }
@@ -301,9 +281,6 @@ const styles = StyleSheet.create({
   squares: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   square: { width: 28, height: 28, borderRadius: 8, borderCurve: 'continuous' },
   ends: { gap: 8, paddingHorizontal: 24 },
-  sent: { position: 'absolute', left: -2000, top: 0, width: 390, height: 560, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24, backgroundColor: colors.paper },
-  sentBrand: { alignItems: 'center', gap: 8, paddingTop: 16 },
-  sentLine: { color: colors.muted, fontSize: 13, lineHeight: 19, textAlign: 'center' },
   ask: { flex: 1 },
   askInside: { paddingHorizontal: 24, paddingVertical: 16, gap: 16 },
   head2: { fontSize: 14, lineHeight: 21, fontWeight: '700' },
