@@ -5,9 +5,12 @@ import { AppText as Text } from '../components/AppText';
 import { Pressable } from '../components/Touch';
 import { LineIcon } from '../components/LineIcon';
 import { ListeningOptions } from '../components/ListeningOptions';
+import { BackgroundChoices, TurnChoices } from '../components/ReadingLook';
 import { BackBar } from '../components/ScreenFrame';
-import { backgrounds, useAppearance } from '../state/Appearance';
+import { useAppearance } from '../state/Appearance';
+import { useDailyReading } from '../state/DailyReading';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
+import { amountOf, defaultGoal } from '../domain/daily-reading';
 import { widgetThemes } from '../domain/widget-themes';
 import { haptic } from '../services/haptics';
 import { widgetSupported } from '../services/widget';
@@ -16,8 +19,9 @@ import { usePremium } from '../state/Premium';
 import { useWidgetTheme } from '../state/WidgetTheme';
 import { colors } from '../theme';
 export default function Settings() {
-  const { background, setBackground, ready, error } = useAppearance();
+  const { background, error, reduceMotion } = useAppearance();
   const reminder = useDailyReminder();
+  const goal = useDailyReading().goal ?? defaultGoal;
   const premium = usePremium();
   const widget = useWidgetTheme();
   const listening = useListeningChoice();
@@ -31,27 +35,28 @@ export default function Settings() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>설정</Text>
       <Text style={styles.heading}>읽기 배경</Text>
-      <View style={styles.grid}>{backgrounds.map(item => <Pressable key={item.color} disabled={!ready}
-        accessibilityRole="button" accessibilityLabel={`${item.name} 배경`}
-        accessibilityState={{ selected: background === item.color }}
-        haptic="select" onPress={() => setBackground(item.color)} style={styles.swatchOption}>
-        <View style={[styles.swatch, { backgroundColor: item.color }, background === item.color && styles.selectedSwatch]}>
-          {background === item.color && <Text style={styles.check}>✓</Text>}
-        </View>
-        <Text style={[styles.swatchName, background === item.color && styles.selectedName]}>{item.name}</Text>
-      </Pressable>)}</View>
-      {error && <Text role="alert">배경 설정을 저장하지 못했습니다. 저장 공간을 확인해 주세요.</Text>}
+      <BackgroundChoices />
+      {error && <Text role="alert">고른 것을 저장하지 못했습니다. 저장 공간을 확인해 주세요.</Text>}
       <Text style={styles.heading}>성경 본문 크기</Text>
       <Text style={styles.body}>성경 읽기 화면 왼쪽 위의 ‘가가가’에서 본문을 보며 바로 조절하세요. 버튼과 메뉴 크기는 유지됩니다.</Text>
       <Pressable feel="firm" accessibilityRole="button" onPress={() => router.navigate('/read')} style={styles.readButton}>
         <Text style={styles.settingLabel}>성경 읽으며 크기 조절하기</Text><LineIcon name="forward" size={12} color={colors.faint} />
       </Pressable>
 
-      <Text style={styles.heading}>하루 한 절 알림</Text>
-      <Text style={styles.body}>정한 시각에 이 기기에서 한 절 읽기를 알려 드립니다. 앱을 열어 두지 않아도 울립니다.</Text>
+      <Text style={styles.heading}>말씀 넘기는 효과</Text>
+      <Text style={styles.body}>{reduceMotion ? '아이폰 설정에서 ‘동작 줄이기’를 켜 두셔서 지금은 효과 없이 넘어갑니다.' : '배경과 효과는 읽기 화면 오른쪽 위 단추에서도 바로 바꿀 수 있습니다.'}</Text>
+      <TurnChoices />
+
+      <Text style={styles.heading}>읽기 목표</Text>
+      <Pressable feel="firm" accessibilityRole="button" onPress={() => router.push('/goal')} style={styles.readButton}>
+        <Text style={styles.settingLabel}>하루 {amountOf(goal)}, 퀴즈 {goal.quiz}문제, {goal.days}일 연속</Text><LineIcon name="forward" size={12} color={colors.faint} />
+      </Pressable>
+
+      <Text style={styles.heading}>오늘 말씀 알림</Text>
+      <Text style={styles.body}>정한 시각에 한 번 알려 드리고, 연속이 끊길 것 같은 날에는 밤 9시에 한 번 더 알려 드립니다. 오늘 칸을 채운 날에는 울리지 않습니다.</Text>
       <View style={styles.settingRow}>
         <Text style={styles.settingLabel}>알림 받기</Text>
-        <Switch accessibilityLabel="하루 한 절 알림 받기" value={reminder.setting.enabled}
+        <Switch accessibilityLabel="오늘 말씀 알림 받기" value={reminder.setting.enabled}
           disabled={!reminder.ready || reminder.busy} trackColor={{ true: colors.navy }}
           onValueChange={value => { haptic('select'); reminder.setEnabled(value); }} style={styles.toggle} />
       </View>
@@ -75,7 +80,7 @@ export default function Settings() {
       <ListeningOptions voice={listening.voice} speed={listening.speed} onVoice={listening.setVoice} onSpeed={listening.setSpeed} />
       {widgetSupported && <>
         <Text style={styles.heading}>첫 화면 위젯</Text>
-        <Text style={styles.body}>아이폰 첫 화면의 빈 곳을 길게 누르고 편집, 위젯 추가를 차례로 눌러 업바이블을 고르세요. 오늘의 말씀과 통독 진도가 보입니다.</Text>
+        <Text style={styles.body}>아이폰 첫 화면의 빈 곳을 길게 누르고 편집, 위젯 추가를 차례로 눌러 업바이블을 고르세요. 오늘의 말씀과 연속 일수가 보입니다.</Text>
         <View style={styles.grid}>{widgetThemes.map(item => <Pressable key={item.id} accessibilityRole="button"
           accessibilityLabel={`${item.name} 위젯${item.free || premium.active ? '' : ', 플러스 기능'}`} accessibilityState={{ selected: widget.theme === item.id }}
           haptic="select" onPress={() => item.free || premium.active ? widget.setTheme(item.id) : router.push('/plus')} style={styles.swatchOption}>
@@ -111,7 +116,6 @@ const styles = StyleSheet.create({
   selectedSwatch: { borderWidth: 2, borderColor: colors.navy },
   check: { color: colors.navy, fontSize: 14, fontWeight: '700' },
   swatchName: { color: colors.muted, fontSize: 12 },
-  selectedName: { color: colors.navy, fontWeight: '700' },
   settingRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, backgroundColor: colors.fill, borderRadius: 16, borderCurve: 'continuous' },
   settingLabel: { color: colors.navy, fontSize: 15, fontWeight: '500' },

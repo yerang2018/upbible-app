@@ -30,12 +30,6 @@ export function BackBar({ onPress, fallback = '/my' }: { onPress?: () => void; f
     </Pressable>
   </View>;
 }
-export function MainButton({ label, onPress, disabled = false, quiet = false }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} feel="firm" haptic="light" onPress={onPress}
-    style={[frame.button, quiet && frame.quiet, disabled && { opacity: 0.4 }]}>
-    <Text style={[frame.buttonText, quiet && { color: colors.navy }]}>{label}</Text>
-  </Pressable>;
-}
 export const frame = StyleSheet.create({
   header: { flexDirection: 'row', paddingHorizontal: 24, paddingVertical: 8 },
   title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
@@ -47,8 +41,5 @@ export const frame = StyleSheet.create({
   small: { fontSize: 12, lineHeight: 19, color: colors.muted },
   notice: { fontSize: 14, lineHeight: 21, color: colors.navy },
   card: { backgroundColor: colors.fill, borderRadius: 18, borderCurve: 'continuous', padding: 16, gap: 8 },
-  button: { minHeight: 52, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy, paddingHorizontal: 16 },
-  quiet: { backgroundColor: colors.fillStrong },
-  buttonText: { color: colors.paper, fontSize: 15, fontWeight: '700' },
   input: { minHeight: 50, borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.fill, paddingHorizontal: 16, fontSize: 16, color: colors.navy },
 });

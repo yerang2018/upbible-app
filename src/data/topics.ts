@@ -1,4 +1,4 @@
-// 홈에서 골라 볼 수 있는 주제별 말씀입니다. 구절 주소만 두고 본문은 항상 krv.json에서 가져옵니다.
+// 첫 화면 위젯에 돌아가며 나오는 주제별 말씀입니다. 구절 주소만 두고 본문은 항상 krv.json에서 가져옵니다.
 // 한 절만 읽어도 뜻이 이어지도록 문장이 중간에 끊기는 절은 뺐습니다.
 export type TopicId = 'comfort' | 'thanks' | 'anxiety' | 'love' | 'courage' | 'hope' | 'wisdom';
 export const topics: readonly { id: TopicId; name: string; verses: readonly string[] }[] = [

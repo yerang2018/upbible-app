@@ -1,4 +1,3 @@
-import { Pressable } from './Touch';
 import { AppText as Text } from './AppText';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
@@ -9,6 +8,7 @@ import { captureRef, releaseCapture } from 'react-native-view-shot';
 
 import { BottomSheet } from './BottomSheet';
 import { LineIcon } from './LineIcon';
+import { BigButton } from './Raised';
 import { attribution } from '../data/bible';
 import type { Verse } from '../domain/bible-model';
 import { reference } from '../domain/bible-model';
@@ -28,7 +28,7 @@ export function ShareVerseSheet({ verse, onClose }: { verse: Verse | null; onClo
     let uri: string | null = null;
     try {
       if (Platform.OS === 'web') {
-        await Share.share({ message: `${verse.text}\n\n${reference(verse)}\n${attribution}\n업바이블` });
+        await Share.share({ message: `“${verse.text}”\n\n${reference(verse)}\n${attribution}\n업바이블` });
       } else {
         if (!(await Sharing.isAvailableAsync())) throw new Error('공유 기능을 사용할 수 없습니다.');
         // 본문과 출처가 전부 담긴 카드만 촬영하여 휴대폰 기본 공유 창에 전달합니다.
@@ -56,11 +56,10 @@ export function ShareVerseSheet({ verse, onClose }: { verse: Verse | null; onClo
           <Text style={styles.source}>{attribution}</Text>
         </View>
       </ScrollView>
-      <Pressable accessibilityRole="button" accessibilityLabel={Platform.OS === 'web' ? '말씀 내용 공유하기' : '말씀 이미지 공유하기'}
-        disabled={busy || !ready} feel="firm" haptic="light" onPress={share} style={[styles.button, (busy || !ready) && styles.disabled]}>
-        {busy ? <ActivityIndicator color={colors.paper} />
-          : <Text style={styles.buttonText}>{Platform.OS === 'web' ? '내용 공유하기' : '이미지로 공유하기'}</Text>}
-      </Pressable>
+      <View style={styles.action}>
+        <BigButton label={Platform.OS === 'web' ? '내용 공유하기' : '이미지로 공유하기'} accessibilityLabel={Platform.OS === 'web' ? '말씀 내용 공유하기' : '말씀 이미지 공유하기'}
+          disabled={busy || !ready} busy={busy ? <ActivityIndicator color={colors.paper} /> : undefined} onPress={share} />
+      </View>
     </>}
   </BottomSheet>;
 }
@@ -73,7 +72,5 @@ const styles = StyleSheet.create({
   rule: { width: 24, height: 1, backgroundColor: colors.line, marginVertical: 24 },
   brand: { fontFamily: serif, fontSize: 13, color: colors.navy, marginBottom: 8 },
   source: { fontSize: 9, color: colors.muted },
-  button: { backgroundColor: colors.navy, minHeight: 54, paddingHorizontal: 16, borderRadius: 16, borderCurve: 'continuous', marginTop: 16, marginBottom: 8, justifyContent: 'center', alignItems: 'center' },
-  buttonText: { color: colors.paper, fontSize: 15, fontWeight: '600' },
-  disabled: { opacity: 0.5 },
+  action: { marginTop: 16, marginBottom: 8 },
 });

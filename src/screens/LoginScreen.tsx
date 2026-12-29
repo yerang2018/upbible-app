@@ -1,20 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Redirect, router } from 'expo-router';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '../components/AppText';
 import { AppleLoginButton } from '../components/AppleLoginButton';
+import { GrowingPath, grownAfter } from '../components/GrowingPath';
+import { Motto } from '../components/Motto';
+import { Brand, Slogan } from '../components/Welcome';
 import { signInWithApple } from '../services/apple-login';
 import { Pressable } from '../components/Touch';
 import { loginUnavailableReason, signInWithProvider } from '../services/account';
+import { useAppearance } from '../state/Appearance';
 import { useReader } from '../state/ReaderState';
-import { colors, serif } from '../theme';
+import { colors, motion } from '../theme';
 
 type Provider = 'custom:naver' | 'kakao';
 
 export default function LoginScreen() {
   const reader = useReader();
+  const { ready: looked, reduceMotion } = useAppearance();
+  // 길이 거의 다 자랄 때 글이, 이어서 버튼이 떠오릅니다.
+  const [words] = useState(() => new Animated.Value(0));
+  const [below] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!looked) return;
+    if (reduceMotion) { words.setValue(1); below.setValue(1); return; }
+    const rise = (value: Animated.Value, delay: number) => Animated.timing(value, { toValue: 1, duration: motion.enter, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const animation = Animated.parallel([rise(words, grownAfter - 400), rise(below, grownAfter - 200)]);
+    animation.start();
+    return () => animation.stop();
+  }, [looked, reduceMotion, words, below]);
+  const rising = (value: Animated.Value) => ({ opacity: value, transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] });
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState<Provider | 'apple' | null>(null);
   const [message, setMessage] = useState('');
@@ -66,16 +83,14 @@ export default function LoginScreen() {
 
   return <SafeAreaView style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} bounces={false}>
-      <View style={styles.brand}>
-        <Image
-          accessibilityLabel="업바이블 로고"
-          source={require('../../assets/branding/upbible-icon.png')}
-          style={styles.logo}
-        />
-        <Text accessibilityRole="header" style={styles.name}>업바이블</Text>
-      </View>
+      <Brand />
+      {looked ? <GrowingPath still={reduceMotion} /> : <View style={styles.wait} />}
+      <Animated.View style={rising(words)}>
+        <Slogan />
+        <View style={styles.motto}><Motto /></View>
+      </Animated.View>
 
-      <View style={styles.actions}>
+      <Animated.View style={[styles.actions, rising(below)]}>
         {button('네이버로 로그인', 'custom:naver', '#03C75A')}
         {button('카카오로 로그인', 'kakao', '#FEE500')}
         <AppleLoginButton disabled={disabled} dimmed={disabled && !busy || active === 'apple'} onPress={appleLogin} />
@@ -87,7 +102,7 @@ export default function LoginScreen() {
             <Text style={styles.privacyText}>개인정보 처리 안내</Text>
           </Pressable>
         </Link>
-      </View>
+      </Animated.View>
     </ScrollView>
   </SafeAreaView>;
 }
@@ -95,9 +110,8 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { flexGrow: 1, justifyContent: 'space-between', padding: 24 },
-  brand: { alignItems: 'center', paddingTop: 24 },
-  logo: { width: 92, height: 92, borderRadius: 24, backgroundColor: '#FFFFFF' },
-  name: { color: colors.navy, fontFamily: serif, fontSize: 30, fontWeight: '700', marginTop: 16 },
+  wait: { flex: 1, minHeight: 250 },
+  motto: { marginTop: 16 },
   actions: { gap: 8, paddingTop: 24 },
   providerButton: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   providerButtonText: { color: colors.navy, fontSize: 16, fontWeight: '700' },

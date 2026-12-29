@@ -9,7 +9,7 @@ import { audioUrl } from '../config/features';
 import { bookNumber } from '../data/bible';
 import { feedPositionOf, feedVerses } from '../data/reading-scope';
 import type { Verse } from '../domain/bible-model';
-import { chapterAudio, deviceRate, isUnread, readTimings, verseAt, voiceOf } from '../domain/listening';
+import { chapterAudio, deviceRate, isUnread, readTimings, verseAt } from '../domain/listening';
 import type { Speed, VoiceId } from '../domain/listening';
 import { betterVoice, speechText } from '../domain/speech-text';
 import { localAudio } from '../services/chapter-audio';
@@ -38,8 +38,8 @@ const sourceOf = (voice: string, verse: Verse) => {
 };
 
 // 고른 목소리로 성경을 들려주고, 한 절이 끝나면 다음 절로 넘깁니다. 듣는 동안에는 화면이 꺼지지 않게 합니다.
-// 녹음된 목소리(AI)는 장마다 소리 파일 하나를 틀고, 절 시작 시각을 보고 화면을 넘깁니다.
-// 기본 목소리는 휴대폰이 한 절씩 읽습니다. 녹음을 불러오지 못하면 그때는 기본 목소리로 읽습니다.
+// 녹음된 목소리는 장마다 소리 파일 하나를 틀고, 절 시작 시각을 보고 화면을 넘깁니다.
+// 녹음을 불러오지 못하면 그때만 휴대폰 목소리가 한 절씩 읽습니다.
 export function useListening(onDone: (id: string) => Verse | null) {
   const saved = useListeningChoice();
   const { voice, speed } = saved;
@@ -54,7 +54,7 @@ export function useListening(onDone: (id: string) => Verse | null) {
   const choice = useRef({ voice, speed });
   const player = useRef<AudioPlayer | null>(null);
   const loaded = useRef<{ key: string; starts: number[] } | null>(null); // 재생기에 올라와 있는 장
-  const recorded = useRef(false); // 지금 녹음을 틀고 있는지, 기본 목소리로 읽고 있는지
+  const recorded = useRef(false); // 지금 녹음을 틀고 있는지, 휴대폰 목소리로 읽고 있는지
   const seeking = useRef(false);
   const deviceOnly = useRef(false);
   const moved = useRef<{ id: string; at: number }[]>([]); // 방금 저절로 넘어간 절
@@ -139,7 +139,7 @@ export function useListening(onDone: (id: string) => Verse | null) {
       const from = start.verse === 1 ? 0 : Math.max(0, chapter.starts[start.verse - 1] / 1000 - 0.15);
       seeking.current = true;
       await audio.seekTo(from);
-      // 원하는 절로 옮겨지지 않았으면 화면과 소리가 어긋나므로, 그대로 틀지 않고 기본 목소리로 읽습니다.
+      // 원하는 절로 옮겨지지 않았으면 화면과 소리가 어긋나므로, 그대로 틀지 않고 휴대폰 목소리로 읽습니다.
       for (let waited = 0; Math.abs(audio.currentTime - from) > 3; waited += 100) {
         if (waited >= 1500) throw new Error('소리 파일에서 그 절로 옮기지 못했습니다.');
         await wait(100);
@@ -173,7 +173,7 @@ export function useListening(onDone: (id: string) => Verse | null) {
     current.current = start;
     void Speech.stop();
     try { player.current?.pause(); } catch { /* 이미 정리된 재생기 */ }
-    if (voiceOf(choice.current.voice).recorded && audioUrl && !deviceOnly.current) void playRecorded(start, mine);
+    if (audioUrl && !deviceOnly.current) void playRecorded(start, mine);
     else speak(start, mine);
   }, [playRecorded, speak]);
 
@@ -211,7 +211,7 @@ export function useListening(onDone: (id: string) => Verse | null) {
     play(verse);
   }, [play]);
 
-  // 녹음은 듣는 중에 바로 빨라지고, 기본 목소리는 읽던 절을 새 속도로 다시 읽습니다.
+  // 녹음은 듣는 중에 바로 빨라지고, 휴대폰 목소리는 읽던 절을 새 속도로 다시 읽습니다.
   const { setSpeed: saveSpeed, setVoice: saveVoice } = saved;
   const setSpeed = useCallback((value: Speed) => {
     saveSpeed(value);

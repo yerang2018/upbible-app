@@ -7,11 +7,14 @@ import { LineIcon } from '../../components/LineIcon';
 import { Pressable } from '../../components/Touch';
 import { haptic } from '../../services/haptics';
 import { useAppearance } from '../../state/Appearance';
+import { useDailyReading } from '../../state/DailyReading';
 import { useReader } from '../../state/ReaderState';
+import { useTint } from '../../state/Tint';
 import { colors } from '../../theme';
 
+// 앱을 켜면 맨 왼쪽의 길이 먼저 열립니다.
 const tabs = [
-  { name: 'index', title: '홈', label: '홈 탭', icon: 'home', sf: { default: 'house', selected: 'house.fill' } },
+  { name: 'index', title: '길', label: '길 탭', icon: 'path', sf: { default: 'point.topleft.down.to.point.bottomright.curvepath', selected: 'point.topleft.down.to.point.bottomright.curvepath.fill' } },
   { name: 'read', title: '읽기', label: '읽기 탭', icon: 'book', sf: { default: 'book', selected: 'book.fill' } },
   { name: 'my', title: 'MY', label: 'MY 탭', icon: 'person', sf: { default: 'person', selected: 'person.fill' } },
 ] as const;
@@ -20,14 +23,18 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const { background } = useAppearance();
   const reader = useReader();
-  if (Platform.OS !== 'web' && !reader.ready) return <View style={{ flex: 1, backgroundColor: background, justifyContent: 'center', alignItems: 'center' }}>
+  const tint = useTint();
+  const daily = useDailyReading();
+  if (Platform.OS !== 'web' && (!reader.ready || (reader.userId && !daily.ready))) return <View style={{ flex: 1, backgroundColor: background, justifyContent: 'center', alignItems: 'center' }}>
     <ActivityIndicator accessibilityLabel="로그인 상태 확인 중" color={colors.navy} />
   </View>;
   if (Platform.OS !== 'web' && !reader.userId) return <Redirect href="/login" />;
+  // 처음 가입했거나 아직 목표가 없으면 하루에 읽을 시간과 연속 일수부터 정합니다.
+  if (Platform.OS !== 'web' && !daily.goal) return <Redirect href="/goal" />;
 
   // 아이폰에서는 시스템 탭을 그대로 씁니다. iOS 26 이상에서는 화면 위에 뜬 유리 탭이 되고,
-  // 탭을 바꿀 때의 움직임도 시스템이 맡습니다. 홈과 읽기는 화면이 탭 아래까지 이어지므로 여백을 직접 잡습니다.
-  if (Platform.OS === 'ios') return <NativeTabs tintColor={colors.navy} screenListeners={{ tabPress: () => haptic('select') }}
+  // 탭을 바꿀 때의 움직임도 시스템이 맡습니다. 길과 읽기는 화면이 탭 아래까지 이어지므로 여백을 직접 잡습니다.
+  if (Platform.OS === 'ios') return <NativeTabs tintColor={tint.mainMid} screenListeners={{ tabPress: () => haptic('select') }}
     labelStyle={{ default: { fontSize: 10, fontWeight: '500' }, selected: { fontSize: 10, fontWeight: '700' } }}>
     {tabs.map(tab => <NativeTabs.Trigger key={tab.name} name={tab.name} accessibilityLabel={tab.label}
       disableAutomaticContentInsets={tab.name !== 'my'} contentStyle={{ backgroundColor: background }}>
@@ -38,7 +45,7 @@ export default function TabLayout() {
 
   return <Tabs screenOptions={{
     headerShown: false,
-    tabBarActiveTintColor: colors.navy,
+    tabBarActiveTintColor: tint.mainMid,
     tabBarInactiveTintColor: colors.faint,
     tabBarLabelPosition: 'below-icon',
     tabBarAllowFontScaling: false,
@@ -51,7 +58,7 @@ export default function TabLayout() {
     },
   }}>
     {tabs.map(tab => <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title, tabBarAccessibilityLabel: tab.label,
-      tabBarIcon: ({ focused }) => <LineIcon name={tab.icon} size={25} color={focused ? colors.navy : colors.faint} filled={focused} />,
+      tabBarIcon: ({ focused }) => <LineIcon name={tab.icon} size={25} color={focused ? tint.mainMid : colors.faint} filled={focused} />,
     }} />)}
   </Tabs>;
 }

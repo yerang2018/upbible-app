@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { mark } from '../data/quiz/mark.ts';
+import { wordGroups } from '../data/quiz/words.ts';
+import { createBibleIndex } from './bible-model.ts';
+import { makeQuiz as make } from './quiz.ts';
+
+const quizSize = 3, makeQuiz = (seen, date, verses, questions, size = quizSize) => make(seen, date, verses, questions, size);
+
+const bible = createBibleIndex(JSON.parse(readFileSync(new URL('../data/krv.json', import.meta.url), 'utf8')));
+const ready = mark.map(written => ({ written, places: written.proofs.map(({ place }) => bible.positionOf(`mc:${place}`)) }));
+const start = bible.positionOf('mc:1:1'), end = bible.positionOf('mc:16:20');
+const range = (from, count) => Array.from({ length: count }, (_, at) => from + at);
+const day = at => new Date(Date.UTC(2027, 0, 1 + at)).toISOString().slice(0, 10);
+
+test('마가복음 문제의 근거가 적힌 절에 그대로 있습니다', () => {
+  for (const { proofs } of mark) for (const { place, words } of proofs) {
+    const verse = bible.find(`mc:${place}`);
+    assert.ok(verse, `${place} 절이 없습니다`);
+    assert.ok(words && verse.text.includes(words), `${place}에 "${words}"가 없습니다`);
+  }
+});
+test('문제마다 보기가 서로 다르고, 짝은 셋입니다', () => {
+  for (const question of mark) {
+    if (question.kind === 'choice') assert.equal(new Set([question.answer, ...question.wrong]).size, 3, question.ask);
+    if (question.kind === 'match') {
+      assert.equal(question.pairs.length, 3);
+      assert.equal(new Set(question.pairs.map(pair => pair.left)).size, 3);
+      assert.equal(new Set(question.pairs.map(pair => pair.right)).size, 3);
+    }
+  }
+  const truths = mark.filter(question => question.kind === 'truth'), yes = truths.filter(question => question.ok).length;
+  assert.ok(Math.abs(yes / truths.length - 0.5) < 0.1, `맞다 ${yes} / ${truths.length}`);
+});
+test('마가복음 어디에서 하루 분량을 읽어도 세 문제가 나오고, 내용 문제가 들어 있습니다', () => {
+  for (let from = start; from + 25 <= end + 1; from += 1) {
+    const seen = range(from, 25), quiz = makeQuiz(seen, day(from), bible.verses, ready);
+    assert.equal(quiz.length, quizSize);
+    assert.equal(quiz[0].kind, 'choice', bible.verses[from].id);
+    assert.equal(quiz[1].kind, 'blank', bible.verses[from].id);
+    assert.notEqual(quiz[2].kind, 'blank', bible.verses[from].id);
+  }
+});
+test('오늘 읽은 절에서만 냅니다', () => {
+  for (let from = start; from < end - 40; from += 7) {
+    const seen = new Set(range(from, 33));
+    for (const { verse } of makeQuiz([...seen], day(from), bible.verses, ready)) assert.ok(seen.has(verse));
+  }
+});
+test('고른 수만큼 문제가 나오고, 수를 바꿔도 앞 문제는 그대로입니다', () => {
+  for (let from = start; from < end - 60; from += 11) {
+    const seen = range(from, 40), most = makeQuiz(seen, day(from), bible.verses, ready, 10);
+    assert.equal(most.length, 10, bible.verses[from].id);
+    for (const size of [1, 2, 5]) assert.deepEqual(makeQuiz(seen, day(from), bible.verses, ready, size), most.slice(0, size));
+  }
+});
+test('같은 날에는 같은 문제가 나옵니다', () => {
+  const seen = range(start, 33);
+  assert.deepEqual(makeQuiz(seen, '2027-01-05', bible.verses, ready), makeQuiz(seen, '2027-01-05', bible.verses, ready));
+});
+test('하루씩 번갈아 짝 맞추기와 맞다 아니다가 나옵니다', () => {
+  const seen = range(start, 45);
+  assert.deepEqual(new Set([0, 1].map(at => makeQuiz(seen, day(at), bible.verses, ready)[2].kind)), new Set(['match', 'truth']));
+});
+test('빈칸은 답이 하나이고, 채우면 본문 그대로입니다', () => {
+  const group = word => wordGroups.findIndex(list => list.includes(word));
+  let made = 0, asked = 0;
+  for (let from = 0; from + 33 < bible.verses.length; from += 97) {
+    const quiz = makeQuiz(range(from, 33), day(from), bible.verses, []);
+    asked += quizSize; made += quiz.length;
+    for (const question of quiz) {
+      const { text } = bible.verses[question.verse];
+      assert.equal(question.kind, 'blank');
+      assert.equal(question.before + question.answer + question.after, text);
+      assert.equal(new Set(question.options).size, 3);
+      assert.deepEqual(question.options.filter(option => text.includes(option)), [question.answer]);
+      assert.equal(new Set(question.options.map(group)).size, 1);
+    }
+  }
+  assert.ok(made / asked > 0.98, `${made} / ${asked}`); // 이름만 이어지는 족보에서는 문제가 적을 수 있습니다.
+});
+test('낱말이 겹치지 않습니다', () => assert.equal(new Set(wordGroups.flat()).size, wordGroups.flat().length));

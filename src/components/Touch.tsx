@@ -19,10 +19,12 @@ const feels: Record<Feel, { scale: number; opacity: number }> = {
   none: { scale: 1, opacity: 1 },
 };
 
-type Props = PressableProps & { feel?: Feel; haptic?: Haptic };
+// haptic을 적지 않으면 톡 울립니다. 누른 뒤의 일이 스스로 진동을 내면 'none'으로 겹치지 않게 합니다.
+// eager이면 손을 뗄 때가 아니라 닿는 순간 울려서 늦게 느껴지지 않습니다. 밀어서 넘기는 목록 안의 줄에는 쓰지 않습니다(밀 때마다 울립니다).
+type Props = PressableProps & { feel?: Feel; haptic?: Haptic | 'none'; eager?: boolean };
 
 // 누르면 살짝 들어갔다가 손을 떼면 스프링처럼 돌아옵니다. '동작 줄이기'를 켠 기기에서는 밝기만 바뀝니다.
-export function Pressable({ style, feel = 'soft', haptic, onPressIn, onPressOut, onPress, ...props }: Props) {
+export function Pressable({ style, feel = 'soft', haptic = feel === 'none' ? 'none' : 'light', eager = feel === 'glass', onPressIn, onPressOut, onPress, ...props }: Props) {
   const { reduceMotion } = useAppearance();
   const [press] = useState(() => new Animated.Value(0));
   const flat = (StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false }) : style) ?? {}) as ViewStyle;
@@ -31,6 +33,7 @@ export function Pressable({ style, feel = 'soft', haptic, onPressIn, onPressOut,
   const { scale, opacity: dim } = feels[props.disabled ? 'none' : feel];
   return <AnimatedPressable {...props}
     onPressIn={(event: GestureResponderEvent) => {
+      if (eager && haptic !== 'none' && onPress && !props.disabled) vibrate(haptic);
       Animated.timing(press, { toValue: 1, duration: motion.press, easing: Easing.out(Easing.quad), useNativeDriver: native }).start();
       onPressIn?.(event);
     }}
@@ -38,7 +41,7 @@ export function Pressable({ style, feel = 'soft', haptic, onPressIn, onPressOut,
       Animated.spring(press, { toValue: 0, ...motion.spring, useNativeDriver: native }).start();
       onPressOut?.(event);
     }}
-    onPress={onPress && ((event: GestureResponderEvent) => { if (haptic) vibrate(haptic); onPress(event); })}
+    onPress={onPress && ((event: GestureResponderEvent) => { if (!eager && haptic !== 'none') vibrate(haptic); onPress(event); })}
     style={[rest, {
       opacity: press.interpolate({ inputRange: [0, 1], outputRange: [base, base * dim] }),
       transform: [...(Array.isArray(transform) ? transform : []),

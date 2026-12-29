@@ -2,46 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { useAppearance } from '../state/Appearance';
-import { colors, motion, serif } from '../theme';
-import { AppText as Text } from './AppText';
+import { colors, motion } from '../theme';
 
 const native = Platform.OS !== 'web';
 const soft = Easing.out(Easing.cubic);
-
-// 화면이 보일 때 지난 값에서 새 값까지 올라갑니다. 값이 그대로면 다시 움직이지 않습니다.
-function useCountTo(value: number) {
-  const { reduceMotion } = useAppearance();
-  const [shown, setShown] = useState(0);
-  const [count] = useState(() => new Animated.Value(0));
-  useFocusEffect(useCallback(() => {
-    const listener = count.addListener(state => setShown(state.value));
-    if (reduceMotion) count.setValue(value);
-    else Animated.timing(count, { toValue: value, duration: motion.sweep, easing: soft, useNativeDriver: false }).start();
-    return () => { count.stopAnimation(); count.removeListener(listener); };
-  }, [count, value, reduceMotion]));
-  return shown;
-}
-
-// 가는 반원 하나로 진도를 보여 줍니다.
-const arcWidth = 240, arcLine = 4, radius = (arcWidth - arcLine) / 2;
-const arcBase = arcLine / 2 + radius, arcHeight = arcBase + arcLine / 2, half = Math.PI * radius;
-const arc = `M ${arcLine / 2} ${arcBase} A ${radius} ${radius} 0 0 1 ${arcWidth - arcLine / 2} ${arcBase}`;
-export function ProgressArc({ percent, label, title }: { percent: number; label: string; title: string }) {
-  const shown = useCountTo(percent);
-  return <View style={styles.arc} accessible accessibilityRole="progressbar" accessibilityLabel={label}
-    accessibilityValue={{ min: 0, max: 100, now: Math.floor(percent), text: `${percent}%` }}>
-    <Svg width={arcWidth} height={arcHeight} style={StyleSheet.absoluteFill}>
-      <Path d={arc} fill="none" stroke={colors.line} strokeWidth={arcLine} strokeLinecap="round" />
-      {shown > 0 && <Path d={arc} fill="none" stroke={colors.navy} strokeWidth={arcLine} strokeLinecap="round"
-        strokeDasharray={[half * Math.min(100, shown) / 100, half * 2]} />}
-    </Svg>
-    <Text style={styles.arcTitle}>{title}</Text>
-    <Text style={styles.arcNumber}>{shown === percent ? percent : Math.floor(shown)}%</Text>
-  </View>;
-}
 
 // 화면을 처음 열 때 위에서부터 차례로 나타납니다. 다시 돌아왔을 때는 반복하지 않습니다.
 export function Appear({ order, step = 60, children }: PropsWithChildren<{ order: number; step?: number }>) {
@@ -78,9 +44,6 @@ export function SoundBars({ moving }: { moving: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  arc: { width: arcWidth, height: arcHeight, alignItems: 'center', justifyContent: 'flex-end' },
-  arcTitle: { color: colors.muted, fontSize: 14 },
-  arcNumber: { color: colors.navy, fontFamily: serif, fontSize: 52, lineHeight: 62 },
   bars: { height: 12, width: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bar: { width: 3, height: 12, borderRadius: 1.5, backgroundColor: colors.navy },
 });

@@ -10,23 +10,20 @@ test('속도는 1배부터 2배까지 다섯 단계이고, 2배 다음은 1배�
   assert.equal(speedLabel(1.25), '1.25배');
 });
 
-test('목소리는 기본 목소리와 AI 목소리 네 가지다', () => {
-  assert.deepEqual(voices.map(voice => voice.id), ['device', 'F5', 'F1', 'M5', 'M2']);
-  assert.deepEqual(voices.filter(voice => voice.recorded).map(voice => voice.name), ['여성 1', '여성 2', '남성 1', '남성 2']);
+test('목소리는 네 가지다', () => {
+  assert.deepEqual(voices.map(voice => [voice.id, voice.name]), [['F5', '여성 1'], ['F1', '여성 2'], ['M5', '남성 1'], ['M2', '남성 2']]);
 });
 
 test('저장한 선택을 되살리고, 쓸 수 없는 값은 안전한 값으로 바꾼다', () => {
-  assert.deepEqual(restoreChoice(null, true), { voice: 'F5', speed: 1 });
-  assert.deepEqual(restoreChoice(null, false), { voice: 'device', speed: 1 });
-  assert.deepEqual(restoreChoice('{"voice":"M2","speed":1.5}', true), { voice: 'M2', speed: 1.5 });
-  assert.deepEqual(restoreChoice('{"voice":"M2","speed":1.5}', false), { voice: 'device', speed: 1.5 });
-  assert.deepEqual(restoreChoice('{"voice":"device","speed":3}', true), { voice: 'device', speed: 1 });
-  assert.deepEqual(restoreChoice('{"voice":"남의 목소리","speed":"빠르게"}', true), { voice: 'F5', speed: 1 });
-  assert.deepEqual(restoreChoice('깨진 값', true), { voice: 'F5', speed: 1 });
-  assert.deepEqual(restoreChoice('null', false), { voice: 'device', speed: 1 });
+  assert.deepEqual(restoreChoice(null), { voice: 'F5', speed: 1 });
+  assert.deepEqual(restoreChoice('{"voice":"M2","speed":1.5}'), { voice: 'M2', speed: 1.5 });
+  assert.deepEqual(restoreChoice('{"voice":"device","speed":2}'), { voice: 'F5', speed: 2 }); // 이제 없는 '기본 목소리'를 골라 둔 사람
+  assert.deepEqual(restoreChoice('{"voice":"남의 목소리","speed":"빠르게"}'), { voice: 'F5', speed: 1 });
+  assert.deepEqual(restoreChoice('깨진 값'), { voice: 'F5', speed: 1 });
+  assert.deepEqual(restoreChoice('null'), { voice: 'F5', speed: 1 });
 });
 
-test('기본 목소리의 속도 값은 배속이 오를수록 커지고, 아이폰은 따로 잰 값을 쓴다', () => {
+test('휴대폰 목소리의 속도 값은 배속이 오를수록 커지고, 아이폰은 따로 잰 값을 쓴다', () => {
   assert.equal(deviceRate(1, 'ios'), 1);
   assert.equal(deviceRate(2, 'ios'), 1.37);
   assert.equal(deviceRate(1, 'android'), 0.95);

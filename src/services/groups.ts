@@ -1,4 +1,4 @@
-// 함께 통독 서버 연결. 별명과 통독 진도만 보내며 메모·저장한 말씀은 보내지 않습니다.
+// 함께 통독 서버 연결. 별명, 연속 일수, 오늘 읽은 절 수만 보내며 메모·저장한 말씀은 보내지 않습니다.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isCleanGroupText } from '../domain/group-text';
 

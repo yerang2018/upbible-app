@@ -1,6 +1,7 @@
 export type AppleLoginButtonProps = {
   disabled: boolean;
   dimmed?: boolean;
+  small?: boolean; // 내 계정에서는 낮은 버튼을 씁니다.
   onPress: () => Promise<void>;
 };
 

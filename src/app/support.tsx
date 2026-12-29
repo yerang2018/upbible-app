@@ -3,10 +3,12 @@ import { Link } from 'expo-router';
 import { Linking, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText as Text } from '../components/AppText';
+import { BackBar } from '../components/ScreenFrame';
 import { colors } from '../theme';
 
 export default function Support() {
   return <SafeAreaView style={styles.screen}>
+    <BackBar fallback="/" />
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>업바이블 고객 지원</Text>
       <Text style={styles.body}>사용 중 궁금한 점이나 오류가 있다면 문의해 주세요. 사용 중인 기기와 문제가 발생한 화면을 알려 주시면 확인에 도움이 됩니다. 성경 본문 오류는 책 이름과 장·절을 함께 알려 주세요.</Text>
@@ -21,14 +23,14 @@ export default function Support() {
       <Link href="/account"><Text style={styles.link}>로그인 및 내 계정</Text></Link>
       <Link href="/delete-account"><Text style={styles.link}>계정 삭제 안내 및 진행</Text></Link>
       <Link href="/privacy"><Text style={styles.link}>개인정보 처리 안내</Text></Link>
-      <Link href="/"><Text style={styles.link}>성경 읽기로 돌아가기</Text></Link>
+      <Link href="/read"><Text style={styles.link}>성경 읽기로 돌아가기</Text></Link>
     </ScrollView>
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 24, gap: 8, maxWidth: 680, width: '100%', alignSelf: 'center' },
-  title: { fontSize: 24, fontWeight: '700', color: colors.navy },
+  content: { paddingHorizontal: 24, paddingBottom: 24, gap: 8, maxWidth: 680, width: '100%', alignSelf: 'center' },
+  title: { fontSize: 28, fontWeight: '700', color: colors.navy, marginTop: 8 },
   heading: { fontSize: 17, fontWeight: '600', color: colors.navy, marginTop: 16 },
   body: { fontSize: 15, lineHeight: 26, color: colors.navy },
   link: { color: colors.navy, fontSize: 15, lineHeight: 26, textDecorationLine: 'underline' },

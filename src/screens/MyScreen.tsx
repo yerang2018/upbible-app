@@ -10,7 +10,6 @@ import { LineIcon } from '../components/LineIcon';
 import { Segmented } from '../components/Segmented';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
 import { Appear } from '../components/Motion';
-import { YearPlanCard } from '../components/YearPlanCard';
 import { features } from '../config/features';
 import { bible } from '../data/bible';
 import { isInReadingScope } from '../data/reading-scope';
@@ -18,10 +17,10 @@ import { reference } from '../domain/bible-model';
 import type { Verse } from '../domain/bible-model';
 import type { VerseComment } from '../domain/reader-preferences';
 import { dateKeyOf } from '../domain/reading-log';
+import { MyStreak } from '../components/MyStreak';
 import { useAppLock } from '../state/AppLock';
 import { useReader } from '../state/ReaderState';
-import { useToday } from '../state/useToday';
-import { colors, serif } from '../theme';
+import { colors } from '../theme';
 
 type Category = 'saved' | 'liked' | 'comments';
 type Row = { kind: 'verse'; verse: Verse } | { kind: 'comment'; verse: Verse; comment: VerseComment };
@@ -49,7 +48,6 @@ function timeLabel(time: number) {
 export default function MyScreen() {
   const reader = useReader();
   const { background } = useAppearance();
-  const today = useToday();
   const lock = useAppLock();
   const extras = [
     ...(lock.available ? [{ href: '/lock' as const, label: '쇼츠 잠금' }] : []),
@@ -78,20 +76,19 @@ export default function MyScreen() {
     });
   }, [category, reader.comments, reader.bookmarks, reader.likes]);
 
-  const openId = (id: string) => { reader.setPosition(id); router.navigate('/read'); };
-  const open = (verse: Verse) => openId(verse.id);
+  const open = (verse: Verse) => { reader.setPosition(verse.id); router.navigate('/read'); };
   const tabSpace = useTabSpace() ?? 0;
 
   const listHeader = <View>
-    <Appear order={0}><YearPlanCard today={today} onRead={openId} /></Appear>
-    <Appear order={1}><View style={styles.group}>
+    <Appear order={0}><MyStreak /></Appear>
+    {extras.length > 0 && <Appear order={1}><View style={styles.group}>
       {extras.map(item => <Link key={item.href} href={item.href} asChild>
         <Pressable feel="firm" accessibilityRole="button" style={styles.extra}>
           <Text style={styles.extraLabel}>{item.label}</Text>
           <LineIcon name="forward" size={12} color={colors.faint} />
         </Pressable>
       </Link>)}
-    </View></Appear>
+    </View></Appear>}
     <Segmented value={category} onChange={setCategory} options={filters.map(filter => ({
       id: filter.category, label: filter.label, count: counts[filter.category],
       hint: `${filter.label}한 말씀 ${counts[filter.category]}개 보기` }))} />
@@ -139,7 +136,7 @@ export default function MyScreen() {
                 <Text style={styles.commentTime}>{timeLabel(item.comment.createdAt)}</Text>
               </View>
               <Text style={styles.commentText}>{item.comment.text}</Text>
-              <Text style={styles.verse} numberOfLines={2}>{item.verse.text}</Text>
+              <Text style={styles.verse} numberOfLines={2}>“{item.verse.text}”</Text>
             </Pressable>
             <Pressable style={styles.remove} accessibilityRole="button"
               accessibilityLabel={`${reference(item.verse)} 메모 삭제`}
@@ -151,7 +148,7 @@ export default function MyScreen() {
             <Pressable feel="firm" style={styles.rowBody} accessibilityRole="button" accessibilityLabel={`${reference(item.verse)} 읽기`}
               onPress={() => open(item.verse)}>
               <Text style={styles.reference}>{reference(item.verse)}</Text>
-              <Text style={styles.verse}>{item.verse.text}</Text>
+              <Text style={styles.verse}>“{item.verse.text}”</Text>
             </Pressable>
             <Pressable style={styles.remove} accessibilityRole="button"
               accessibilityLabel={`${reference(item.verse)} ${category === 'saved' ? '저장' : '좋아요'} 취소`}
@@ -166,7 +163,7 @@ export default function MyScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 8 },
-  title: { fontFamily: serif, fontSize: 30, lineHeight: 40, color: colors.navy },
+  title: { fontSize: 28, lineHeight: 40, fontWeight: '800', color: colors.navy },
   // 누르는 자리(44)는 넓게 두고, 눈에 보이는 아이콘 끝을 오른쪽 여백 24에 맞춥니다.
   headerActions: { flexDirection: 'row', alignItems: 'center', right: -10 },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
