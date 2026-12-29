@@ -19,6 +19,7 @@ import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { useDailyReading } from '../state/DailyReading';
 import { dayOf, placeOf, quizOf } from '../state/dayQuiz';
+import { backToPath } from '../state/praiseReturn';
 import { Tinted, useTint } from '../state/Tint';
 import { useToday } from '../state/useToday';
 import { colors, motion, serif, verdicts } from '../theme';
@@ -59,7 +60,7 @@ function Quiz({ date }: { date: string }) {
 
   useEffect(() => { if (none) router.replace('/'); }, [none]);
   // 나가도 오늘 푼 문제는 남습니다. 길에서 이어서 풀 수 있습니다.
-  const leave = () => { router.back(); router.navigate('/'); };
+  const leave = () => { backToPath(); router.back(); router.navigate('/'); };
   const next = (right: boolean) => {
     if (!now) return;
     const rest = queue.slice(1), over = right || now.again;

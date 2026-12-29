@@ -345,7 +345,7 @@ export default function VerseFeedScreen() {
           />}
         </ScrollValue>}
       {timing && <ReadingClock verseId={currentId} today={today} read={day.today.seen.length} pillTop={pillTop} />}
-      {waiting && <Pill text={`${day.today.ended ? `${withObject(bookAt(day.trail[day.trail.length - 1].from).name)} 다 읽었어요!` : `${amountOf(day.goal ?? defaultGoal)}을 채웠어요!`} 오늘 칸이 채워졌어요`} top={pillTop} />}
+      {waiting && <Pill text={`${day.today.ended ? `${withObject(bookAt(day.trail[day.trail.length - 1].from).name)} 다 읽었어요!` : `${amountOf(day.goal ?? defaultGoal)}을 채웠어요!`} 오늘 등불이 켜졌어요`} top={pillTop} />}
       {!timing && ready && size.height > 0 && tabSpace !== null && <View pointerEvents="none" style={[styles.progressTrack, { bottom: bottomInset + (bottomInset ? 6 : 0) }]}
         accessibilityRole="progressbar" accessibilityLabel={`${current.bookName} ${current.chapter}장 읽기 진행`}
         accessibilityValue={{ min: 1, max: current.chapterLength, now: current.verse }}>

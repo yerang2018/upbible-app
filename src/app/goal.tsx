@@ -14,6 +14,7 @@ import { dayChoices, defaultGoal, minuteChoices, minutesFor, planOf, quizChoices
 import { withObject } from '../domain/praise';
 import { useAppearance } from '../state/Appearance';
 import { useDailyReading } from '../state/DailyReading';
+import { backToPath } from '../state/praiseReturn';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
 import { colors } from '../theme';
@@ -42,7 +43,7 @@ export default function GoalScreen() {
   const leave = () => {
     if (!router.canGoBack()) { router.replace('/'); return; }
     router.back();
-    if (next === 'path') router.navigate('/');
+    if (next === 'path') { backToPath(); router.navigate('/'); }
   };
   const save = () => { chooseGoal(picked); if (first) router.replace('/'); else leave(); };
   const at = pages.indexOf(page), opened = next === 'path' ? pages.length - 1 : 0; // 이 화면을 연 장

@@ -19,6 +19,7 @@ import { countIn, percentOf, quizMinutes, readSpans } from '../domain/daily-read
 import type { Step } from '../domain/daily-reading';
 import { useAppearance } from '../state/Appearance';
 import { placeOf } from '../state/dayQuiz';
+import { useLighting } from '../state/praiseReturn';
 import { useTint } from '../state/Tint';
 import { useDailyPath } from '../state/useDailyPath';
 import type { DailyPath, Tile } from '../state/useDailyPath';
@@ -32,15 +33,15 @@ const above = 1.1; // 지금 칸 위로 방금 지나온 칸이 보이게 합니
 export default function PathScreen() {
   const { background, reduceMotion } = useAppearance();
   const path = useDailyPath(useToday());
-  const { daily, now, tiles, book, goal, bookDay, bookTotal } = path, total = tiles.length;
+  const { daily, now, done, tiles, book, goal, bookDay, bookTotal } = path, total = tiles.length;
   const { ask } = daily;
   const [choosing, setChoosing] = useState(false);
   const [picked, setPicked] = useState<Tile | null>(null); // 눌러 본 채운 칸
   const pick = (index: number) => { if (tiles[index].step) setPicked(tiles[index]); else path.read(); };
   const list = useRef<FlatList<number>>(null);
   const seen = useRef(false);
-  const counted = useRef<number | null>(null), filled = path.trail.length;
-  const [fresh, setFresh] = useState<number | null>(null); // 방금 채운 칸
+  // 칭찬 화면을 보고 돌아온 순간에만 방금 채운 칸이 튀어나오고 등불이 켜집니다. 이 화면의 state로 두지 않습니다(praiseReturn의 설명).
+  const fresh = useLighting() && done ? now - 1 : null;
   const tabSpace = useTabSpace() ?? 0;
   // 새 색으로 시작하는 칸은 위를 띄운 만큼 줄이 높습니다.
   const tops = useMemo(() => {
@@ -54,13 +55,6 @@ export default function PathScreen() {
   // 인트로가 덮고 있는 동안에는 기다립니다. 그 아래에서 칭찬이 먼저 시작되면 앞부분을 못 봅니다.
   const covered = useIntroCovering();
   useFocusEffect(useCallback(() => { if (!covered && ask()) router.push('/done'); }, [ask, covered]));
-  // 칸을 채우고 돌아온 순간에만 그 칸이 튀어나옵니다.
-  useFocusEffect(useCallback(() => {
-    if (!daily.ready) return;
-    if (counted.current !== null && filled > counted.current) setFresh(now - 1);
-    counted.current = filled;
-    return () => setFresh(null);
-  }, [daily.ready, filled, now]));
   // 읽고 돌아오면 방금 채운 칸에서 다음 칸으로 길이 미끄러집니다.
   useFocusEffect(useCallback(() => {
     const timer = setTimeout(() => { list.current?.scrollToOffset({ offset: place, animated: seen.current && !reduceMotion }); seen.current = tabSpace > 0; }, 60);

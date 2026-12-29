@@ -23,9 +23,9 @@ const middle = 'M38 8.2C41.6 13.3 44 16.2 44 20.4A6 6 0 0 1 32 20.4C32 16.2 34.4
 const heart = 'M38 14C40.3 17.2 41.8 19 41.8 21.6A3.8 3.8 0 0 1 34.2 21.6C34.2 19 35.7 17.2 38 14Z';
 export const lampFire = fire, lampBox = box;
 
-// fine이면 그늘과 가장자리 빛을 더해 크게 봐도 납작해 보이지 않게 합니다.
-export function Bowl({ size, lit, fine = false }: { size: number; lit: boolean; fine?: boolean }) {
-  const tint = useTint(), color = lit ? tint.mainMid : tint.stoneEdge;
+// fine이면 그늘과 가장자리 빛을 더해 크게 봐도 납작해 보이지 않게 합니다. unlit은 꺼진 등잔의 색을 바꿀 때 씁니다.
+export function Bowl({ size, lit, fine = false, unlit }: { size: number; lit: boolean; fine?: boolean; unlit?: string }) {
+  const tint = useTint(), color = lit ? tint.mainMid : unlit ?? tint.stoneEdge;
   return <Svg width={size} height={size} viewBox={`0 0 ${box} ${box}`}>
     <Path d={handle} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />
     <Path d={foot} fill="none" stroke={color} strokeWidth={3.4} strokeLinecap="round" />
@@ -47,7 +47,8 @@ const Flame = ({ size, fine = false }: { size: number; fine?: boolean }) => fine
   : <Svg {...sheet(size)}><Path d={flame} fill={light.flame} /><Path d={core} fill={light.core} /></Svg>;
 
 // 작은 등불입니다. fresh면 delay 뒤에 불이 확 켜집니다.
-export function Lamp({ size, lit, fresh = false, delay = 0 }: { size: number; lit: boolean; fresh?: boolean; delay?: number }) {
+// unlit을 주면 꺼진 등잔을 그 색으로 그리고, 불꽃이 켜질 자리를 같은 색의 가는 테두리로 비워 둡니다. 길의 칸에서 씁니다.
+export function Lamp({ size, lit, fresh = false, delay = 0, unlit }: { size: number; lit: boolean; fresh?: boolean; delay?: number; unlit?: string }) {
   const { reduceMotion } = useAppearance();
   const moves = fresh && lit && !reduceMotion;
   const [fireUp] = useState(() => new Animated.Value(moves ? 0 : 1));
@@ -61,7 +62,10 @@ export function Lamp({ size, lit, fresh = false, delay = 0 }: { size: number; li
     return () => clearTimeout(timer);
   }, [moves, delay, fireUp]);
   return <View accessible={false} style={{ width: size, height: size }}>
-    <Bowl size={size} lit={lit && on} />
+    <Bowl size={size} lit={lit && on} unlit={unlit} />
+    {unlit && !(lit && on) && <View style={StyleSheet.absoluteFill}><Svg {...sheet(size)}>
+      <Path d={flame} fill="none" stroke={unlit} strokeWidth={2} strokeLinejoin="round" opacity={0.55} />
+    </Svg></View>}
     {lit && <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: [size * fire.x, size * fire.y, 0], transform: [{ scale: fireUp }] }]}><Flame size={size} /></Animated.View>}
   </View>;
 }

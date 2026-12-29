@@ -18,6 +18,7 @@ import { useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
 import { placeOf } from '../state/dayQuiz';
 import { Tinted, useTint } from '../state/Tint';
+import { backToPath, praiseShown } from '../state/praiseReturn';
 import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
 import { colors, tints } from '../theme';
@@ -40,7 +41,8 @@ export default function DoneScreen() {
   const offers = reminder.ready && !reminder.setting.enabled && (streak === 1 || isMark(streak));
   const [asked, setAsked] = useState(false);
 
-  const close = () => { router.back(); router.navigate('/'); };
+  useEffect(praiseShown, []); // 길로 돌아가면 방금 채운 칸의 등불이 켜집니다.
+  const close = () => { backToPath(); router.back(); router.navigate('/'); };
   const after = (from: Page) => {
     if (from === 'today') setPage(path.finished ? 'book' : 'streak');
     else if (from === 'book') setPage('streak');
