@@ -32,9 +32,9 @@ export function GrowingPath({ still }: { still: boolean }) {
         Animated.spring(pop, { toValue: 1, stiffness: 320, damping: 13, mass: 0.8, useNativeDriver: native })])),
     ]);
     animation.start();
-    // 칸이 튀어나올 때마다 톡, 마지막 칸은 두 번 울립니다.
-    const taps = stops.map((_, index) => setTimeout(() => haptic(index === stops.length - 1 ? 'success' : 'press'), 260 + index * 320));
-    return () => { animation.stop(); taps.forEach(clearTimeout); };
+    // 마지막 칸이 튀어나올 때만 '타닥' 울립니다.
+    const tap = setTimeout(() => haptic('success'), 260 + (stops.length - 1) * 320);
+    return () => { animation.stop(); clearTimeout(tap); };
   }, [still, draw, pops]);
   const across = size.width / board.width, down = size.height / board.height;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.area}

@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AppText as Text } from '../components/AppText';
 import { PathStep, pathGap, pathRow } from '../components/BookPath';
 import { BottomSheet } from '../components/BottomSheet';
+import { useIntroCovering } from '../components/Intro';
 import { LineIcon } from '../components/LineIcon';
 import { BigButton } from '../components/Raised';
 import { Segmented } from '../components/Segmented';
@@ -31,7 +32,7 @@ const above = 1.1; // 지금 칸 위로 방금 지나온 칸이 보이게 합니
 export default function PathScreen() {
   const { background, reduceMotion } = useAppearance();
   const path = useDailyPath(useToday());
-  const { daily, now, tiles, book, goal } = path, total = tiles.length;
+  const { daily, now, tiles, book, goal, bookDay, bookTotal } = path, total = tiles.length;
   const { ask } = daily;
   const [choosing, setChoosing] = useState(false);
   const [picked, setPicked] = useState<Tile | null>(null); // 눌러 본 채운 칸
@@ -50,7 +51,9 @@ export default function PathScreen() {
   const place = Math.max(0, tops[Math.min(now, total - 1)] - above * pathRow);
   const steps = useMemo(() => Array.from({ length: total }, (_, index) => index), [total]);
   // 시간을 채우고 말씀을 넘기지 않은 채 돌아왔으면 칭찬 화면을 여기서 엽니다.
-  useFocusEffect(useCallback(() => { if (ask()) router.push('/done'); }, [ask]));
+  // 인트로가 덮고 있는 동안에는 기다립니다. 그 아래에서 칭찬이 먼저 시작되면 앞부분을 못 봅니다.
+  const covered = useIntroCovering();
+  useFocusEffect(useCallback(() => { if (!covered && ask()) router.push('/done'); }, [ask, covered]));
   // 칸을 채우고 돌아온 순간에만 그 칸이 튀어나옵니다.
   useFocusEffect(useCallback(() => {
     if (!daily.ready) return;
@@ -73,7 +76,7 @@ export default function PathScreen() {
         <LineIcon name="chevron" size={14} color={colors.muted} />
       </Pressable>
       {/* 이 책을 하루 분량씩 나눈 날 수입니다. 시간으로 정했으면 어림한 값이라 '약'을 붙입니다. */}
-      {daily.ready && <Text style={styles.days}>{goal.by === 'minutes' && !path.ended ? '약 ' : ''}{total}일 중 {now}일</Text>}
+      {daily.ready && <Text style={styles.days}>{goal.by === 'minutes' && !path.ended ? '약 ' : ''}{bookTotal}일 중 {bookDay}일</Text>}
     </View>
     {daily.ready && <View style={styles.card}><StreakCard path={path} fresh={fresh !== null} onPress={() => router.push('/goal')} /></View>}
     <View style={{ flex: 1 }}>
@@ -110,7 +113,7 @@ function DaySheet({ path, step, day, onClose }: { path: DailyPath; step: Step; d
   const count = path.quizCount(step), [, month, date] = step.date.split('-').map(Number);
   const again = () => { onClose(); path.again(step); };
   const solve = () => { onClose(); router.push({ pathname: '/quiz', params: { date: step.date } }); };
-  return <BottomSheet visible title={`${path.book.name} ${day}일차`} onClose={onClose}>
+  return <BottomSheet visible title={`${day}번째 날`} onClose={onClose}>
     <Text style={styles.day}>{month}월 {date}일에 읽은 말씀입니다.{'\n'}{placeOf(step)}, 모두 {step.to - step.from + 1}절</Text>
     <View style={styles.choices}>
       <BigButton label="다시 읽기" quiet={count > 0 && !step.quiz} onPress={again} />

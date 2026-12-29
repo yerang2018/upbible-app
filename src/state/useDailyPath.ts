@@ -18,8 +18,9 @@ export type Tile = {
   goal: boolean; // 스스로 정한 목표를 이룬 칸이거나 이룰 칸
 };
 
-// 고른 책 한 권의 길입니다(2026-12-29 예랑님 요청). 1일차가 그 책의 첫 절이고, 마지막 칸에서 책을 다 읽습니다.
-// 다른 책을 고르면 그 책의 길이 따로 열리고, 읽던 책은 멈춘 자리에 남습니다.
+// 읽은 날마다 한 칸씩 쌓이는 길입니다(2026-12-30 예랑님이 '가'를 고름: "책과 관계없이 쭉 유지되도록").
+// 어느 책을 읽었든 읽은 날은 1, 2, 3번 칸으로 차례로 남고, 책이나 목표를 바꾸거나 며칠 빠져도 채운 칸은 사라지지 않습니다.
+// 앞으로 읽을 칸만 지금 고른 책을 순서대로 따라가고, 마지막 칸에서 그 책을 다 읽습니다. 읽던 책은 멈춘 자리에 남습니다.
 export function useDailyPath(date: string) {
   const daily = useDailyReading();
   const { setPosition } = useReader();
@@ -38,14 +39,15 @@ export function useDailyPath(date: string) {
   const tiles = useMemo(() => {
     const list: Tile[] = [];
     const add = (tile: Omit<Tile, 'starts'>) => list.push({ ...tile, starts: list.length > 0 && list[list.length - 1].round !== tile.round });
-    for (const index of run) add({ step: trail[index], from: trail[index].from, to: trail[index].to, round: roundOn({ wins }, trail[index].date), goal: wins.includes(trail[index].date) });
+    for (const step of trail) add({ step, from: step.from, to: step.to, round: roundOn({ wins }, step.date), goal: wins.includes(step.date) });
     if (ended) return list;
     const { by, minutes, verses, days, quiz } = goal, plan = planOf(bible.verses, start, book.last, { by, minutes, verses, days, quiz });
     plan.forEach((from, ahead) => add({ step: null, from, to: (plan[ahead + 1] ?? book.last + 1) - 1,
       round: round + Math.floor((streak + ahead) / days) - Math.floor(streak / days), goal: streak + ahead + 1 === target }));
     return list;
-  }, [run, trail, wins, ended, goal, start, book, round, streak, target]);
-  const now = run.length, amount = amountOf(goal), rest = leftOf(state), started = rest.part > 0;
+  }, [trail, wins, ended, goal, start, book, round, streak, target]);
+  // now는 오늘 채울 칸의 자리(지금까지 읽은 날 수)이고, bookDay와 bookTotal은 이 책을 읽은 날 수와 다 읽기까지의 날 수입니다.
+  const now = trail.length, bookDay = run.length, bookTotal = bookDay + tiles.length - trail.length, amount = amountOf(goal), rest = leftOf(state), started = rest.part > 0;
   const remains = goal.by === 'verses' ? `${rest.left}절` : `${Math.max(1, Math.ceil(rest.left / 60))}분`;
   const open = (index: number) => { setPosition(bible.verses[index].id); router.navigate('/read'); };
   const message = !done
@@ -57,7 +59,7 @@ export function useDailyPath(date: string) {
   // 원할 때 푸는 복습 퀴즈. 오늘 칸을 채웠는데 아직 풀지 않았으면 그 칸 옆에서 알려 줍니다.
   const quizCount = (step: Step) => quizOf(step, state, goal.quiz).length;
   const quizLeft = useMemo(() => done && last !== null && !last.quiz && quizOf(last, state, goal.quiz).length > 0, [done, last, state, goal.quiz]);
-  return { daily, state, goal, trail, last, book, ended, finished, tiles, now, target, done, streak, left, round, won, quizLeft, quizCount,
+  return { daily, state, goal, trail, last, book, ended, finished, tiles, now, bookDay, bookTotal, target, done, streak, left, round, won, quizLeft, quizCount,
     lastRound: last ? roundOn(state, last.date) : round, // 가장 최근에 채운 칸의 색
     next: bible.verses[at], part: done ? 0 : rest.part,
     note: done ? '내일' : started ? `${remains} 남음` : '시작',

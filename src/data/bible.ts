@@ -17,5 +17,9 @@ export const bookSpans: BookSpan[] = books.map(book => {
 });
 const spans = new Map(bookSpans.map(span => [span.id, span]));
 export const bookAt = (index: number) => spans.get(bible.verses[index].bookId) ?? bookSpans[0];
+// 앱의 상징 구절입니다(2026-12-30 예랑님 요청). 시편 119:105 "주의 말씀은 내 발에 등이요 내 길에 빛이니이다".
+// 본문은 여기에 적지 않고 성경 데이터에서 꺼냅니다. 두 줄로 보여 줄 때는 "등이요" 뒤에서 나눕니다.
+const mottoText = books.find(book => book.abbrev === 'sl')?.chapters[118]?.[104] ?? '';
+export const motto = { text: mottoText, lines: mottoText.split(/(?<=이요) /), place: '시편 119:105', spoken: '시편 119편 105절' };
 export const attribution = '성경전서 개역한글판';
 export const attributionFull = '성경전서 개역한글판 © 대한성서공회 1961';

@@ -23,6 +23,7 @@ export type Spot = { x: number; y: number }; // 말씀 한 장 안의 자리
 // 본문을 두 번 눌러 켜면 가운데에 하트가 뿅 나타났다가 좋아요 버튼으로 쏙 빨려 들어가고,
 // 두 번 눌러 끄면 버튼에서 하트가 빠져나와 가운데로 날아와 톡 터지며 사라집니다.
 // 버튼을 직접 눌러 켜면 버튼 둘레로 고리와 점이 퍼집니다.
+// 진동은 하트가 버튼에 들어가는 순간과 버튼에서 빠지는 순간에 한 번씩만 울립니다.
 export function useLikeFlight(center: Spot, icon: Spot, still: boolean, onLand: () => void) {
   const tint = useTint();
   const [mode, setMode] = useState<'in' | 'out' | null>(null);
@@ -37,18 +38,19 @@ export function useLikeFlight(center: Spot, icon: Spot, still: boolean, onLand: 
 
   // 본문을 두 번 눌러 켰을 때
   const flyIn = () => {
-    if (still) { onLand(); return; }
+    if (still) { haptic('heart'); onLand(); return; }
     stop(); show.setValue(0); move.setValue(0); spray.setValue(0); setMode('in');
     // 뿅 튀어나오는 용수철은 따로 돌립니다. 용수철이 다 멎기를 기다리면 하트가 가운데에 1초 가까이 머뭅니다.
     Animated.spring(show, { toValue: 1, stiffness: 380, damping: 11, mass: 0.7, useNativeDriver: native }).start();
     timing(spray, 1, 560).start();
     Animated.sequence([Animated.delay(pop), timing(move, 1, 320, Easing.in(Easing.quad))]).start(({ finished }) => {
       if (!finished) return;
-      setMode(null); show.setValue(0); haptic('press'); onLand(); burst();
+      setMode(null); show.setValue(0); haptic('heart'); onLand(); burst();
     });
   };
   // 본문을 두 번 눌러 껐을 때
   const flyOut = () => {
+    haptic('heart');
     if (still) return;
     stop(); show.setValue(1); move.setValue(1); spray.setValue(0); setMode('out');
     Animated.sequence([
@@ -56,12 +58,11 @@ export function useLikeFlight(center: Spot, icon: Spot, still: boolean, onLand: 
       Animated.delay(60),
     ]).start(({ finished }) => {
       if (!finished) return;
-      haptic('select');
       Animated.parallel([timing(show, 2, 300), timing(spray, 1, 420)]).start(({ finished: gone }) => { if (gone) { setMode(null); show.setValue(0); } });
     });
   };
   // 버튼을 직접 눌러 켰을 때
-  const tapOn = () => { onLand(); if (!still) burst(); };
+  const tapOn = () => { haptic('heart'); onLand(); if (!still) burst(); };
 
   const dx = icon.x - center.x, dy = icon.y - center.y;
   const layer: ReactNode = <>

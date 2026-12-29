@@ -11,16 +11,15 @@ const first = 850, later = 260; // 첫 자리가 멈추기까지, 다음 자리�
 export const reelTime = (value: number) => first + (String(value).length - 1) * later;
 
 // 숫자판이 촤르륵 돌다가 왼쪽 자리부터 하나씩 탁 멈춥니다. 옆에 놓는 글자와 글씨체, 크기, 굵기가 같도록 같은 style을 넘깁니다.
-export function Reel({ value, delay, style, height }: { value: number; delay: number; style: StyleProp<TextStyle>; height: number }) {
+export function Reel({ value, delay, style, height, tick = true }: { value: number; delay: number; style: StyleProp<TextStyle>; height: number; tick?: boolean }) {
   const { reduceMotion } = useAppearance();
   const digits = [...String(value)].map(Number), time = reelTime(value);
   useEffect(() => {
-    if (reduceMotion) return;
-    // 도는 동안 '드르륵', 한 자리가 멈출 때마다 '탁' 울립니다.
-    const timers = Array.from({ length: Math.floor((time - 200) / 80) }, (_, index) => setTimeout(() => haptic('select'), delay + index * 80));
-    const stops = [...String(value)].map((_, order) => setTimeout(() => haptic('press'), delay + (first + order * later) * 0.82));
-    return () => { timers.forEach(clearTimeout); stops.forEach(clearTimeout); };
-  }, [reduceMotion, value, time, delay]);
+    if (reduceMotion || !tick) return;
+    // 마지막 자리가 멈추는 순간에만 '딸깍' 한 번 울립니다. 도는 동안에는 울리지 않습니다.
+    const stop = setTimeout(() => haptic('select'), delay + time * 0.82);
+    return () => clearTimeout(stop);
+  }, [reduceMotion, tick, time, delay]);
   return <View accessible={false} style={styles.reel}>{digits.map((digit, order) =>
     <Wheel key={order} digit={digit} order={order} delay={delay} style={style} height={height} still={reduceMotion} />)}</View>;
 }

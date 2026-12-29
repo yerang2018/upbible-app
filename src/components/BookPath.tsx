@@ -27,7 +27,8 @@ const around = Math.PI * (ring - line);
 
 // 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 채웠던 때의 색으로 남고, 남은 길은 아주 옅은 회색빛입니다.
 // 월계관은 스스로 정한 목표를 이루는 칸에만 두릅니다. 그다음 칸은 띄우고 새 색으로 시작합니다. fresh는 방금 채운 칸입니다.
-// 숫자는 이 책을 읽기 시작한 지 며칠째인지이고, 마지막 칸에서 책을 다 읽습니다. 칸 옆에 몇 장인지는 적지 않습니다(2026-12-30 예랑님 요청).
+// 숫자는 지금까지 읽은 날 수입니다. 어느 책을 읽었든 읽은 날마다 한 칸이고, 마지막 칸에서 지금 고른 책을 다 읽습니다.
+// 칸 옆에 몇 장인지는 적지 않습니다(2026-12-30 예랑님 요청).
 // 오늘 칸에만 어디서부터 읽는지 적습니다.
 // 복습 퀴즈까지 푼 칸은 테두리가 하나 더 둘러집니다(2026-12-29 예랑님 확인).
 type StepProps = { index: number; path: DailyPath; fresh: boolean; onPick: (index: number) => void };
@@ -72,7 +73,7 @@ function Step({ index, path, fresh, onPick }: StepProps) {
     {fresh && <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - ring / 2, borderColor: tint.mainStrong }, pop.ripple]} />}
     <Animated.View style={[styles.node, { left: x - size / 2, top: middle - (size + depth) / 2, width: size }, pop.node]}>
       <Raised tone={tone} radius={size / 2} depth={depth} disabled={!open} onPress={() => onPick(index)}
-        accessibilityLabel={`${index + 1}일차, ${isNow ? note : passed ? `${crowned ? '목표를 이룬 칸' : '채움'}${solved ? ', 퀴즈까지 풂' : asks ? ', 퀴즈를 풀 수 있음' : ''}` : crowned ? `${target}일 목표` : '아직 채우지 않음'}, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터${finish ? ', 마지막 칸' : ''}`}
+        accessibilityLabel={`${index + 1}번째 날, ${isNow ? note : passed ? `${crowned ? '목표를 이룬 칸' : '채움'}${solved ? ', 퀴즈까지 풂' : asks ? ', 퀴즈를 풀 수 있음' : ''}` : crowned ? `${target}일 목표` : '아직 채우지 않음'}, ${verse.bookName} ${verse.chapter}장 ${verse.verse}절부터${finish ? ', 마지막 칸' : ''}`}
         faceStyle={{ width: size, height: size }}>
         <Text style={[styles.number, { color: open ? tint.mainDeep : colors.muted }]}>{index + 1}</Text>
       </Raised>

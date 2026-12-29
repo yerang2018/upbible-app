@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText as Text } from '../components/AppText';
 import { AppleLoginButton } from '../components/AppleLoginButton';
 import { GrowingPath, grownAfter } from '../components/GrowingPath';
+import { Motto } from '../components/Motto';
 import { Brand, Slogan } from '../components/Welcome';
 import { signInWithApple } from '../services/apple-login';
 import { Pressable } from '../components/Touch';
@@ -86,6 +87,7 @@ export default function LoginScreen() {
       {looked ? <GrowingPath still={reduceMotion} /> : <View style={styles.wait} />}
       <Animated.View style={rising(words)}>
         <Slogan />
+        <View style={styles.motto}><Motto /></View>
       </Animated.View>
 
       <Animated.View style={[styles.actions, rising(below)]}>
@@ -109,6 +111,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { flexGrow: 1, justifyContent: 'space-between', padding: 24 },
   wait: { flex: 1, minHeight: 250 },
+  motto: { marginTop: 16 },
   actions: { gap: 8, paddingTop: 24 },
   providerButton: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   providerButtonText: { color: colors.navy, fontSize: 16, fontWeight: '700' },

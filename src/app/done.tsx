@@ -89,22 +89,21 @@ export default function DoneScreen() {
 }
 type PageProps = { path: ReturnType<typeof useDailyPath>; onNext: () => void };
 
-// 차례로 튀어나오게 합니다. '동작 줄이기'에서는 처음부터 다 보입니다.
-function usePops(count: number, start: number, step: number, feel: 'press' | 'select' | null = 'press') {
+// 차례로 튀어나오게 합니다. '동작 줄이기'에서는 처음부터 다 보입니다. 진동은 한 장에 '두둥' 한 번(useBurst)이라 여기서는 울리지 않습니다.
+function usePops(count: number, start: number, step: number) {
   const { reduceMotion } = useAppearance();
   const [values] = useState(() => Array.from({ length: count }, () => new Animated.Value(0)));
   useEffect(() => {
     if (reduceMotion) { values.forEach(value => value.setValue(1)); return; }
     const timers = values.map((value, index) => setTimeout(() => {
-      if (feel) haptic(feel);
       Animated.spring(value, { toValue: 1, stiffness: 320, damping: 11, mass: 0.9, useNativeDriver: native }).start();
     }, start + index * step));
     return () => timers.forEach(clearTimeout);
-  }, [values, reduceMotion, start, step, feel]);
+  }, [values, reduceMotion, start, step]);
   return values.map(value => ({ opacity: value.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' as const }),
     transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [reduceMotion ? 1 : 0.3, 1] }) }] }));
 }
-// 정해진 순간에 종이 조각을 터뜨리고 크게 진동합니다.
+// 정해진 순간에 종이 조각을 터뜨리고 '두둥' 하고 진동합니다.
 function useBurst(delay: number, words: string) {
   const { reduceMotion } = useAppearance();
   const [on, setOn] = useState(false);
@@ -115,15 +114,14 @@ function useBurst(delay: number, words: string) {
   }, [delay, words]);
   return on && !reduceMotion;
 }
-// 위에서 떨어져 살짝 눌렸다가 자리 잡습니다. 닿는 순간 진동합니다.
+// 위에서 떨어져 살짝 눌렸다가 자리 잡습니다.
 function useDrops(count: number, start: number, step: number) {
   const { reduceMotion } = useAppearance();
   const [values] = useState(() => Array.from({ length: count }, () => new Animated.Value(0)));
   useEffect(() => {
     if (reduceMotion) { values.forEach(value => value.setValue(1)); return; }
-    const timers = values.flatMap((value, index) => [
-      setTimeout(() => { Animated.spring(value, { toValue: 1, stiffness: 300, damping: 13, mass: 0.9, useNativeDriver: native }).start(); }, start + index * step),
-      setTimeout(() => haptic('press'), start + index * step + 110)]);
+    const timers = values.map((value, index) =>
+      setTimeout(() => { Animated.spring(value, { toValue: 1, stiffness: 300, damping: 13, mass: 0.9, useNativeDriver: native }).start(); }, start + index * step));
     return () => timers.forEach(clearTimeout);
   }, [values, reduceMotion, start, step]);
   return values.map(value => ({ opacity: value.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' as const }), transform: [
@@ -141,7 +139,7 @@ function TodayPage({ path, onNext }: PageProps) {
   const minutes = Math.floor(spoken / 60), seconds = spoken % 60;
   const parts = [...(minutes > 0 ? [{ value: minutes, unit: seconds > 0 ? '분 ' : '분 동안' }] : []), ...(seconds > 0 ? [{ value: seconds, unit: '초 동안' }] : [])];
   const versesAt = timeAt + reelTime(parts[parts.length - 1].value) + 250;
-  const words = useDrops(cheer.length, cheerAt, 220), facts = usePops(2, timeAt - 200, versesAt - timeAt, null);
+  const words = useDrops(cheer.length, cheerAt, 220), facts = usePops(2, timeAt - 200, versesAt - timeAt);
   const burst = useBurst(fireAt + 460, `${whole} 오늘 ${minutes}분 ${seconds}초 동안 ${verses}절을 읽었습니다.`);
   return <>
     <View style={styles.body}>
@@ -150,7 +148,7 @@ function TodayPage({ path, onNext }: PageProps) {
         {cheer.map((line, index) => <Animated.View key={line} style={words[index]}><Text style={styles.cheer}>{line}</Text></Animated.View>)}
       </View>
       <View accessible accessibilityLabel={`${minutes}분 ${seconds}초 동안 ${verses}절을 읽었어요`} style={styles.facts}>
-        <Animated.View style={[styles.fact, facts[0]]}>{parts.map(({ value, unit }, index) => <Fact key={unit} value={value} unit={unit} delay={timeAt + index * 120} />)}</Animated.View>
+        <Animated.View style={[styles.fact, facts[0]]}>{parts.map(({ value, unit }, index) => <Fact key={unit} value={value} unit={unit} delay={timeAt + index * 120} tick={index === parts.length - 1} />)}</Animated.View>
         <Animated.View style={[styles.fact, facts[1]]}><Fact value={verses} unit="절을 읽었어요" delay={versesAt} /></Animated.View>
       </View>
     </View>
@@ -159,14 +157,15 @@ function TodayPage({ path, onNext }: PageProps) {
     <Buttons delay={versesAt + reelTime(verses)}><BigButton label="계속" onPress={onNext} /></Buttons>
   </>;
 }
-function Fact({ value, unit, delay }: { value: number; unit: string; delay: number }) {
+// 한 줄에 숫자판이 둘이면(분과 초) 뒤의 것만 멈출 때 울립니다.
+function Fact({ value, unit, delay, tick = true }: { value: number; unit: string; delay: number; tick?: boolean }) {
   const tint = useTint();
-  return <><Reel value={value} delay={delay} height={factHeight} style={[styles.factText, { color: tint.mainMid }]} /><Text style={styles.factText}>{unit}</Text></>;
+  return <><Reel value={value} delay={delay} tick={tick} height={factHeight} style={[styles.factText, { color: tint.mainMid }]} /><Text style={styles.factText}>{unit}</Text></>;
 }
 
 // 책 한 권을 다 읽은 날에만 나옵니다. 책 이름이 크게 튀어나오고 다음에 읽을 책을 알려 줍니다.
 function BookPage({ path, onNext }: PageProps) {
-  const { book, now, next } = path;
+  const { book, bookDay, next } = path;
   const tint = useTint(), deep = { color: tint.mainDeep };
   const verses = book.last - book.first + 1;
   const [name, words] = usePops(2, 300, 500);
@@ -177,8 +176,8 @@ function BookPage({ path, onNext }: PageProps) {
     <View style={styles.body}>
       <Animated.View style={name}><Text accessibilityRole="header" style={[styles.finished, deep]}>{book.name}{'\n'}완독!</Text></Animated.View>
       <Animated.View style={[styles.words, words]}>
-        <View accessible accessibilityLabel={`${now}일 동안 ${verses}절`} style={styles.fact}>
-          <Text style={[styles.factText, deep]}>{now}일 동안 </Text><Reel value={verses} delay={900} height={factHeight} style={[styles.factText, deep]} /><Text style={[styles.factText, deep]}>절</Text>
+        <View accessible accessibilityLabel={`${bookDay}일 동안 ${verses}절`} style={styles.fact}>
+          <Text style={[styles.factText, deep]}>{bookDay}일 동안 </Text><Reel value={verses} delay={900} height={factHeight} style={[styles.factText, deep]} /><Text style={[styles.factText, deep]}>절</Text>
         </View>
         <Text style={[styles.onTint, deep]}>끝까지 다 읽었습니다. 다음 책은 {next.bookName}입니다</Text>
       </Animated.View>
@@ -244,7 +243,6 @@ function MarkPage({ path, onNext, onGoal }: PageProps & { onGoal?: () => void })
     if (reduceMotion) return;
     const timer = setInterval(() => setGrown(count => {
       if (count >= leafSteps) { clearInterval(timer); return count; }
-      haptic('select');
       return count + 1;
     }), 110);
     return () => clearInterval(timer);

@@ -4,6 +4,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-n
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 
 import { haptic as vibrate } from '../services/haptics';
+import type { Haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { useTint } from '../state/Tint';
 import { colors, motion, verdicts } from '../theme';
@@ -26,15 +27,16 @@ const toneOf = (tone: Tone, tint: Tint) => ({
 })[tone];
 
 // 아래쪽에 두께가 있는 통통한 버튼입니다. 손이 닿는 순간 진동과 함께 두께만큼 쑥 들어갑니다.
-export function Raised({ tone = 'main', radius, depth = 5, style, faceStyle, children, onPressIn, onPressOut, ...props }: Omit<PressableProps, 'style' | 'children'> & {
-  tone?: Tone; radius: number; depth?: number; style?: StyleProp<ViewStyle>; faceStyle?: StyleProp<ViewStyle>; children: ReactNode;
+// 누른 뒤의 일이 스스로 진동을 내면(퀴즈의 정답과 오답) haptic을 'none'으로 해서 진동이 세 번이 되지 않게 합니다.
+export function Raised({ tone = 'main', radius, depth = 5, haptic = 'press', style, faceStyle, children, onPressIn, onPressOut, ...props }: Omit<PressableProps, 'style' | 'children'> & {
+  tone?: Tone; radius: number; depth?: number; haptic?: Haptic | 'none'; style?: StyleProp<ViewStyle>; faceStyle?: StyleProp<ViewStyle>; children: ReactNode;
 }) {
   const { reduceMotion } = useAppearance();
   const [press] = useState(() => new Animated.Value(0));
   const { face, edge } = toneOf(tone, useTint());
   return <Pressable accessibilityRole="button" {...props} style={[style, { paddingBottom: depth }]}
     onPressIn={event => {
-      vibrate('press');
+      if (haptic !== 'none') vibrate(haptic);
       if (reduceMotion) press.setValue(1);
       else Animated.timing(press, { toValue: 1, duration: motion.press / 2, easing: Easing.out(Easing.quad), useNativeDriver: native }).start();
       onPressIn?.(event);

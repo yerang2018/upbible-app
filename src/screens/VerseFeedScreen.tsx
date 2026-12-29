@@ -89,8 +89,8 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   const flight = useLikeFlight({ x: width / 2, y: (height - bottomInset) / 2 }, heartAt, reduceMotion, () => bounce(pop));
   const like = (fromBody = false) => {
     onLike(item.id);
-    haptic(liked ? 'light' : 'heart');
-    if (liked) { if (fromBody) flight.flyOut(); else bounce(pop); } else if (fromBody) flight.flyIn(); else flight.tapOn();
+    // 진동은 하트가 버튼에 들어가거나 빠지는 순간에 한 번만 울립니다(LikeFlight).
+    if (!liked) { if (fromBody) flight.flyIn(); else flight.tapOn(); } else if (fromBody) flight.flyOut(); else { haptic('light'); bounce(pop); }
   };
   const save = () => { onSave(item.id); haptic('press'); bounce(keep); };
   const popScale = (value: Animated.Value) => ({ transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }] });
@@ -109,7 +109,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
     <Animated.View style={[styles.actionRail, { bottom: bottomInset + rail.bottom }, beside]}>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={listening ? '듣기 멈추기' : `${reference(item)}부터 듣기`}
-        accessibilityState={{ selected: listening }} haptic="light" onPress={() => onListen(item)}>
+        accessibilityState={{ selected: listening }} haptic="light" eager onPress={() => onListen(item)}>
         <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name={listening ? 'pause' : 'sound'} size={26} filled={listening} /></View>
         <Text style={styles.actionLabel}>{listening ? '멈추기' : '듣기'}</Text>
       </Pressable>
@@ -120,7 +120,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
         <Text style={styles.actionLabel}>좋아요</Text>
       </Pressable>
       <Pressable style={styles.action} accessibilityRole="button"
-        accessibilityLabel={`${reference(item)} 메모 ${commentCount}개`} onPress={() => onComments(item)}>
+        accessibilityLabel={`${reference(item)} 메모 ${commentCount}개`} eager onPress={() => onComments(item)}>
         <View style={[styles.actionCircle, { width: circleSize, height: circleSize }]}><LineIcon name="comment" size={26} /></View>
         <Text style={styles.actionLabel}>{commentCount ? `메모 ${commentCount}` : '메모'}</Text>
       </Pressable>

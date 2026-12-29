@@ -7,6 +7,7 @@ import { useDailyPath } from '../state/useDailyPath';
 import { useToday } from '../state/useToday';
 import { AppText as Text } from './AppText';
 import { BigLamp, LampBoard } from './Lamp';
+import { Motto } from './Motto';
 import { Pressable } from './Touch';
 
 // MY 맨 위에는 며칠을 이어 왔는지만 크게 보여 줍니다(2026-12-30 예랑님 요청). 하루를 채울 때마다 등불이 하나씩 켜집니다.
@@ -25,6 +26,7 @@ export function MyStreak() {
     </View>
     <Text style={[styles.message, deep]}>{message}</Text>
     <LampBoard count={streak} size={board.size} />
+    <View style={styles.motto}><Motto color={tint.mainDeep} /></View>
   </Pressable>;
 }
 
@@ -33,5 +35,6 @@ const styles = StyleSheet.create({
   count: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   number: { fontSize: 68, lineHeight: 84, fontWeight: '800' },
   unit: { fontSize: 24, lineHeight: 32, fontWeight: '800' },
+  motto: { marginTop: 16, opacity: 0.75 },
   message: { fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center', marginBottom: 16 },
 });
