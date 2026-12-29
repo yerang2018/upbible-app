@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultTurn, restoreTurn, tapped, turns, wordCurve } from './page-turn.ts';
 
-test('넘기는 효과는 다섯 가지이고, 고르지 않았으면 다이얼입니다', () => {
-  assert.equal(turns.length, 5);
-  assert.equal(new Set(turns.map(turn => turn.id)).size, 5);
+test('넘기는 효과는 여섯 가지이고, 맨 위는 기본, 둘째는 착 붙는 카드이며, 고르지 않았으면 다이얼입니다', () => {
+  assert.equal(turns.length, 6);
+  assert.equal(new Set(turns.map(turn => turn.id)).size, 6);
+  assert.deepEqual(turns.slice(0, 2).map(turn => turn.id), ['plain', 'snap']);
+  assert.equal(restoreTurn('plain'), 'plain');
   assert.equal(defaultTurn, 'dial');
   for (const saved of [null, undefined, '', 'gather', 3]) assert.equal(restoreTurn(saved), 'dial');
   assert.equal(restoreTurn('calendar'), 'calendar');

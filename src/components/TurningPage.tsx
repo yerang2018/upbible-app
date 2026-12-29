@@ -24,6 +24,7 @@ function lookOf(turn: Turn, travel: Travel, width: number, height: number): Look
   const turned = (inputRange: number[], outputRange: string[]) => travel.interpolate({ inputRange, outputRange, ...hold });
   const stay = by([-1, 0, 1], [-height, 0, height]), far = height * 1.94; // far는 보는 눈과 화면 사이의 거리
   switch (turn) {
+    case 'plain': return { card: {} }; // 목록이 밀어 올리는 그대로 둡니다.
     // 커다란 원통의 겉면에 말씀이 한 절씩 붙어 있고, 그 원통을 굴립니다. 원통의 축은 화면 뒤쪽 radius만큼 들어간 곳에 있습니다.
     case 'dial': {
       const radius = height * 0.62;
@@ -83,11 +84,11 @@ export function wordLook(turn: Turn, travel: Travel | null): WordLook | undefine
 }
 
 // 넘기는 동안 카드 뒤로 보이는 바탕입니다.
-export const stageOf = (turn: Turn, tint: Tint, background: string) => turn === 'words' ? background : turn === 'dial' ? tint.stone : colors.fillStrong;
+export const stageOf = (turn: Turn, tint: Tint, background: string) => turn === 'words' || turn === 'plain' ? background : turn === 'dial' ? tint.stone : colors.fillStrong;
 // 다음 말씀이 지금 말씀 밑에 깔려 있는 효과에서는, 앞 절이 위에 오도록 겹치는 차례를 뒤집습니다.
 export const covers = (turn: Turn) => turn === 'fly' || turn === 'calendar';
 // 앞뒤 말씀이 지금 말씀과 같은 자리에 겹쳐 있어, 눌리거나 읽히지 않게 해야 하는 효과입니다.
-export const overlaps = (turn: Turn) => turn !== 'snap';
+export const overlaps = (turn: Turn) => turn !== 'snap' && turn !== 'plain';
 export function StackedCell({ index, style, item: _, cellKey: __, ...props }: ViewProps & { index: number; item?: unknown; cellKey?: string }) {
   return <View {...props} style={[style, { zIndex: 100_000 - index }]} />;
 }

@@ -3,9 +3,9 @@ import { useMemo } from 'react';
 
 import { bible, bookAt } from '../data/bible';
 import type { BookSpan } from '../data/bible';
-import { amountOf, countIn, defaultGoal, isDone, isMark, leftOf, planOf, readSpans, roundOn, runOf, savedYesterday, streakOf } from '../domain/daily-reading';
+import { amountOf, countIn, defaultGoal, isDone, leftOf, planOf, readSpans, roundOn, runOf, savedYesterday, streakOf } from '../domain/daily-reading';
 import type { Step } from '../domain/daily-reading';
-import { aheadOf, nextStop, targetOf, welcomeBack } from '../domain/praise';
+import { aheadOf, targetOf, welcomeBack } from '../domain/praise';
 import { useDailyReading } from './DailyReading';
 import { quizOf } from './dayQuiz';
 import { useReader } from './ReaderState';
@@ -50,7 +50,7 @@ export function useDailyPath(date: string) {
   const open = (index: number) => { setPosition(bible.verses[index].id); router.navigate('/read'); };
   const message = !done
     ? `${savedYesterday(state, date) ? `${welcomeBack(streak)}\n` : ''}오늘 ${started ? `${remains}만 더 읽으면` : `${amount}이면`} ${streak + 1}일${streak > 0 ? ' 연속입니다' : '째를 채웁니다'}`
-    : isMark(streak) || streak % goal.days === 0 ? `${streak}일을 채웠습니다. 다음은 ${nextStop(streak, goal.days)}일입니다` : aheadOf(streak, goal.days);
+    : streak % goal.days === 0 ? `${goal.days}일 목표를 이뤘습니다` : aheadOf(streak, goal.days); // "3일을 채웠습니다. 다음은 5일입니다"는 뜻이 헷갈려 뺐습니다(2026-12-30).
   const won = wins.at(-1) === date;
   // 오늘 이 책의 마지막 절까지 읽어 첫 절부터 빠짐없이 읽은 날. 중간부터 읽기 시작한 책은 완독이라고 하지 않습니다.
   const finished = ended && countIn(readSpans(state), book) === book.last - book.first + 1;

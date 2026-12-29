@@ -24,10 +24,10 @@ export function BackgroundChoices() {
 export function TurnChoices() {
   const { turn, setTurn, ready } = useAppearance();
   return <View accessibilityRole="radiogroup" style={styles.list}>
-    {turns.map(item => <Pressable key={item.id} feel="firm" haptic="select" disabled={!ready} accessibilityRole="radio"
-      accessibilityLabel={`${item.name}. ${item.note}`} accessibilityState={{ checked: turn === item.id }}
+    {turns.map((item, index) => <Pressable key={item.id} feel="firm" haptic="select" disabled={!ready} accessibilityRole="radio"
+      accessibilityLabel={`${index + 1}번 ${item.name}. ${item.note}`} accessibilityState={{ checked: turn === item.id }}
       onPress={() => setTurn(item.id)} style={[styles.choice, turn === item.id && chosen]}>
-      <Text style={[styles.choiceName, turn === item.id && styles.on]}>{item.name}</Text>
+      <Text style={[styles.choiceName, turn === item.id && styles.on]}>{index + 1}. {item.name}</Text>
       <Text style={styles.choiceNote}>{item.note}</Text>
     </Pressable>)}
   </View>;

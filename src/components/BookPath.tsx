@@ -27,7 +27,8 @@ const around = Math.PI * (ring - line);
 
 // 하루에 한 칸씩 채워 가는 길의 한 줄입니다. 지나온 길과 칸은 채웠던 때의 색으로 남고, 남은 길은 아주 옅은 회색빛입니다.
 // 월계관은 스스로 정한 목표를 이루는 칸에만 두릅니다. 그다음 칸은 띄우고 새 색으로 시작합니다. fresh는 방금 채운 칸입니다.
-// 숫자는 이 책을 읽기 시작한 지 며칠째인지이고, 마지막 칸에서 책을 다 읽습니다.
+// 숫자는 이 책을 읽기 시작한 지 며칠째인지이고, 마지막 칸에서 책을 다 읽습니다. 칸 옆에 몇 장인지는 적지 않습니다(2026-12-30 예랑님 요청).
+// 오늘 칸에만 어디서부터 읽는지 적습니다.
 // 복습 퀴즈까지 푼 칸은 테두리가 하나 더 둘러집니다(2026-12-29 예랑님 확인).
 type StepProps = { index: number; path: DailyPath; fresh: boolean; onPick: (index: number) => void };
 export function PathStep(props: StepProps) {
@@ -46,8 +47,6 @@ function Step({ index, path, fresh, onPick }: StepProps) {
   const solved = tile.step?.quiz === true, asks = path.quizLeft && index === now - 1; // 오늘 칸에 퀴즈가 남았는지
   const tone = !open ? 'stone' : crowned ? 'mark' : 'main';
   const x = xOf(index), size = crowned ? small : node;
-  // 읽을 곳을 미리 정해 보여 줍니다. 시간으로 정한 분량은 어디서 끝날지 어림이라 시작하는 곳만 씁니다.
-  const mark = !isNow && (index === 0 || verse.chapter !== bible.verses[tiles[index - 1].from].chapter) ? `${verse.chapter}장` : null;
   const finish = index === tiles.length - 1; // 책을 다 읽는 칸
   // 글자는 길이 휜 반대쪽 빈자리에 둡니다.
   const right = x > width / 2 + 1;
@@ -82,7 +81,6 @@ function Step({ index, path, fresh, onPick }: StepProps) {
       {isNow && (done ? <Text style={styles.note}>{note}</Text> : <Bubble text={note} right={right} />)}
       {isNow && <Text style={styles.place}>{verse.chapter}장 {verse.verse}절부터{goal.by === 'verses' ? `\n${end.chapter}장 ${end.verse}절까지` : ''}</Text>}
       {asks && <Bubble text="퀴즈" right={right} />}
-      {mark !== null && <Text style={styles.place}>{mark}</Text>}
       {ahead && <Text style={styles.note}>{target}일 목표</Text>}
       {ahead && <Text style={styles.place}>{index + 1 - now}칸 남음</Text>}
       {finish && <Text style={styles.note}>{book.name} 완독</Text>}

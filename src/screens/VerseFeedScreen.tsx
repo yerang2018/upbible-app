@@ -20,6 +20,7 @@ import { ReadingLookSheet } from '../components/ReadingLook';
 import { ReadingClock } from '../components/ReadingClock';
 import { ShareVerseSheet } from '../components/ShareVerseSheet';
 import { TabBarSpace, useTabSpace } from '../components/TabBarSpace';
+import { useLikeFlight } from '../components/LikeFlight';
 import { StackedCell, TurningPage, besideLook, covers, overlaps, stageOf, travelOf, wordLook } from '../components/TurningPage';
 import { VerseStory } from '../components/VerseStory';
 import { bible, bookAt } from '../data/bible';
@@ -60,6 +61,9 @@ type PageProps = {
 };
 
 const native = Platform.OS !== 'web';
+// 오른쪽 버튼 줄의 크기입니다. 좋아요 하트가 날아드는 자리를 여기서 셈합니다.
+const rail = { right: 10, bottom: 18, width: 56, height: 62, gap: 4 }, circleSize = 44;
+const railHeight = rail.height * 5 + rail.gap * 4;
 // 목록이 새로 만들어질 때마다 그 위치에서 시작하는 넘김 값을 만듭니다.
 function ScrollValue({ start, children }: { start: number; children: (value: Animated.Value) => ReactNode }) {
   const [value] = useState(() => new Animated.Value(start));
@@ -71,8 +75,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   const { background, reduceMotion } = useAppearance();
   const [pop] = useState(() => new Animated.Value(0));
   const [keep] = useState(() => new Animated.Value(0));
-  const [burst] = useState(() => new Animated.Value(0));
-  useEffect(() => () => { pop.stopAnimation(); keep.stopAnimation(); burst.stopAnimation(); }, [pop, keep, burst]);
+  useEffect(() => () => { pop.stopAnimation(); keep.stopAnimation(); }, [pop, keep]);
   // 누른 아이콘이 한 번 톡 튀었다가 제자리로 돌아옵니다.
   const bounce = (value: Animated.Value) => {
     value.stopAnimation(); value.setValue(0);
@@ -81,25 +84,18 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       Animated.spring(value, { toValue: 0, ...motion.settle, useNativeDriver: native }),
     ]).start();
   };
+  // 좋아요 버튼의 하트가 있는 자리와 본문의 한가운데입니다. 하트가 이 둘 사이를 날아다닙니다.
+  const heartAt = { x: width - rail.right - rail.width / 2, y: height - bottomInset - rail.bottom - railHeight + rail.height + rail.gap + circleSize / 2 };
+  const flight = useLikeFlight({ x: width / 2, y: (height - bottomInset) / 2 }, heartAt, reduceMotion, () => bounce(pop));
   const like = (fromBody = false) => {
     onLike(item.id);
     haptic(liked ? 'light' : 'heart');
-    bounce(pop);
-    // 본문을 두 번 눌러 좋아요를 켰을 때만 본문 위에 하트를 크게 한 번 보여 줍니다.
-    if (fromBody && !liked && !reduceMotion) {
-      burst.stopAnimation(); burst.setValue(0);
-      Animated.sequence([
-        Animated.spring(burst, { toValue: 1, stiffness: 300, damping: 18, mass: 0.8, useNativeDriver: native }),
-        Animated.delay(260),
-        Animated.timing(burst, { toValue: 2, duration: motion.base, easing: Easing.in(Easing.quad), useNativeDriver: native }),
-      ]).start(() => burst.setValue(0));
-    }
+    if (liked) { if (fromBody) flight.flyOut(); else bounce(pop); } else if (fromBody) flight.flyIn(); else flight.tapOn();
   };
   const save = () => { onSave(item.id); haptic('press'); bounce(keep); };
   const popScale = (value: Animated.Value) => ({ transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }] });
   const travel = height > 0 && !reduceMotion ? travelOf(scrollY, index, height) : null;
   const beside = besideLook(turn, travel);
-  const circleSize = 44;
   // 구절 길이나 화면 크기에 따라 선택한 글자 크기를 변경하지 않습니다.
   const fontSize = fontSizes[fontLevel];
 
@@ -109,13 +105,8 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       <VerseStory word={wordLook(turn, travel)} text={item.text} label={reference(item)} width={width} height={height}
         fontSize={fontSize} onDoubleTap={() => like(true)} bottomInset={bottomInset} hideHint={listening} />
     </View>
-    <Animated.View pointerEvents="none" style={[styles.burst, { bottom: bottomInset,
-      opacity: burst.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] }),
-      transform: [{ scale: burst.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 1.12] }) }] }]}>
-      <LineIcon name="heart" size={92} filled />
-    </Animated.View>
 
-    <Animated.View style={[styles.actionRail, { bottom: bottomInset + 18 }, beside]}>
+    <Animated.View style={[styles.actionRail, { bottom: bottomInset + rail.bottom }, beside]}>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={listening ? '듣기 멈추기' : `${reference(item)}부터 듣기`}
         accessibilityState={{ selected: listening }} haptic="light" onPress={() => onListen(item)}>
@@ -125,7 +116,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} ${liked ? '좋아요 취소' : '좋아요'}`}
         accessibilityState={{ selected: liked }} haptic="none" onPress={() => like()}>
-        <Animated.View style={[styles.actionCircle, { width: circleSize, height: circleSize }, popScale(pop)]}><LineIcon name="heart" size={26} filled={liked} /></Animated.View>
+        <Animated.View style={[styles.actionCircle, { width: circleSize, height: circleSize }, popScale(pop)]}><LineIcon name="heart" size={26} filled={liked && !flight.arriving} /></Animated.View>
         <Text style={styles.actionLabel}>좋아요</Text>
       </Pressable>
       <Pressable style={styles.action} accessibilityRole="button"
@@ -146,6 +137,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       </Pressable>
     </Animated.View>
 
+    {flight.layer}
     <Animated.View style={[styles.metadata, { bottom: bottomInset + 20 }, beside]}>
       <Pressable feel="firm" style={styles.bookRow} accessibilityRole="button"
         accessibilityLabel={`${item.bookName} ${item.chapter}장. 책·장·절 선택`} onPress={() => onChapters(item)}>
@@ -425,9 +417,8 @@ const styles = StyleSheet.create({
   listenChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
   listenChipText: { color: colors.navy, fontSize: 13, fontWeight: '600' },
   listenNotice: { flex: 1, color: colors.navy, fontSize: 12, lineHeight: 16 },
-  burst: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 3 },
-  actionRail: { position: 'absolute', right: 10, alignItems: 'center', gap: 4 },
-  action: { alignItems: 'center', width: 56, minHeight: 62 },
+  actionRail: { position: 'absolute', right: rail.right, alignItems: 'center', gap: rail.gap },
+  action: { alignItems: 'center', width: rail.width, height: rail.height },
   actionCircle: { alignItems: 'center', justifyContent: 'center' },
   actionLabel: { color: colors.navy, fontSize: 11, fontWeight: '500' },
   metadata: { position: 'absolute', left: 24, right: 84, alignItems: 'flex-start' },
