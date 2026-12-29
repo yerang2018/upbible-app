@@ -34,6 +34,14 @@ export const tints = [
 // mark: 이룬 중간 목표, mist: 오늘 칸을 채우기 전의 연속 일수 카드, stone: 덜 중요한 버튼과 아직 읽지 않은 칸
 export type Tint = (typeof tints)[number];
 
+// 연속 일수의 등불입니다. 어느 색에서든 불빛만은 같은 따뜻한 색을 씁니다.
+export const light = { flame: '#F5B04A', core: '#FFE8BD', glow: '#FFEFD0' };
+// 퀴즈의 정답은 파란 파스텔, 오답은 빨간 파스텔입니다(2026-12-30 예랑님 요청). 지금 색과 상관없이 늘 같습니다.
+export const verdicts = {
+  right: { main: '#A9D2FB', edge: '#86B4E3', pale: '#DDEEFF', strong: '#3D86D6', deep: '#17395F' },
+  wrong: { main: '#FFBDB8', edge: '#E79B95', pale: '#FFE6E3', strong: '#DB5F57', deep: '#5B211D' },
+};
+
 export const serif = 'NanumMyeongjo';
 
 // 움직임은 이 값들만 씁니다. 누르는 반응은 짧게, 화면이 바뀌는 움직임은 조금 길게.

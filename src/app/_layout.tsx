@@ -1,9 +1,10 @@
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Intro } from '../components/Intro';
 import { AppearanceProvider } from '../state/Appearance';
 import { AppLockProvider } from '../state/AppLock';
 import { DailyReadingProvider } from '../state/DailyReading';
@@ -20,8 +21,7 @@ export default function RootLayout() {
     NanumMyeongjo: require('../../assets/fonts/NanumMyeongjo-Regular.ttf'),
   });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.paper, justifyContent: 'center', alignItems: 'center' }}>
-    {error ? <Text>글꼴을 불러오지 못했습니다. 앱을 다시 열어 주세요.</Text>
-      : <ActivityIndicator accessibilityLabel="화면 준비 중" color={colors.navy} />}
+    {error && <Text>글꼴을 불러오지 못했습니다. 앱을 다시 열어 주세요.</Text>}
   </View>;
 
   return <SafeAreaProvider>
@@ -44,6 +44,7 @@ export default function RootLayout() {
         <Stack.Screen name="support" />
         <Stack.Screen name="delete-account" />
       </Stack>
+      <Intro />
     </ListeningChoiceProvider></WidgetProvider></AppLockProvider></PremiumProvider></TintProvider></DailyReadingProvider></ReaderProvider></AppearanceProvider>
   </SafeAreaProvider>;
 }

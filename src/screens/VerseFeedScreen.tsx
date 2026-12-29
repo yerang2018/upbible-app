@@ -83,7 +83,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
   };
   const like = (fromBody = false) => {
     onLike(item.id);
-    haptic('light');
+    haptic(liked ? 'light' : 'heart');
     bounce(pop);
     // 본문을 두 번 눌러 좋아요를 켰을 때만 본문 위에 하트를 크게 한 번 보여 줍니다.
     if (fromBody && !liked && !reduceMotion) {
@@ -95,7 +95,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       ]).start(() => burst.setValue(0));
     }
   };
-  const save = () => { onSave(item.id); haptic('light'); bounce(keep); };
+  const save = () => { onSave(item.id); haptic('press'); bounce(keep); };
   const popScale = (value: Animated.Value) => ({ transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }] });
   const travel = height > 0 && !reduceMotion ? travelOf(scrollY, index, height) : null;
   const beside = besideLook(turn, travel);
@@ -124,7 +124,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       </Pressable>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} ${liked ? '좋아요 취소' : '좋아요'}`}
-        accessibilityState={{ selected: liked }} onPress={() => like()}>
+        accessibilityState={{ selected: liked }} haptic="none" onPress={() => like()}>
         <Animated.View style={[styles.actionCircle, { width: circleSize, height: circleSize }, popScale(pop)]}><LineIcon name="heart" size={26} filled={liked} /></Animated.View>
         <Text style={styles.actionLabel}>좋아요</Text>
       </Pressable>
@@ -135,7 +135,7 @@ const VersePage = memo(function VersePage({ item, width, height, fontLevel, like
       </Pressable>
       <Pressable style={styles.action} accessibilityRole="button"
         accessibilityLabel={`${reference(item)} ${saved ? '저장 취소' : '저장'}`}
-        accessibilityState={{ selected: saved }} onPress={save}>
+        accessibilityState={{ selected: saved }} haptic="none" onPress={save}>
         <Animated.View style={[styles.actionCircle, { width: circleSize, height: circleSize }, popScale(keep)]}><LineIcon name="bookmark" size={26} filled={saved} /></Animated.View>
         <Text style={styles.actionLabel}>{saved ? '저장됨' : '저장'}</Text>
       </Pressable>
@@ -205,7 +205,7 @@ export default function VerseFeedScreen() {
     readTimer.current = { id, timer: setTimeout(() => {
       readTimer.current = null;
       recordRead(id);
-      if (recordDaily(id)) haptic('success');
+      if (recordDaily(id)) haptic('finish');
       countForLock(id);
     }, readDelay) };
   }, [cancelRead, recordRead, recordDaily, countForLock]);
@@ -238,7 +238,7 @@ export default function VerseFeedScreen() {
     const near = tapped(turn, place, lastTap.current);
     if (near === null) return;
     lastTap.current = near;
-    haptic(tapsAt(turn) === 'half' ? 'select' : 'light');
+    haptic(tapsAt(turn) === 'half' ? 'light' : 'press');
   };
 
   const listening = useListening(useCallback(id => {

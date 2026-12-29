@@ -181,19 +181,6 @@ export const countIn = (spans: readonly Book[], { first, last }: Book) =>
 // 읽은 만큼을 '12%'처럼 씁니다. 조금이라도 읽었으면 1%부터, 다 읽어야 100%입니다. 읽지 않았으면 빈 글자입니다.
 export const percentOf = (read: number, all: number) => read === 0 ? '' : `${read >= all ? 100 : Math.max(1, Math.min(99, Math.round(read / all * 100)))}%`;
 
-// 지금까지 가장 길게 이어 온 날 수
-export function longestOf({ trail, kept }: Pick<DailyReading, 'trail' | 'kept'>) {
-  const rest = new Set(kept);
-  let best = 0, count = 0, before = '';
-  for (const { date } of trail) {
-    let day = dayBefore(date, 1);
-    while (rest.has(day)) day = dayBefore(day, 1);
-    count = day === before ? count + 1 : 1;
-    best = Math.max(best, count); before = date;
-  }
-  return best;
-}
-
 export function restoreDaily(value: unknown, total: number): DailyReading {
   const saved = (value && typeof value === 'object' ? value : {}) as Partial<DailyReading>;
   const isPlace = (index: unknown): index is number => Number.isSafeInteger(index) && (index as number) >= 0 && (index as number) < total;

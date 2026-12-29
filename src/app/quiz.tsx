@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppText as Text } from '../components/AppText';
 import { Confetti } from '../components/Confetti';
 import { LineIcon } from '../components/LineIcon';
+import { Mark } from '../components/Mark';
 import { BigButton, Raised } from '../components/Raised';
 import type { Tone } from '../components/Raised';
 import { Pressable } from '../components/Touch';
@@ -19,7 +20,7 @@ import { useDailyReading } from '../state/DailyReading';
 import { dayOf, placeOf, quizOf } from '../state/dayQuiz';
 import { Tinted, useTint } from '../state/Tint';
 import { useToday } from '../state/useToday';
-import { colors, motion, serif } from '../theme';
+import { colors, motion, serif, verdicts } from '../theme';
 
 const native = Platform.OS !== 'web';
 const counts = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
@@ -138,7 +139,7 @@ function Ask({ question, again, onNext }: { question: Question; again: boolean; 
   const [tall, setTall] = useState(0); // 빈칸이 채워지며 줄이 줄어도 아래 보기가 움직이지 않게 합니다.
   const matching = question.kind === 'match', answered = matching ? joined : picked !== null;
   const right = matching || picked === question.answer;
-  const title = right ? '정답입니다!' : '아쉬워요';
+  const title = right ? '정답입니다!' : '아쉬워요', verdict = verdicts[right ? 'right' : 'wrong'], deep = { color: verdict.deep };
   const verse = bible.verses[question.verse];
   // 다시 낼 때는 자리만 외워 맞히지 않게 보기의 차례를 바꿉니다.
   const options = question.kind === 'match' ? [] : again && question.kind !== 'truth' ? [...question.options.slice(1), question.options[0]] : question.options;
@@ -146,17 +147,17 @@ function Ask({ question, again, onNext }: { question: Question; again: boolean; 
     if (question.kind === 'match' || picked !== null) return;
     const good = option === question.answer;
     setPicked(option);
-    haptic(good ? 'success' : 'light');
+    haptic(good ? 'success' : 'miss');
     AccessibilityInfo.announceForAccessibility(good ? '정답입니다' : `아쉬워요. 답은 ${question.answer}입니다`);
   };
-  const toneOf = (option: string): Tone => picked === null || matching ? 'mist' : option === question.answer ? 'main' : 'stone';
+  const toneOf = (option: string): Tone => picked === null || matching ? 'mist' : option === question.answer ? 'right' : option === picked ? 'wrong' : 'mist';
   return <Enter style={styles.body}>
     <ScrollView style={styles.ask} contentContainerStyle={styles.askInside} showsVerticalScrollIndicator={false}>
       <Text style={[styles.head2, { color: tint.mainDeep }]}>{again ? `한 번 더. ${heads[question.kind]}` : heads[question.kind]}</Text>
       {question.kind === 'blank' ? <>
         <Text accessibilityRole="header" accessibilityLabel={`${question.before}${answered ? question.answer : ' 빈칸 '}${question.after}`}
           onLayout={event => { if (!answered) setTall(event.nativeEvent.layout.height); }} style={[styles.verse, { minHeight: tall }]}>“{question.before}
-          <Text style={[styles.hole, { color: tint.mainMid, textDecorationColor: tint.mainStrong }]}>
+          <Text style={[styles.hole, answered ? { color: verdicts.right.strong, textDecorationColor: verdicts.right.strong } : { textDecorationColor: tint.mainStrong }]}>
             {answered ? question.answer : '\u00A0'.repeat(12)}</Text>{question.after}”</Text>
         <Text style={styles.place}>{addressOf(verse)}</Text>
       </> : question.kind !== 'match' && <Text accessibilityRole="header" style={styles.question}>{question.ask}</Text>}
@@ -165,30 +166,29 @@ function Ask({ question, again, onNext }: { question: Question; again: boolean; 
           disabled={answered} accessibilityState={{ disabled: answered, selected: option === picked }} onPress={() => pick(option)}
           style={[question.kind === 'truth' && styles.half, answered && option !== question.answer && option !== picked && styles.faded]}
           faceStyle={[styles.option, question.kind === 'truth' && styles.tall]}>
-          <Text style={[styles.optionText, { color: tint.mainDeep }]}>{option}</Text>
-          {answered && option === question.answer && <LineIcon name="check" size={18} color={tint.mainDeep} />}
-          {answered && option === picked && !right && <LineIcon name="close" size={16} color={colors.muted} />}
+          <Text style={[styles.optionText, { color: !answered ? tint.mainDeep : option === question.answer ? verdicts.right.deep : option === picked ? verdicts.wrong.deep : tint.mainDeep }]}>{option}</Text>
+          {answered && (option === question.answer || option === picked) && <Mark still good={option === question.answer} size={22} />}
         </Raised>)}</View>}
     </ScrollView>
-    {answered && <Enter from="below" style={[styles.panel, { backgroundColor: right ? tint.mainPale : tint.stone, paddingBottom: Math.max(24, insets.bottom) }]}>
-      <Text style={[styles.title, { color: tint.mainDeep }]}>{title}</Text>
+    {answered && <Enter from="below" style={[styles.panel, { backgroundColor: verdict.pale, paddingBottom: Math.max(24, insets.bottom) }]}>
+      <View style={styles.verdict}><Mark good={right} size={48} /><Text style={[styles.title, deep]}>{title}</Text></View>
       {!matching && <>
-        {!right && <Text style={[styles.answer, { color: tint.mainDeep }]}>답은 {question.answer}입니다{again ? '' : '. 끝에 한 번 더 풀어 볼게요.'}</Text>}
+        {!right && <Text style={[styles.answer, deep]}>답은 {question.answer}입니다{again ? '' : '. 끝에 한 번 더 풀어 볼게요.'}</Text>}
         {/* 빈칸 채우기는 위에 말씀이 이미 채워져 있어 다시 보여 주지 않습니다. */}
         {question.kind !== 'blank' && <ScrollView style={{ maxHeight: height * 0.24, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
-          <Text style={[styles.proof, { color: tint.mainDeep }]}>“<Proof text={verse.text} words={question.words} />”</Text>
-          <Text style={[styles.proofPlace, { color: tint.mainDeep }]}>{addressOf(verse)}</Text>
+          <Text style={[styles.proof, deep]}>“<Proof text={verse.text} words={question.words} />”</Text>
+          <Text style={[styles.proofPlace, deep]}>{addressOf(verse)}</Text>
         </ScrollView>}
       </>}
-      <BigButton label="계속" onPress={() => onNext(right)} />
+      <BigButton label="계속" tone={right ? 'right' : 'wrong'} onPress={() => onNext(right)} />
     </Enter>}
   </Enter>;
 }
-// 답이 되는 말에 형광펜처럼 색을 깝니다.
+// 답이 되는 말에 밑줄을 긋습니다.
 function Proof({ text, words }: { text: string; words: string }) {
-  const tint = useTint(), at = text.indexOf(words);
+  const at = text.indexOf(words);
   if (at < 0) return <>{text}</>;
-  return <>{text.slice(0, at)}<Text style={{ textDecorationLine: 'underline', textDecorationColor: tint.mainStrong }}>{words}</Text>{text.slice(at + words.length)}</>;
+  return <>{text.slice(0, at)}<Text style={{ textDecorationLine: 'underline', textDecorationColor: verdicts.right.strong }}>{words}</Text>{text.slice(at + words.length)}</>;
 }
 
 // 왼쪽과 오른쪽을 하나씩 눌러 잇습니다. 잘못 이으면 살짝 흔들리고 다시 고를 수 있습니다.
@@ -209,10 +209,10 @@ function Match({ question, onDone }: { question: Extract<Question, { kind: 'matc
       const all = [...joined, left, right];
       setJoined(all);
       if (all.length === question.pairs.length * 2) onDone();
-      else { haptic('select'); AccessibilityInfo.announceForAccessibility('정답입니다'); }
+      else { haptic('success'); AccessibilityInfo.announceForAccessibility('정답입니다'); }
       return;
     }
-    haptic('light');
+    haptic('miss');
     AccessibilityInfo.announceForAccessibility('다시 이어 보세요');
     setMissed([left, right]);
     if (timer.current) clearTimeout(timer.current);
@@ -225,13 +225,13 @@ function Match({ question, onDone }: { question: Extract<Question, { kind: 'matc
   const move = shake.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1], outputRange: [0, -7, 7, -5, 5, 0] });
   const cell = (side: 'left' | 'right', text: string) => {
     const done = joined.includes(text), wrong = missed.includes(text), on = held?.text === text;
-    // 고르는 중인 칸은 진한 테두리만, 맞힌 칸은 색을 가득 채우고 체크를 붙여 한눈에 다르게 보입니다.
+    // 고르는 중인 칸은 진한 테두리만, 맞힌 칸은 파랗게 채우고 동그라미를 붙여 한눈에 다르게 보입니다.
     return <Animated.View key={text} style={wrong && { transform: [{ translateX: move }] }}>
-      <Raised tone={done ? 'main' : wrong ? 'stone' : 'mist'} radius={16} disabled={done} accessibilityState={{ selected: on, disabled: done }}
+      <Raised tone={done ? 'right' : wrong ? 'wrong' : 'mist'} radius={16} disabled={done} accessibilityState={{ selected: on, disabled: done }}
         accessibilityLabel={`${text}${done ? '. 정답' : ''}`} onPress={() => press(side, text)}
-        faceStyle={[styles.cell, { borderColor: done ? tint.mainStrong : on ? tint.mainStrong : 'transparent' }]}>
-        <Text style={[styles.cellText, side === 'left' && styles.cellLeft, { color: tint.mainDeep }]}>{text}</Text>
-        {done && <View style={[styles.tick, { backgroundColor: tint.mainStrong }]}><LineIcon name="check" size={11} color={colors.paper} /></View>}
+        faceStyle={[styles.cell, { borderColor: done ? verdicts.right.strong : on ? tint.mainStrong : 'transparent' }]}>
+        <Text style={[styles.cellText, side === 'left' && styles.cellLeft, { color: done ? verdicts.right.deep : wrong ? verdicts.wrong.deep : tint.mainDeep }]}>{text}</Text>
+        {done && <View style={styles.tick}><Mark still good size={18} /></View>}
       </Raised>
     </Animated.View>;
   };
@@ -272,11 +272,12 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.45 },
   column: { gap: 16 },
   cell: { height: 84, paddingHorizontal: 16, borderWidth: 2.5 },
-  tick: { position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  tick: { position: 'absolute', top: 4, right: 4 },
   cellText: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   cellLeft: { fontWeight: '700' },
   panel: { gap: 8, paddingHorizontal: 24, paddingTop: 24 },
-  title: { fontSize: 20, lineHeight: 29, fontWeight: '800' },
+  verdict: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  title: { fontSize: 26, lineHeight: 36, fontWeight: '800' },
   answer: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
   proof: { fontFamily: serif, fontSize: 17, lineHeight: 28 },
   proofPlace: { fontSize: 13, lineHeight: 20, marginBottom: 8 },

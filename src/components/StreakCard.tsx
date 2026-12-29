@@ -8,6 +8,7 @@ import { useTint } from '../state/Tint';
 import type { DailyPath } from '../state/useDailyPath';
 import { colors, motion } from '../theme';
 import { AppText as Text } from './AppText';
+import { Lamp } from './Lamp';
 import { Raised } from './Raised';
 
 const native = Platform.OS !== 'web';
@@ -39,6 +40,7 @@ export function StreakCard({ path, fresh, onPress }: { path: DailyPath; fresh: b
       </Svg></View>}
       <View style={styles.top}>
         <View style={styles.count}>
+          <View style={styles.lamp}><Lamp key={fresh ? 'fresh' : 'still'} size={44} lit={done} fresh={fresh} delay={420} /></View>
           <Text style={[styles.number, { color }]}>{streak}</Text>
           <Text style={[styles.unit, { color }]}>일 연속</Text>
         </View>
@@ -77,6 +79,7 @@ const styles = StyleSheet.create({
   card: { alignItems: 'stretch', overflow: 'hidden', paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 8 },
   top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   count: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  lamp: { alignSelf: 'center' },
   number: { fontSize: 68, lineHeight: 84, fontWeight: '800' },
   unit: { fontSize: 22, lineHeight: 30, fontWeight: '800' },
   goal: { fontSize: 14, lineHeight: 20, fontWeight: '600' },

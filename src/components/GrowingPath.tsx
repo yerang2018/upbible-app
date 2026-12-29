@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { haptic } from '../services/haptics';
 import { useTint } from '../state/Tint';
 import { AppText as Text } from './AppText';
 
@@ -31,7 +32,9 @@ export function GrowingPath({ still }: { still: boolean }) {
         Animated.spring(pop, { toValue: 1, stiffness: 320, damping: 13, mass: 0.8, useNativeDriver: native })])),
     ]);
     animation.start();
-    return () => animation.stop();
+    // 칸이 튀어나올 때마다 톡, 마지막 칸은 두 번 울립니다.
+    const taps = stops.map((_, index) => setTimeout(() => haptic(index === stops.length - 1 ? 'success' : 'press'), 260 + index * 320));
+    return () => { animation.stop(); taps.forEach(clearTimeout); };
   }, [still, draw, pops]);
   const across = size.width / board.width, down = size.height / board.height;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.area}

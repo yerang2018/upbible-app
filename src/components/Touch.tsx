@@ -19,10 +19,11 @@ const feels: Record<Feel, { scale: number; opacity: number }> = {
   none: { scale: 1, opacity: 1 },
 };
 
-type Props = PressableProps & { feel?: Feel; haptic?: Haptic };
+// haptic을 적지 않으면 살짝 톡 울립니다. 누른 뒤의 일이 스스로 진동을 내면 'none'으로 겹치지 않게 합니다.
+type Props = PressableProps & { feel?: Feel; haptic?: Haptic | 'none' };
 
 // 누르면 살짝 들어갔다가 손을 떼면 스프링처럼 돌아옵니다. '동작 줄이기'를 켠 기기에서는 밝기만 바뀝니다.
-export function Pressable({ style, feel = 'soft', haptic, onPressIn, onPressOut, onPress, ...props }: Props) {
+export function Pressable({ style, feel = 'soft', haptic = feel === 'none' ? 'none' : 'light', onPressIn, onPressOut, onPress, ...props }: Props) {
   const { reduceMotion } = useAppearance();
   const [press] = useState(() => new Animated.Value(0));
   const flat = (StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false }) : style) ?? {}) as ViewStyle;
@@ -38,7 +39,7 @@ export function Pressable({ style, feel = 'soft', haptic, onPressIn, onPressOut,
       Animated.spring(press, { toValue: 0, ...motion.spring, useNativeDriver: native }).start();
       onPressOut?.(event);
     }}
-    onPress={onPress && ((event: GestureResponderEvent) => { if (haptic) vibrate(haptic); onPress(event); })}
+    onPress={onPress && ((event: GestureResponderEvent) => { if (haptic !== 'none') vibrate(haptic); onPress(event); })}
     style={[rest, {
       opacity: press.interpolate({ inputRange: [0, 1], outputRange: [base, base * dim] }),
       transform: [...(Array.isArray(transform) ? transform : []),

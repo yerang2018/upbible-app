@@ -102,7 +102,7 @@ function usePop(fresh: boolean) {
       Animated.spring(scale, { toValue: 1, stiffness: 300, damping: 10, mass: 0.9, useNativeDriver: native }),
       Animated.timing(wave, { toValue: 1, duration: motion.sweep, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
     ])]);
-    const touch = setTimeout(() => haptic('press'), 500);
+    const touch = setTimeout(() => haptic('success'), 500);
     animation.start();
     return () => { clearTimeout(touch); animation.stop(); scale.setValue(1); wave.setValue(1); };
   }, [fresh, reduceMotion, scale, wave]);

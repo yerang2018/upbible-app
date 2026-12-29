@@ -8,12 +8,12 @@ import { captureRef, releaseCapture } from 'react-native-view-shot';
 
 import { AppText as Text } from '../components/AppText';
 import { Confetti } from '../components/Confetti';
+import { BigLamp, LampBoard } from '../components/Lamp';
 import { Laurel, leafSteps } from '../components/Laurel';
 import { BigButton } from '../components/Raised';
-import { Stretch } from '../components/StreakCard';
-import { bible } from '../data/bible';
+import { Reel, reelTime } from '../components/Reel';
 import { isMark, quizMinutes } from '../domain/daily-reading';
-import { aheadOf, cheerFor, markTitle, stretchOf, withObject } from '../domain/praise';
+import { aheadOf, cheerFor, markTitle, stretchOf } from '../domain/praise';
 import { haptic } from '../services/haptics';
 import { useAppearance } from '../state/Appearance';
 import { reminderLabel, useDailyReminder } from '../state/DailyReminder';
@@ -115,67 +115,60 @@ function useBurst(delay: number, words: string) {
   }, [delay, words]);
   return on && !reduceMotion;
 }
-// 숫자가 처음 값에서 끝까지 올라갑니다.
-function useCount(from: number, to: number, delay: number, length: number) {
+// 위에서 떨어져 살짝 눌렸다가 자리 잡습니다. 닿는 순간 진동합니다.
+function useDrops(count: number, start: number, step: number) {
   const { reduceMotion } = useAppearance();
-  const [shown, setShown] = useState(reduceMotion ? to : from);
+  const [values] = useState(() => Array.from({ length: count }, () => new Animated.Value(0)));
   useEffect(() => {
-    if (reduceMotion) return;
-    const begin = Date.now() + delay;
-    const timer = setInterval(() => {
-      const part = Math.min(1, Math.max(0, (Date.now() - begin) / length));
-      setShown(Math.round(from + (to - from) * (1 - (1 - part) ** 3)));
-      if (part === 1) clearInterval(timer);
-    }, 32);
-    return () => clearInterval(timer);
-  }, [from, to, delay, length, reduceMotion]);
-  return shown;
+    if (reduceMotion) { values.forEach(value => value.setValue(1)); return; }
+    const timers = values.flatMap((value, index) => [
+      setTimeout(() => { Animated.spring(value, { toValue: 1, stiffness: 300, damping: 13, mass: 0.9, useNativeDriver: native }).start(); }, start + index * step),
+      setTimeout(() => haptic('press'), start + index * step + 110)]);
+    return () => timers.forEach(clearTimeout);
+  }, [values, reduceMotion, start, step]);
+  return values.map(value => ({ opacity: value.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' as const }), transform: [
+    { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [reduceMotion ? 0 : -56, 0] }) },
+    { scaleY: value.interpolate({ inputRange: [0, 1, 1.2], outputRange: [reduceMotion ? 1 : 1.15, 1, 0.82] }) }] }));
 }
 
-// 1장. 칭찬의 말이 한 글자씩 튀어나오고, 읽은 시간이 다 올라간 다음 읽은 절 수가 1부터 올라갑니다.
-const timeAt = 1100, timeLength = 1300, versesAt = timeAt + timeLength + 200, versesLength = 1100;
+// 1장. 불씨가 날아와 오늘의 등불이 켜지고, 칭찬의 말이 낱말마다 쿵 내려앉습니다. 이어서 읽은 시간과 절 수가 숫자판처럼 촤르륵 돌다가 멈춥니다.
+// 숫자와 '분, 초, 절'은 한 문장으로 읽히게 글씨체, 크기, 굵기가 모두 같습니다(2026-12-30 예랑님 요청).
+const fireAt = 350, cheerAt = 1000, timeAt = 1700;
 function TodayPage({ path, onNext }: PageProps) {
   const { trail, daily } = path;
-  const tint = useTint(), deep = { color: tint.mainDeep };
-  const step = trail[trail.length - 1], lines = cheerFor(trail.length).split('\n'), cheer = lines.join(' ');
-  const spoken = Math.floor(daily.on(step.date).today.seconds), verses = step.to - step.from + 1;
-  const seconds = useCount(0, spoken, timeAt, timeLength), count = useCount(1, verses, versesAt, versesLength);
-  const first = bible.verses[step.from];
-  const words = usePops(cheer.length, 250, 70, 'select'), facts = usePops(2, timeAt, versesAt - timeAt);
-  const burst = useBurst(300, `${cheer} 오늘 ${Math.floor(spoken / 60)}분 ${spoken % 60}초 동안 ${verses}절을 읽었습니다.`);
-  // 정해 둔 자리에서만 줄을 바꾸고, 낱말 가운데에서 바뀌지 않게 낱말마다 묶습니다. start는 전체에서 몇 번째 글자인지입니다.
-  const startOf = (parts: string[], index: number) => parts.slice(0, index).reduce((sum, part) => sum + part.length + 1, 0);
-  const groups = lines.map((text, at) => text.split(' ').map((word, index, all) => ({ word, start: startOf(lines, at) + startOf(all, index) })));
+  const step = trail[trail.length - 1], cheer = cheerFor(trail.length).split('\n'), whole = cheer.join(' ');
+  const spoken = Math.max(1, Math.floor(daily.on(step.date).today.seconds)), verses = step.to - step.from + 1;
+  const minutes = Math.floor(spoken / 60), seconds = spoken % 60;
+  const parts = [...(minutes > 0 ? [{ value: minutes, unit: seconds > 0 ? '분 ' : '분 동안' }] : []), ...(seconds > 0 ? [{ value: seconds, unit: '초 동안' }] : [])];
+  const versesAt = timeAt + reelTime(parts[parts.length - 1].value) + 250;
+  const words = useDrops(cheer.length, cheerAt, 220), facts = usePops(2, timeAt - 200, versesAt - timeAt, null);
+  const burst = useBurst(fireAt + 460, `${whole} 오늘 ${minutes}분 ${seconds}초 동안 ${verses}절을 읽었습니다.`);
   return <>
-    {burst && <Confetti />}
-    {burst && <Confetti delay={800} count={40} />}
     <View style={styles.body}>
-      <View accessible accessibilityRole="header" accessibilityLabel={cheer}>
-        {groups.map((group, at) => <View key={at} style={styles.letters}>
-          {group.map(({ word, start }) => <View key={start} style={styles.word}>{[...word].map((letter, index) =>
-            <Animated.View key={index} style={words[start + index]}><Text style={[styles.cheer, { color: tint.mainStrong }]}>{letter}</Text></Animated.View>)}</View>)}
-        </View>)}
+      <BigLamp size={176} lit light delay={fireAt} />
+      <View accessible accessibilityRole="header" accessibilityLabel={whole}>
+        {cheer.map((line, index) => <Animated.View key={line} style={words[index]}><Text style={styles.cheer}>{line}</Text></Animated.View>)}
       </View>
-      <Text style={styles.line}>{path.ended ? `${withObject(first.bookName)} 끝까지 읽었습니다` : `${first.bookName} ${first.chapter}장, 오늘 목표를 채웠습니다`}</Text>
-      <View style={styles.facts}>
-        <Animated.View style={[styles.fact, { backgroundColor: tint.main }, facts[0]]}>
-          <Text style={[styles.factNumber, deep, seconds < spoken && styles.rolling]}>{Math.floor(seconds / 60)}</Text><Text style={[styles.factUnit, deep]}>분</Text>
-          <Text style={[styles.factNumber, deep, seconds < spoken && styles.rolling]}>{String(seconds % 60).padStart(2, '0')}</Text><Text style={[styles.factUnit, deep]}>초 동안</Text>
-        </Animated.View>
-        <Animated.View style={[styles.fact, { backgroundColor: tint.mainPale }, facts[1]]}>
-          <Text style={[styles.factNumber, deep, count < verses && styles.rolling]}>{count}</Text><Text style={[styles.factUnit, deep]}>절 읽었습니다</Text>
-        </Animated.View>
+      <View accessible accessibilityLabel={`${minutes}분 ${seconds}초 동안 ${verses}절을 읽었어요`} style={styles.facts}>
+        <Animated.View style={[styles.fact, facts[0]]}>{parts.map(({ value, unit }, index) => <Fact key={unit} value={value} unit={unit} delay={timeAt + index * 120} />)}</Animated.View>
+        <Animated.View style={[styles.fact, facts[1]]}><Fact value={verses} unit="절을 읽었어요" delay={versesAt} /></Animated.View>
       </View>
     </View>
-    <Buttons delay={versesAt + versesLength}><BigButton label="계속" onPress={onNext} /></Buttons>
+    {burst && <Confetti />}
+    {burst && <Confetti delay={900} count={48} />}
+    <Buttons delay={versesAt + reelTime(verses)}><BigButton label="계속" onPress={onNext} /></Buttons>
   </>;
+}
+function Fact({ value, unit, delay }: { value: number; unit: string; delay: number }) {
+  const tint = useTint();
+  return <><Reel value={value} delay={delay} height={factHeight} style={[styles.factText, { color: tint.mainMid }]} /><Text style={styles.factText}>{unit}</Text></>;
 }
 
 // 책 한 권을 다 읽은 날에만 나옵니다. 책 이름이 크게 튀어나오고 다음에 읽을 책을 알려 줍니다.
 function BookPage({ path, onNext }: PageProps) {
   const { book, now, next } = path;
   const tint = useTint(), deep = { color: tint.mainDeep };
-  const verses = book.last - book.first + 1, count = useCount(1, verses, 900, 1400);
+  const verses = book.last - book.first + 1;
   const [name, words] = usePops(2, 300, 500);
   const burst = useBurst(400, `${book.name} 완독! ${verses}절을 모두 읽었습니다.`);
   return <>
@@ -184,15 +177,17 @@ function BookPage({ path, onNext }: PageProps) {
     <View style={styles.body}>
       <Animated.View style={name}><Text accessibilityRole="header" style={[styles.finished, deep]}>{book.name}{'\n'}완독!</Text></Animated.View>
       <Animated.View style={[styles.words, words]}>
-        <Text style={[styles.ahead, deep]}>{now}일 동안 {count}절을 모두 읽었습니다</Text>
-        <Text style={[styles.onTint, deep]}>다음 책은 {next.bookName}입니다</Text>
+        <View accessible accessibilityLabel={`${now}일 동안 ${verses}절`} style={styles.fact}>
+          <Text style={[styles.factText, deep]}>{now}일 동안 </Text><Reel value={verses} delay={900} height={factHeight} style={[styles.factText, deep]} /><Text style={[styles.factText, deep]}>절</Text>
+        </View>
+        <Text style={[styles.onTint, deep]}>끝까지 다 읽었습니다. 다음 책은 {next.bookName}입니다</Text>
       </Animated.View>
     </View>
     <Buttons delay={1900}><BigButton tone="paper" label="계속" onPress={onNext} /></Buttons>
   </>;
 }
 
-// 2장. 어제까지의 날 수가 밀려 올라가고 오늘의 날 수가 튀어나옵니다.
+// 2장. 어제까지의 날 수가 밀려 올라가고 오늘의 날 수가 튀어나온 뒤, 오늘의 등불이 하나 더 켜집니다.
 function StreakPage({ path, onNext }: PageProps) {
   const { streak, done, goal } = path;
   const { reduceMotion } = useAppearance();
@@ -224,10 +219,10 @@ function StreakPage({ path, onNext }: PageProps) {
       </View>
       <Animated.View style={[styles.next, line]}>
         <Text style={styles.ahead}>{stretch.full ? `${streak}일을 모두 채웠습니다` : aheadOf(streak, goal.days)}</Text>
-        <View style={styles.stretch}><Stretch count={stretch.count} size={stretch.size} lit={false} fresh delay={1700} /></View>
+        <LampBoard count={stretch.count} size={stretch.size} fresh delay={1700} />
       </Animated.View>
     </View>
-    <Buttons delay={1900}><BigButton label="계속" onPress={onNext} /></Buttons>
+    <Buttons delay={2300}><BigButton label="계속" onPress={onNext} /></Buttons>
   </>;
 }
 
@@ -308,25 +303,21 @@ function Buttons({ delay, children }: { delay: number; children: ReactNode }) {
   return <Animated.View style={[styles.buttons, { opacity: show }]}>{children}</Animated.View>;
 }
 
+const factHeight = 38;
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24 },
-  letters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
-  word: { flexDirection: 'row' },
-  cheer: { fontSize: 48, lineHeight: 64, fontWeight: '800' },
+  cheer: { color: colors.navy, fontSize: 40, lineHeight: 54, fontWeight: '800', textAlign: 'center' },
   line: { color: colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center' },
-  facts: { gap: 8, alignSelf: 'stretch' },
-  fact: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8, paddingVertical: 24, borderRadius: 24, borderCurve: 'continuous' },
-  factNumber: { fontSize: 52, lineHeight: 66, fontWeight: '800' },
-  rolling: { fontVariant: ['tabular-nums'] }, // 올라가는 동안에만 숫자 폭을 같게 해 흔들리지 않게 합니다.
-  factUnit: { fontSize: 20, lineHeight: 28, fontWeight: '800' },
+  facts: { alignItems: 'center' },
+  fact: { flexDirection: 'row' },
+  factText: { color: colors.navy, fontSize: 26, lineHeight: factHeight, fontWeight: '700' },
   streak: { alignItems: 'center' },
   old: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   number: { fontSize: 180, lineHeight: 220, fontWeight: '800', textAlign: 'center' },
   unit: { fontSize: 34, lineHeight: 46, fontWeight: '800' },
   next: { alignSelf: 'stretch', alignItems: 'center', gap: 16 },
   ahead: { color: colors.navy, fontSize: 17, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
-  stretch: { alignSelf: 'stretch' },
   crowned: { alignItems: 'center' },
   markNumber: { fontSize: 96, lineHeight: 118, fontWeight: '800' },
   finished: { fontSize: 48, lineHeight: 64, fontWeight: '800', textAlign: 'center' },

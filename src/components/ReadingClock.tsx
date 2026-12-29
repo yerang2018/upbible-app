@@ -54,7 +54,7 @@ export function ReadingClock({ verseId, today, read, pillTop }: { verseId: strin
     const text = verses > 10 && passed(verses - nearly) ? `${nearly}절 남았어요. 거의 다 왔어요` : verses >= 20 && passed(Math.ceil(verses / 2)) ? '벌써 절반을 읽었어요' : null;
     told.current = read;
     if (text === null) return;
-    haptic('select');
+    haptic('success');
     setSay(text);
   }, [byVerses, read, verses, fill]);
   useEffect(() => {
@@ -64,7 +64,7 @@ export function ReadingClock({ verseId, today, read, pillTop }: { verseId: strin
     const count = () => {
       const now = Date.now(), passed = Math.max(0, Math.min(now - last, saveEvery + 5000)) / 1000;
       last = now;
-      if (addTime(passed)) haptic('success');
+      if (addTime(passed)) haptic('finish');
     };
     fill.setValue(1 - rest / 1000 / seconds);
     Animated.timing(fill, { toValue: 1, duration: rest, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }).start();
@@ -72,7 +72,7 @@ export function ReadingClock({ verseId, today, read, pillTop }: { verseId: strin
     const save = setInterval(count, saveEvery), full = setTimeout(() => { count(); clearInterval(save); after = setInterval(count, afterFull); }, rest + 50);
     const cheers = ([[seconds / 2, '벌써 절반을 읽었어요'], [60, '1분 남았어요. 거의 다 왔어요']] as const)
       .filter(([at]) => rest / 1000 > at && (at === 60 || at > 120)) // 짧은 목표에서는 두 응원이 붙어 나오지 않게 하나만 합니다.
-      .map(([at, text]) => setTimeout(() => { haptic('select'); setSay(text); }, rest - at * 1000));
+      .map(([at, text]) => setTimeout(() => { haptic('success'); setSay(text); }, rest - at * 1000));
     return () => { clearInterval(save); clearTimeout(full); clearInterval(after); cheers.forEach(clearTimeout); fill.stopAnimation(); count(); };
   }, [running, byVerses, seconds, today, left, addTime, fill]);
 

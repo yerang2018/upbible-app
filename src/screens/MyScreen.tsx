@@ -17,7 +17,7 @@ import { reference } from '../domain/bible-model';
 import type { Verse } from '../domain/bible-model';
 import type { VerseComment } from '../domain/reader-preferences';
 import { dateKeyOf } from '../domain/reading-log';
-import { MyReading } from '../components/MyReading';
+import { MyStreak } from '../components/MyStreak';
 import { useAppLock } from '../state/AppLock';
 import { useReader } from '../state/ReaderState';
 import { colors } from '../theme';
@@ -80,8 +80,8 @@ export default function MyScreen() {
   const tabSpace = useTabSpace() ?? 0;
 
   const listHeader = <View>
-    <MyReading onOpen={open} />
-    {extras.length > 0 && <Appear order={0}><View style={styles.group}>
+    <Appear order={0}><MyStreak /></Appear>
+    {extras.length > 0 && <Appear order={1}><View style={styles.group}>
       {extras.map(item => <Link key={item.href} href={item.href} asChild>
         <Pressable feel="firm" accessibilityRole="button" style={styles.extra}>
           <Text style={styles.extraLabel}>{item.label}</Text>

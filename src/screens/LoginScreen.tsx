@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, Redirect, router } from 'expo-router';
-import { ActivityIndicator, Animated, Easing, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '../components/AppText';
 import { AppleLoginButton } from '../components/AppleLoginButton';
 import { GrowingPath, grownAfter } from '../components/GrowingPath';
+import { Brand, Slogan } from '../components/Welcome';
 import { signInWithApple } from '../services/apple-login';
 import { Pressable } from '../components/Touch';
 import { loginUnavailableReason, signInWithProvider } from '../services/account';
@@ -81,17 +82,10 @@ export default function LoginScreen() {
 
   return <SafeAreaView style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} bounces={false}>
-      <View style={styles.brand}>
-        <Image
-          accessibilityLabel="업바이블 로고"
-          source={require('../../assets/branding/upbible-icon.png')}
-          style={styles.logo}
-        />
-        <Text style={styles.name}>업바이블</Text>
-      </View>
+      <Brand />
       {looked ? <GrowingPath still={reduceMotion} /> : <View style={styles.wait} />}
       <Animated.View style={rising(words)}>
-        <Text accessibilityRole="header" style={styles.title}>하루 5분,{'\n'}말씀이 쌓입니다</Text>
+        <Slogan />
       </Animated.View>
 
       <Animated.View style={[styles.actions, rising(below)]}>
@@ -114,11 +108,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { flexGrow: 1, justifyContent: 'space-between', padding: 24 },
-  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  logo: { width: 32, height: 32, borderRadius: 8, backgroundColor: '#FFFFFF' },
-  name: { color: colors.navy, fontSize: 17, fontWeight: '800' },
   wait: { flex: 1, minHeight: 250 },
-  title: { color: colors.navy, fontSize: 30, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
   actions: { gap: 8, paddingTop: 24 },
   providerButton: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   providerButtonText: { color: colors.navy, fontSize: 16, fontWeight: '700' },

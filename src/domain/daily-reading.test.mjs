@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSeconds, amountOf, countIn, defaultGoal, emptyDaily, finishQuiz, isDone, leftOf, longestOf, minuteChoices, onDate, openBook, percentOf, planOf, readSpans, readVerse as read, restoreDaily, roundOn, runOf, savedYesterday, setGoal, solve, streakOf } from './daily-reading.ts';
+import { addSeconds, amountOf, countIn, defaultGoal, emptyDaily, finishQuiz, isDone, leftOf, minuteChoices, onDate, openBook, percentOf, planOf, readSpans, readVerse as read, restoreDaily, roundOn, runOf, savedYesterday, setGoal, solve, streakOf } from './daily-reading.ts';
 
 const total = 1000, first = 100;
 // 0~99, 100~399, 400~999번째 절로 된 책 세 권
@@ -232,11 +232,4 @@ test('읽은 절은 겹쳐도 한 번만 세고, 진도는 다 읽어야 100%입
   assert.deepEqual(books.map(book => countIn(spans, book)), [10, 41, 0]);
   assert.deepEqual([percentOf(0, 300), percentOf(1, 300), percentOf(299, 300), percentOf(300, 300)], ['', '1%', '99%', '100%']);
   assert.deepEqual(trail[0], { from: 100, to: 120 }); // 원래 기록은 바뀌지 않습니다.
-});
-
-test('가장 길게 이어 온 날에는 기회로 이어 준 날을 끊지도 세지도 않습니다', () => {
-  const trail = ['01', '02', '04', '05', '08', '09'].map(day => ({ date: `2027-01-${day}`, from: 0, to: 0 }));
-  assert.equal(longestOf({ trail, kept: ['2027-01-03'] }), 4);
-  assert.equal(longestOf({ trail, kept: [] }), 2);
-  assert.equal(longestOf(emptyDaily), 0);
 });
