@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { canUseEmergency, countVerse, initialLock, isOpen, openForEmergency, openMinutes, restoreLock, versesLeft } from './app-lock.ts';
 
 const locked = { ...initialLock, enabled: true };
@@ -33,4 +34,16 @@ test('급할 때 열기는 하루 한 번이다', () => {
 test('깨진 저장값은 잠금 꺼짐으로 되돌린다', () => {
   assert.deepEqual(restoreLock('x'), initialLock);
   assert.deepEqual(restoreLock({ enabled: true, openUntil: 'x', read: ['a', 'a', 3], emergencyDate: 'x' }), { ...locked, read: ['a'] });
+});
+
+// 꺼 둔 쇼츠 잠금의 Screen Time 부품이 앱 파일에 들어가 애플 자동 심사에서 반려된 적이 있습니다(2026-12-30).
+test('쇼츠 잠금을 켜기 전에는 Screen Time 부품이 앱에 들어가지 않는다', () => {
+  const root = new URL('../../', import.meta.url);
+  const turnedOn = existsSync(new URL('src/services/app-lock.ios.tsx', root));
+  const excluded = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).expo?.autolinking?.exclude ?? [];
+  assert.equal(excluded.includes('react-native-device-activity'), !turnedOn); // 구현과 부품은 함께 넣고 함께 뺍니다.
+  if (turnedOn) return;
+  const users = readdirSync(new URL('src', root), { recursive: true }).filter(name => /\.tsx?$/.test(name)
+    && /['"](react-native-device-activity|\.\/app-lock-device)['"]/.test(readFileSync(new URL(`src/${name}`, root), 'utf8')));
+  assert.deepEqual(users, ['services/app-lock-device.tsx']);
 });

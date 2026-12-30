@@ -13,6 +13,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const on = (name: string) => process.env[name] === '1';
   const premium = on('UPBIBLE_PREMIUM');
   const appLock = premium && on('UPBIBLE_APP_LOCK');
+  // 쇼츠 잠금에 쓰는 애플의 Screen Time 부품은 허락을 받기 전까지 앱에서 빼 둡니다(package.json의 expo.autolinking.exclude).
+  // 넣은 채로 내면 자동 심사에서 반려됩니다(2026-12-30). 되돌리지 않고 켜면 잠금이 조용히 빠지므로 여기서 멈춥니다.
+  if (appLock && require('./package.json').expo?.autolinking?.exclude?.includes('react-native-device-activity'))
+    throw new Error('쇼츠 잠금을 켜려면 docs/release/플러스_준비.md 2번대로 부품을 먼저 되돌려 주세요.');
   config = { ...config,
     extra: { ...config.extra, features: { premium, appLock, groups: process.env.UPBIBLE_GROUPS !== '0' },
       // 녹음해 둔 듣기 목소리(AI)의 소리 파일이 있는 곳. 공개 저장소 yerang2018/upbible-audio의 릴리스입니다.

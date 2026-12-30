@@ -1,3 +1,6 @@
+// 쇼츠 잠금의 아이폰 구현입니다. 애플의 Family Controls 허락을 받기 전까지는 앱에 넣지 않습니다.
+// 이 파일을 불러오는 곳이 있으면 애플의 Screen Time 부품이 앱에 들어가고, 허락 없이 내면 자동 심사에서 반려됩니다(2026-12-30).
+// 켤 때는 docs/release/플러스_준비.md 2번대로 이 파일 이름을 app-lock.ios.tsx로 되돌립니다.
 import * as DeviceActivity from 'react-native-device-activity';
 import { openMinutes, versesToOpen } from '../domain/app-lock';
 import type { ChosenApps } from './app-lock';

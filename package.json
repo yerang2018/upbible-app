@@ -58,5 +58,12 @@
     "test": "node --experimental-strip-types --test src/domain/*.test.mjs",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "react-native-device-activity"
+      ]
+    }
+  }
 }
