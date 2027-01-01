@@ -84,7 +84,7 @@ export default function Account() {
           </View>
         </>}
         {reader.syncMessage && <Text accessibilityLiveRegion="polite" style={styles.description}>{reader.syncMessage}</Text>}
-        <Text style={styles.small}>동기화하면 읽던 위치, 좋아요, 저장, 메모, 글자 크기를 계정에 저장합니다. 다른 기기에서도 같은 계정으로 로그인하고 동기화를 누르면 이어 읽을 수 있습니다. 메모는 다른 사람에게 보이지 않습니다.</Text>
+        <Text style={styles.small}>동기화하면 읽던 위치, 좋아요, 저장, 메모, 글자 크기, 읽기 목표, 길과 연속 일수를 계정에 저장합니다. 다른 기기에서도 같은 계정으로 로그인하고 동기화를 누르면 이어 읽을 수 있습니다. 메모는 다른 사람에게 보이지 않습니다.</Text>
       </>}
       {confirm && <View style={styles.panel}>
         <Text style={styles.description}>{confirm === 'import' ? '현재 계정의 기기 기록을 백업한 뒤, 로그인 전 기록으로 바꿉니다. 서버 기록은 동기화를 누르기 전까지 바뀌지 않습니다.' : '업바이블 계정과 서버에 동기화한 기록을 삭제합니다. 삭제는 되돌릴 수 없습니다. 비로그인 기록과 다른 기기에 남은 사본은 자동 삭제되지 않습니다. 네이버·카카오의 연결 해제는 해당 서비스에서도 별도로 진행할 수 있습니다.'}</Text>

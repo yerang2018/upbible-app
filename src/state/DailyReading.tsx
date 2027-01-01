@@ -5,11 +5,12 @@ import type { PropsWithChildren } from 'react';
 import { bible, bookAt } from '../data/bible';
 import { addSeconds, amountOf, emptyDaily, finishQuiz, isDone, leftOf, onDate, openBook, readVerse, restoreDaily, setGoal, solve } from '../domain/daily-reading';
 import type { DailyReading, Goal, Today } from '../domain/daily-reading';
+import { mergeDaily } from '../domain/daily-merge';
 import { dateKeyOf } from '../domain/reading-log';
 import { refreshReminder } from './DailyReminder';
 import { useReader } from './ReaderState';
 
-// 계정 기록 아래에 두어, 계정을 지우면 이 기록도 함께 지워집니다. 서버에는 보내지 않습니다.
+// 계정 기록 아래에 두어, 계정을 지우면 이 기록도 함께 지워집니다. 서버에는 내 계정에서 기록 동기화를 누를 때만 보냅니다.
 const keyFor = (id: string | null) => id ? `@malsseum-feed/reader/v1/account/${id}/daily` : '@malsseum-feed/daily/v1';
 export const firstVerse = bible.verses.findIndex(verse => verse.bookName === '마가복음');
 const now = () => dateKeyOf(new Date());
@@ -33,7 +34,7 @@ type Value = {
 const Context = createContext<Value | null>(null);
 
 export function DailyReadingProvider({ children }: PropsWithChildren) {
-  const { userId, ready: readerReady } = useReader();
+  const { userId, ready: readerReady, connectDaily } = useReader();
   const [loaded, setLoaded] = useState<{ key: string; state: DailyReading } | null>(null);
   const latest = useRef<{ key: string; state: DailyReading } | null>(null);
   const queue = useRef(Promise.resolve());
@@ -61,6 +62,16 @@ export function DailyReadingProvider({ children }: PropsWithChildren) {
     setLoaded(next);
     queue.current = queue.current.then(() => AsyncStorage.setItem(next.key, JSON.stringify(state))).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    connectDaily({ join: (id, remote) => {
+      const mine = latest.current;
+      if (!mine || mine.key !== keyFor(id)) return null;
+      save(mergeDaily(mine.state, remote ? restoreDaily(remote, total) : null));
+      return latest.current!.state;
+    } });
+    return () => connectDaily(null);
+  }, [connectDaily, save]);
 
   const ready = readerReady && loaded?.key === key;
   const state = ready ? loaded.state : null;
