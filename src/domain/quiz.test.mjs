@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { john } from '../data/quiz/john.ts';
+import { luke } from '../data/quiz/luke.ts';
 import { mark } from '../data/quiz/mark.ts';
 import { wordGroups } from '../data/quiz/words.ts';
 import { createBibleIndex } from './bible-model.ts';
@@ -9,39 +11,48 @@ import { makeQuiz as make } from './quiz.ts';
 const quizSize = 3, makeQuiz = (seen, date, verses, questions, size = quizSize) => make(seen, date, verses, questions, size);
 
 const bible = createBibleIndex(JSON.parse(readFileSync(new URL('../data/krv.json', import.meta.url), 'utf8')));
-const ready = mark.map(written => ({ written, places: written.proofs.map(({ place }) => bible.positionOf(`mc:${place}`)) }));
-const start = bible.positionOf('mc:1:1'), end = bible.positionOf('mc:16:20');
+const placed = (book, list) => list.map(written => ({ written, places: written.proofs.map(({ place }) => bible.positionOf(`${book}:${place}`)) }));
+const ready = placed('mc', mark), start = bible.positionOf('mc:1:1'), end = bible.positionOf('mc:16:20');
+const books = [
+  { name: '마가복음', id: 'mc', list: mark, ready, start, end },
+  { name: '누가복음', id: 'lc', list: luke, ready: placed('lc', luke), start: bible.positionOf('lc:1:1'), end: bible.positionOf('lc:24:53') },
+  { name: '요한복음', id: 'jo', list: john, ready: placed('jo', john), start: bible.positionOf('jo:1:1'), end: bible.positionOf('jo:21:25') },
+];
 const range = (from, count) => Array.from({ length: count }, (_, at) => from + at);
 const day = at => new Date(Date.UTC(2027, 0, 1 + at)).toISOString().slice(0, 10);
 
-test('마가복음 문제의 근거가 적힌 절에 그대로 있습니다', () => {
-  for (const { proofs } of mark) for (const { place, words } of proofs) {
-    const verse = bible.find(`mc:${place}`);
-    assert.ok(verse, `${place} 절이 없습니다`);
-    assert.ok(words && verse.text.includes(words), `${place}에 "${words}"가 없습니다`);
-  }
-});
-test('문제마다 보기가 서로 다르고, 짝은 셋입니다', () => {
-  for (const question of mark) {
-    if (question.kind === 'choice') assert.equal(new Set([question.answer, ...question.wrong]).size, 3, question.ask);
-    if (question.kind === 'match') {
-      assert.equal(question.pairs.length, 3);
-      assert.equal(new Set(question.pairs.map(pair => pair.left)).size, 3);
-      assert.equal(new Set(question.pairs.map(pair => pair.right)).size, 3);
+for (const { name, id, list, ready, start, end } of books) {
+  test(`${name} 문제의 근거가 적힌 절에 그대로 있습니다`, () => {
+    for (const { proofs } of list) for (const { place, words } of proofs) {
+      const verse = bible.find(`${id}:${place}`);
+      assert.ok(verse, `${place} 절이 없습니다`);
+      assert.ok(words && verse.text.includes(words), `${place}에 "${words}"가 없습니다`);
     }
-  }
-  const truths = mark.filter(question => question.kind === 'truth'), yes = truths.filter(question => question.ok).length;
-  assert.ok(Math.abs(yes / truths.length - 0.5) < 0.1, `맞다 ${yes} / ${truths.length}`);
-});
-test('마가복음 어디에서 하루 분량을 읽어도 세 문제가 나오고, 내용 문제가 들어 있습니다', () => {
-  for (let from = start; from + 25 <= end + 1; from += 1) {
-    const seen = range(from, 25), quiz = makeQuiz(seen, day(from), bible.verses, ready);
-    assert.equal(quiz.length, quizSize);
-    assert.equal(quiz[0].kind, 'choice', bible.verses[from].id);
-    assert.equal(quiz[1].kind, 'blank', bible.verses[from].id);
-    assert.notEqual(quiz[2].kind, 'blank', bible.verses[from].id);
-  }
-});
+  });
+  test(`${name} 문제마다 보기가 서로 다르고, 짝은 셋입니다`, () => {
+    for (const question of list) {
+      if (question.kind === 'choice') assert.equal(new Set([question.answer, ...question.wrong]).size, 3, question.ask);
+      if (question.kind === 'match') {
+        assert.equal(question.pairs.length, 3);
+        assert.equal(new Set(question.pairs.map(pair => pair.left)).size, 3);
+        assert.equal(new Set(question.pairs.map(pair => pair.right)).size, 3);
+      }
+    }
+    // 정답만 길면 읽지 않고도 찍어 맞힐 수 있습니다.
+    for (const question of list) if (question.kind === 'choice' && question.answer.length - Math.max(...question.wrong.map(text => text.length)) >= 8) assert.fail(`정답만 깁니다: ${question.ask}`);
+    const truths = list.filter(question => question.kind === 'truth'), yes = truths.filter(question => question.ok).length;
+    assert.ok(Math.abs(yes / truths.length - 0.5) < 0.1, `맞다 ${yes} / ${truths.length}`);
+  });
+  test(`${name} 어디에서 하루 분량을 읽어도 세 문제가 나오고, 내용 문제가 들어 있습니다`, () => {
+    for (let from = start; from + 25 <= end + 1; from += 1) {
+      const seen = range(from, 25), quiz = makeQuiz(seen, day(from), bible.verses, ready);
+      assert.equal(quiz.length, quizSize);
+      assert.equal(quiz[0].kind, 'choice', bible.verses[from].id);
+      assert.equal(quiz[1].kind, 'blank', bible.verses[from].id);
+      assert.notEqual(quiz[2].kind, 'blank', bible.verses[from].id);
+    }
+  });
+}
 test('오늘 읽은 절에서만 냅니다', () => {
   for (let from = start; from < end - 40; from += 7) {
     const seen = new Set(range(from, 33));
