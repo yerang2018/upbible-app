@@ -7,6 +7,7 @@ import { john } from '../data/quiz/john.ts';
 import { luke } from '../data/quiz/luke.ts';
 import { mark } from '../data/quiz/mark.ts';
 import { matthew } from '../data/quiz/matthew.ts';
+import { proverbs } from '../data/quiz/proverbs.ts';
 import { wordGroups } from '../data/quiz/words.ts';
 import { createBibleIndex } from './bible-model.ts';
 import { makeQuiz as make } from './quiz.ts';
@@ -21,6 +22,7 @@ const books = [
   { name: '누가복음', id: 'lc', list: luke, ready: placed('lc', luke), start: bible.positionOf('lc:1:1'), end: bible.positionOf('lc:24:53') },
   { name: '요한복음', id: 'jo', list: john, ready: placed('jo', john), start: bible.positionOf('jo:1:1'), end: bible.positionOf('jo:21:25') },
   { name: '사도행전', id: 'atos', list: acts, ready: placed('atos', acts), start: bible.positionOf('atos:1:1'), end: bible.positionOf('atos:28:31') },
+  { name: '잠언', id: 'pv', list: proverbs, ready: placed('pv', proverbs), start: bible.positionOf('pv:1:1'), end: bible.positionOf('pv:31:31') },
   { name: '마태복음', id: 'mt', list: matthew, ready: placed('mt', matthew), start: bible.positionOf('mt:1:1'), end: bible.positionOf('mt:28:20') },
   { name: '창세기', id: 'gn', list: genesis, ready: placed('gn', genesis), start: bible.positionOf('gn:1:1'), end: bible.positionOf('gn:50:26') },
 ];
