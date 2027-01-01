@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { haptic } from '../services/haptics';
 import { useTint } from '../state/Tint';
-import { AppText as Text } from './AppText';
+import { Lamp } from './Lamp';
 
 const native = Platform.OS !== 'web';
 const Trail = Animated.createAnimatedComponent(Path);
@@ -17,6 +17,7 @@ const long = 420; // 길의 실제 길이보다 조금 긴 값. 이만큼 밀어
 export const grownAfter = 1900; // 길이 다 자라는 때. 로그인 화면의 글과 버튼이 이어서 나타납니다.
 
 // 처음 만나는 화면에서 길이 한 칸씩 자라납니다. 하루에 한 칸씩 쌓이는 앱이라는 것을 글보다 먼저 보여 줍니다(2026-12-29 예랑님이 고른 시안).
+// 칸은 앱 안의 길과 같은 불 켜진 등불입니다(2027-01-02).
 export function GrowingPath({ still }: { still: boolean }) {
   const tint = useTint();
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -48,7 +49,7 @@ export function GrowingPath({ still }: { still: boolean }) {
         opacity: pops[index].interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
         transform: [{ translateY: pops[index].interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: pops[index] }] }]}>
         <View style={[styles.disc, { top: lip, backgroundColor: tint.mainEdge }]} />
-        <View style={[styles.disc, { backgroundColor: tint.main }]}><Text style={[styles.number, { color: tint.mainDeep }]}>{index + 1}</Text></View>
+        <View style={[styles.disc, { backgroundColor: tint.main }]}><View style={styles.lamp}><Lamp size={38} lit /></View></View>
       </Animated.View>)}
     </>}
   </View>;
@@ -58,5 +59,5 @@ const styles = StyleSheet.create({
   area: { flex: 1, minHeight: 250, width: '100%', maxWidth: 320, alignSelf: 'center' },
   step: { position: 'absolute', width: step, height: step + lip },
   disc: { position: 'absolute', width: step, height: step, borderRadius: step / 2, alignItems: 'center', justifyContent: 'center' },
-  number: { fontSize: 21, lineHeight: 28, fontWeight: '800' },
+  lamp: { left: -2, top: -2 }, // 앱 안의 길(BookPath)과 같은 자리 맞춤입니다.
 });
