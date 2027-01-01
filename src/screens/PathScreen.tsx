@@ -17,6 +17,7 @@ import { Pressable } from '../components/Touch';
 import { bookSpans } from '../data/bible';
 import { countIn, percentOf, quizMinutes, readSpans } from '../domain/daily-reading';
 import type { Step } from '../domain/daily-reading';
+import { askForStars } from '../services/stars';
 import { useAppearance } from '../state/Appearance';
 import { placeOf } from '../state/dayQuiz';
 import { useLighting } from '../state/praiseReturn';
@@ -42,6 +43,13 @@ export default function PathScreen() {
   const seen = useRef(false);
   // 칭찬 화면을 보고 돌아온 순간에만 방금 채운 칸이 튀어나오고 등불이 켜집니다. 이 화면의 state로 두지 않습니다(praiseReturn의 설명).
   const fresh = useLighting() && done ? now - 1 : null;
+  // 목표를 이룬 날 등불이 다 켜진 뒤에 별점을 부탁합니다. 그 전에 다른 화면으로 넘어가면 묻지 않습니다.
+  const celebrate = fresh !== null && path.won;
+  useFocusEffect(useCallback(() => {
+    if (!celebrate) return;
+    const timer = setTimeout(() => { void askForStars(); }, 2400);
+    return () => clearTimeout(timer);
+  }, [celebrate]));
   const tabSpace = useTabSpace() ?? 0;
   // 새 색으로 시작하는 칸은 위를 띄운 만큼 줄이 높습니다.
   const tops = useMemo(() => {
