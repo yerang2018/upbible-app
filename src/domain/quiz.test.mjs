@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { acts } from '../data/quiz/acts.ts';
 import { genesis } from '../data/quiz/genesis.ts';
 import { john } from '../data/quiz/john.ts';
 import { luke } from '../data/quiz/luke.ts';
@@ -19,6 +20,7 @@ const books = [
   { name: '마가복음', id: 'mc', list: mark, ready, start, end },
   { name: '누가복음', id: 'lc', list: luke, ready: placed('lc', luke), start: bible.positionOf('lc:1:1'), end: bible.positionOf('lc:24:53') },
   { name: '요한복음', id: 'jo', list: john, ready: placed('jo', john), start: bible.positionOf('jo:1:1'), end: bible.positionOf('jo:21:25') },
+  { name: '사도행전', id: 'atos', list: acts, ready: placed('atos', acts), start: bible.positionOf('atos:1:1'), end: bible.positionOf('atos:28:31') },
   { name: '마태복음', id: 'mt', list: matthew, ready: placed('mt', matthew), start: bible.positionOf('mt:1:1'), end: bible.positionOf('mt:28:20') },
   { name: '창세기', id: 'gn', list: genesis, ready: placed('gn', genesis), start: bible.positionOf('gn:1:1'), end: bible.positionOf('gn:50:26') },
 ];
