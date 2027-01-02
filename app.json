@@ -3,14 +3,14 @@
     "name": "업바이블",
     "slug": "malsseum-feed",
     "scheme": "malsseumfeed",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "backgroundColor": "#F7F3EA",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.kangducheol.malsseumfeed",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "usesAppleSignIn": true
     },
     "android": {
