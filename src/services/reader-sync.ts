@@ -1,7 +1,10 @@
 // 수동 동기화 전용: 로그인만으로 사용자의 기록을 전송하지 않습니다.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { DailyReading } from '../domain/daily-reading';
 import type { ReaderRecord } from '../domain/reader-preferences';
 
+// 길과 연속 일수(daily)는 계정 기록 안에 함께 담습니다. 서버의 표와 함수는 바꾸지 않아도 됩니다.
+export type SentRecord = ReaderRecord & { daily?: DailyReading };
 export type RemoteReaderRecord = { record: unknown; revision: number };
 
 export async function readRemoteRecord(client: SupabaseClient): Promise<RemoteReaderRecord | null> {
@@ -16,7 +19,7 @@ export async function readRemoteRecord(client: SupabaseClient): Promise<RemoteRe
   return { record: data.record, revision: data.revision };
 }
 
-export async function writeRemoteRecord(client: SupabaseClient, record: ReaderRecord, expectedRevision: number, expectedUserId: string): Promise<number> {
+export async function writeRemoteRecord(client: SupabaseClient, record: SentRecord, expectedRevision: number, expectedUserId: string): Promise<number> {
   const { data, error } = await client.rpc('write_reader_record', {
     expected_revision: expectedRevision, new_record: record, expected_user_id: expectedUserId,
   });

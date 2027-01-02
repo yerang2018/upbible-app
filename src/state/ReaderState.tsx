@@ -8,6 +8,7 @@ import { readRemoteRecord, writeRemoteRecord } from '../services/reader-sync';
 import { planReaderSync, type SyncSnapshot, type SyncPlan } from '../domain/reader-sync-plan';
 import { bible } from '../data/bible';
 import { restoreReaderRecord, preferredFontLevel } from '../domain/reader-preferences';
+import type { DailyReading } from '../domain/daily-reading';
 import type { FontLevel, ReaderRecord } from '../domain/reader-preferences';
 import {
   dateKeyOf, emptyReadingLog, logVerseRead, restoreReadingLog,
@@ -18,7 +19,11 @@ const fontPreferenceKey = '@malsseum-feed/font-level/v1';
 const storageKey = '@malsseum-feed/reader/v1';
 // 오늘 읽은 절 수·연속 일수는 계정 기록과 따로 두어 서버 병합과 얽히지 않게 합니다.
 const readingLogKey = '@malsseum-feed/reading-log/v1';
+// 길과 연속 일수는 DailyReading이 따로 들고 있어, 동기화할 때만 이 통로로 주고받습니다.
+// join은 서버의 기록을 이 기기의 것과 합치고 합친 결과를 돌려줍니다. 아직 불러오지 못했으면 null입니다.
+export type DailyPort = { join: (userId: string, remote: unknown) => DailyReading | null };
 type ReaderState = ReaderRecord & {
+  connectDaily: (port: DailyPort | null) => void;
   ready: boolean;
   userId: string | null;
   syncBusy: boolean;
@@ -62,6 +67,8 @@ export function ReaderProvider({ children }: PropsWithChildren) {
   const logKeyFor = (id: string | null) => id ? `${readingLogKey}/account/${id}` : readingLogKey;
   const normalize = (record: unknown) => restoreReaderRecord(record, initial.position, id => Boolean(bible.find(id)), bible.verses.length);
   const writeQueue = useRef(Promise.resolve());
+  const dailyPort = useRef<DailyPort | null>(null);
+  const connectDaily = useCallback((port: DailyPort | null) => { dailyPort.current = port; }, []);
 
   useEffect(() => {
     let active = true;
@@ -162,13 +169,17 @@ export function ReaderProvider({ children }: PropsWithChildren) {
       }
       if (choice) await AsyncStorage.setItem(`${keyFor(id)}/backup/${Date.now()}`, JSON.stringify(stateRef.current));
       if (!valid()) return;
+      // 읽은 날은 어느 쪽 기록을 고르든 지우지 않고 합칩니다.
+      const sent = raw?.record && typeof raw.record === 'object' && 'daily' in raw.record ? raw.record.daily : null;
+      const daily = dailyPort.current?.join(id, sent);
+      if (!daily) throw new Error('길 기록을 아직 불러오지 못했습니다.');
       if (choice === 'remote' && remote) {
         // 계정 기록이 예전 앱에서 저장된 것이면 통독 기록이 없으므로 이 기기의 것을 남깁니다.
         setState(current => ({ ...remote.record, plan: remote.record.plan ?? current.plan })); setBase(remote); setSyncChoice(null); setSyncMessage('계정 기록을 불러왔습니다.'); return;
       }
       const record = choice === 'local' ? stateRef.current : plan.kind === 'write' ? plan.record : null;
       if (!record) return;
-      const revision = await writeRemoteRecord(client, record, remote?.revision ?? 0, id);
+      const revision = await writeRemoteRecord(client, { ...record, daily }, remote?.revision ?? 0, id);
       if (!valid()) return;
       setState(record); setBase({ record, revision }); setSyncChoice(null); setSyncMessage('기록을 동기화했습니다.');
     } catch { if (valid()) setSyncMessage('동기화하지 못했습니다. 네트워크와 계정 상태를 확인하고 다시 시도해 주세요.'); }
@@ -251,7 +262,7 @@ export function ReaderProvider({ children }: PropsWithChildren) {
     setState(current => ({ ...current, comments: current.comments.filter(comment => comment.id !== id) }));
   }, []);
 
-  return <Context.Provider value={{ ...state, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, recordRead, readingLog }}>
+  return <Context.Provider value={{ ...state, connectDaily, ready, userId, syncBusy, syncMessage, syncChoice, syncRecords, importGuest, deleteAccount, storageError, setPosition, toggleBookmark, toggleLike, setFontLevel, addComment, deleteComment, recordRead, readingLog }}>
     {children}
   </Context.Provider>;
 }
